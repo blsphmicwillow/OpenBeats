@@ -518,4 +518,6 @@ export const ja: Record<string, string> = {
   "Separate stems": "ステム分離",
   "Separate stems…": "ステム分離…",
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "このデバイス上で、クリップをドラム、ベース、ボーカル、その他の 4 つの新しいトラックに分けます。学習済みモデルではなく信号処理を使うため、クリーンなエレクトロニック系のミックスが最もよく分離できます。",
+  "Language…": "言語…",
+  "Change language…": "言語を変更…",
 };

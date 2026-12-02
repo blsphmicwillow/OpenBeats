@@ -518,4 +518,6 @@ export const ptBR: Record<string, string> = {
   "Separate stems": "Separar stems",
   "Separate stems…": "Separar stems…",
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Divide o clipe em bateria, baixo, vocais e outros em quatro faixas novas, neste dispositivo. Usa processamento de sinal, não um modelo treinado: mixes eletrônicas limpas se separam melhor.",
+  "Language…": "Idioma…",
+  "Change language…": "Mudar idioma…",
 };

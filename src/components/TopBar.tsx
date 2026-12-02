@@ -138,6 +138,7 @@ export function TopBar() {
     },
     ...layoutMenu,
     { label: t('Plugin library…'), checked: ui.pluginsOpen, onClick: () => setUI({ pluginsOpen: true }) },
+    { label: `🌐 ${t('Language…')}`, onClick: () => setUI({ settingsOpen: true }) },
     { label: t('Settings…'), shortcut: 'F11', onClick: () => setUI({ settingsOpen: true }) },
   ];
 

@@ -39,6 +39,8 @@ export function CommandPalette() {
       { id: 'tab-changelog', section: 'View', label: t('What’s new (Changelog)'), run: () => s.setUI({ tab: 'changelog' }) },
       { id: 'mode', section: 'View', label: s.settings.uiMode === 'classic' ? 'Switch to Modern interface' : 'Switch to Classic interface', run: () => s.patchSettings({ uiMode: s.settings.uiMode === 'classic' ? 'modern' : 'classic' }) },
       { id: 'settings', section: 'View', label: t('Open Settings'), hint: 'F11', run: () => s.setUI({ settingsOpen: true }) },
+      // Always also matches the English words, so the setting can be found from any language.
+      { id: 'language', section: 'View', label: s.settings.language === 'en' ? t('Change language…') : `${t('Change language…')} (Language)`, run: () => s.setUI({ settingsOpen: true }) },
       { id: 'learn', section: 'View', label: t('Learn OpenBeats — modules and first-song path'), run: () => s.setUI({ learnOpen: true }) },
       { id: 'browser', section: 'View', label: t('Toggle Browser'), hint: 'F10', run: () => s.setUI({ browserOpen: !s.ui.browserOpen }) },
       { id: 'plugins', section: 'View', label: t('Open plugin library'), run: () => s.setUI({ pluginsOpen: true }) },

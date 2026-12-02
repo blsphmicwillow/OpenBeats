@@ -153,7 +153,10 @@ export function SettingsDialog() {
             <>
               <div className="field">
                 <div className="field-label">
+                  <span aria-hidden="true">🌐 </span>
                   {t('Language')}
+                  {/* The English word too, so anyone can find this row again. */}
+                  {settings.language !== 'en' && <span lang="en"> · Language</span>}
                   <small>{t('Changes the language of the interface. Applies immediately.')}</small>
                 </div>
                 <div className="field-control">

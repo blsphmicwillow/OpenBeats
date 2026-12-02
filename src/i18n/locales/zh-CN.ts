@@ -518,4 +518,6 @@ export const zhCN: Record<string, string> = {
   "Separate stems": "分离音轨",
   "Separate stems…": "分离音轨…",
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "在本设备上将片段拆分为鼓、贝斯、人声和其他，放在四条新轨道上。使用的是信号处理而非训练模型：干净的电子音乐混音分离效果最好。",
+  "Language…": "语言…",
+  "Change language…": "更改语言…",
 };

@@ -518,4 +518,6 @@ export const it: Record<string, string> = {
   "Separate stems": "Separa stem",
   "Separate stems…": "Separa stem…",
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Divide la clip in batteria, basso, voci e altro su quattro nuove tracce, su questo dispositivo. Usa l’elaborazione del segnale, non un modello addestrato: i mix elettronici puliti si separano meglio.",
+  "Language…": "Lingua…",
+  "Change language…": "Cambia lingua…",
 };
