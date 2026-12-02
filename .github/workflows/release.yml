@@ -45,6 +45,17 @@ jobs:
             path: |
               target/release/bundle/dmg/*.dmg
               target/release/bundle/macos/*.app.zip
+          # Intel Macs: cross-compiled on the Apple silicon runner, and the
+          # engine tests run as x86_64 under Rosetta 2, so the Intel build is
+          # exercised, not just linked.
+          - label: macOS (DMG + app, Intel)
+            platform: macos-latest
+            target: x86_64-apple-darwin
+            bundles: dmg,app
+            artifact: openbeats-macos-intel
+            path: |
+              target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+              target/x86_64-apple-darwin/release/bundle/macos/*.app.zip
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +67,12 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Rosetta 2 for x86_64 macOS tests
+        if: runner.os == 'macOS' && matrix.target == 'x86_64-apple-darwin'
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
 
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
@@ -123,7 +140,7 @@ jobs:
       # on every platform in the matrix.
       - name: Native engine tests
         working-directory: src-tauri
-        run: cargo test -p openbeats-audio --features device,fundsp-graph,decode,mp3
+        run: cargo test -p openbeats-audio --features device,fundsp-graph,decode,mp3 ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
       # Linux uses the CLAP-only sidecar; Windows and macOS keep plughost.
       # Both must use the target-triple name Tauri's externalBin expects.
@@ -154,12 +171,21 @@ jobs:
         working-directory: src-tauri
         run: |
           set -euo pipefail
-          cargo build --release -p openbeats-plughost-helper
-          triple="$(rustc -vV | sed -n 's|host: ||p')"
+          target="${{ matrix.target }}"
+          if [ -n "$target" ]; then
+            cargo build --release -p openbeats-plughost-helper --target "$target"
+            triple="$target"
+            out="../target/${target}/release"
+          else
+            cargo build --release -p openbeats-plughost-helper
+            triple="$(rustc -vV | sed -n 's|host: ||p')"
+            out="../target/release"
+          fi
           exe=""
           if [ "${{ runner.os }}" = "Windows" ]; then exe=".exe"; fi
           mkdir -p binaries
-          cp "../target/release/plughost-helper${exe}" "binaries/plughost-helper-${triple}${exe}"
+          cp "${out}/plughost-helper${exe}" "binaries/plughost-helper-${triple}${exe}"
+          file "binaries/plughost-helper-${triple}${exe}" || true
           ls -l binaries
 
       # Catch bundle-config regressions before spending time on installers.
@@ -235,7 +261,9 @@ jobs:
           if [ "${MACOS_SIGN:-0}" != "1" ]; then
             unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
           fi
-          npm run desktop:build -- --bundles ${{ matrix.bundles }}
+          target_args=()
+          if [ -n "${{ matrix.target }}" ]; then target_args=(--target "${{ matrix.target }}"); fi
+          npm run desktop:build -- --bundles ${{ matrix.bundles }} "${target_args[@]}"
 
       # A .app is a directory, so zip it for both artifact upload and the
       # GitHub Release. ditto preserves the bundle metadata.
@@ -244,10 +272,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="$(find target/release/bundle/macos -maxdepth 1 -name '*.app' -print -quit)"
+          bundle_dir="target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/bundle/macos"
+          app="$(find "$bundle_dir" -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$app" || { echo '::error::No macOS .app was produced'; exit 1; }
-          ditto -c -k --sequesterRsrc --keepParent "$app" "${app}.zip"
-          ls -lh target/release/bundle/macos
+          # The Intel and Apple silicon zips land in one release, so name them by arch.
+          arch="${{ matrix.target == 'x86_64-apple-darwin' && 'x64' || 'aarch64' }}"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "${app%.app}_${arch}.app.zip"
+          ls -lh "$bundle_dir"
 
       # Keep the existing Linux audio-runtime proof: the installers must contain
       # the GStreamer plugins and must not bundle a private FUSE runtime.

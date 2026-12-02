@@ -53,11 +53,24 @@ jobs:
             platform: ubuntu-22.04
           - label: Windows
             platform: windows-latest
+          - label: macOS (Apple silicon)
+            platform: macos-latest
+          # Cross-compiled on the Apple silicon runner; tests and the smoke
+          # render run as x86_64 under Rosetta 2.
+          - label: macOS (Intel)
+            platform: macos-latest
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Rosetta 2 for x86_64 macOS
+        if: runner.os == 'macOS' && matrix.target == 'x86_64-apple-darwin'
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
 
       - name: Set up Node.js for WAV capture check
         if: matrix.platform == 'ubuntu-22.04'
@@ -89,7 +102,8 @@ jobs:
       # including Windows runners, which have no audio endpoint at all.
       - name: Offline render produces audio
         working-directory: src-tauri
-        run: cargo run -q -p openbeats-audio --example audio_smoke -- --offline --seconds 2
+        shell: bash
+        run: cargo run -q -p openbeats-audio --example audio_smoke ${{ matrix.target && format('--target {0}', matrix.target) || '' }} -- --offline --seconds 2
 
       # This best-effort null-PCM open is diagnostic. The required capture step
       # below verifies enumeration, stream output and the recorded signal.
@@ -245,6 +259,13 @@ jobs:
             platform: ubuntu-22.04
           - label: Windows
             platform: windows-latest
+          - label: macOS (Apple silicon)
+            platform: macos-latest
+          # Cross-compiled on the Apple silicon runner; tests and the smoke
+          # render run as x86_64 under Rosetta 2.
+          - label: macOS (Intel)
+            platform: macos-latest
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -255,6 +276,12 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Rosetta 2 for x86_64 macOS
+        if: runner.os == 'macOS' && matrix.target == 'x86_64-apple-darwin'
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
 
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
@@ -297,6 +324,15 @@ jobs:
           if [ "${{ runner.os }}" = "Windows" ]; then
             cargo build -p openbeats-plughost-helper
             cp "../target/debug/plughost-helper.exe" "binaries/plughost-helper-${triple}.exe"
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            target="${{ matrix.target }}"
+            if [ -n "$target" ]; then
+              cargo build -p openbeats-plughost-helper --target "$target"
+              cp "../target/${target}/debug/plughost-helper" "binaries/plughost-helper-${target}"
+            else
+              cargo build -p openbeats-plughost-helper
+              cp "../target/debug/plughost-helper" "binaries/plughost-helper-${triple}"
+            fi
           else
             cargo build -p openbeats-clap-helper
             cp "../target/debug/openbeats-clap-helper" "binaries/openbeats-clap-helper-${triple}"
@@ -333,16 +369,19 @@ jobs:
         run: cargo test -p openbeats-audio --lib
 
       - name: Native engine tests
-        if: matrix.platform == 'windows-latest'
+        if: matrix.platform != 'ubuntu-22.04'
         working-directory: src-tauri
-        run: cargo test -p openbeats-audio --lib
+        shell: bash
+        run: cargo test -p openbeats-audio --lib ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
       # The default feature set is pure DSP. This step is what actually compiles
       # the CPAL device layer, the Linux bridge probe and the stream watchdog.
       - name: Native engine compiles with the device layer
         working-directory: src-tauri
-        run: cargo check -p openbeats-audio --features device
+        shell: bash
+        run: cargo check -p openbeats-audio --features device ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
       - name: Desktop crate compiles
         working-directory: src-tauri
-        run: cargo check -p openbeats --lib
+        shell: bash
+        run: cargo check -p openbeats --lib ${{ matrix.target && format('--target {0}', matrix.target) || '' }}

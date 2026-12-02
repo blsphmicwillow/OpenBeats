@@ -251,8 +251,10 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Not in 1.0.9. Build from source with the steps in
-[docs/BUILDING.md](docs/BUILDING.md).
+Not in 1.1.0. From the next release, CI builds an Intel DMG
+(`OpenBeats_<version>_x64.dmg`) next to the Apple silicon one, and every pull
+request builds and tests both Mac architectures. Until then, build from source
+with the steps in [docs/BUILDING.md](docs/BUILDING.md).
 
 **How do I update?**
 Download the latest release. The in-app banner and **Help → Check for updates…**

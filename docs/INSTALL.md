@@ -167,7 +167,8 @@ open /Applications/OpenBeats.app
 
 `OpenBeats.app.zip` contains the same app bundle. Desktop playback uses the
 native Rust/CPAL engine (CoreAudio); no extra audio install is needed. There is
-no Intel-Mac DMG in 1.1.0. Uninstall by moving the app to the Trash.
+no Intel-Mac DMG in 1.1.0; releases after 1.1.0 add `OpenBeats_<version>_x64.dmg`
+for Intel Macs. Uninstall by moving the app to the Trash.
 
 ## Build from source
 
