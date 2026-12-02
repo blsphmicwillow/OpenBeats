@@ -1591,6 +1591,26 @@ fn audio_thread(
                         break;
                     }
 
+                    if debug_log && last_log.elapsed() >= Duration::from_secs(5) {
+                        let tick = shared.log_tick.load(Ordering::Relaxed);
+                        if tick != seen_log_tick {
+                            seen_log_tick = tick;
+                            last_log = Instant::now();
+                            let peak = load_f32(&shared.meter_left)
+                                .max(load_f32(&shared.meter_right));
+                            eprintln!(
+                                "openbeats: audio flowing on '{}' at {} Hz, buffer {} frames, \
+                                 {} callbacks, peak {:.3}, playing {}",
+                                session.name,
+                                session.sample_rate,
+                                shared.buffer_frames.load(Ordering::Relaxed),
+                                shared.callbacks.load(Ordering::Relaxed),
+                                peak,
+                                shared.playing.load(Ordering::Relaxed) == 1,
+                            );
+                        }
+                    }
+
                     let now_ms = stall_clock.elapsed().as_millis() as u64;
                     let callbacks = shared.callbacks.load(Ordering::Relaxed);
                     if callbacks != callback_count {

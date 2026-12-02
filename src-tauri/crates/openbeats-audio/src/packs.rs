@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 use zip::ZipArchive;
 
 const AUDIO_EXTENSIONS: [&str; 6] = ["wav", "mp3", "ogg", "flac", "aif", "aiff"];
@@ -1160,6 +1160,7 @@ pub fn extract_zip_to(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use zip::write::SimpleFileOptions;
 
     fn temp_dir(tag: &str) -> PathBuf {
