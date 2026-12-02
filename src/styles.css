@@ -3663,3 +3663,6 @@ select option:checked,
 .spectral-box { position: absolute; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); pointer-events: none; }
 .spectral-axis { position: absolute; inset: 0 auto 0 4px; pointer-events: none; }
 .spectral-axis span { position: absolute; transform: translateY(-50%); font-size: 9.5px; color: #fff; opacity: 0.75; text-shadow: 0 0 3px #000; }
+
+.history-diff { margin-top: 8px; padding: 8px 10px; border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 4px; }
+.history-diff ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
