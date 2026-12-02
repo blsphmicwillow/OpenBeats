@@ -11,6 +11,58 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-02',
+    headline: 'Audio-clip editing: stretch, pitch, noise reduction, a spectral editor and stem separation, plus six new languages and Intel Mac builds.',
+    groups: [
+      {
+        title: 'Audio clips',
+        items: [
+          "Process audio on any Playlist audio clip: time stretch (pitch preserved), pitch shift (length preserved), noise reduction, amplify, invert polarity and remove DC offset.",
+          "Spectral editor: see a clip as a spectrogram, drag a box over a sound and turn just that region down (or up).",
+          "Separate stems: split a clip into drums, bass, vocals and other on four new tracks, on your device, with no model download.",
+          "Every edit runs off the UI thread, renders new audio that the browser and desktop engines play identically, and one Undo restores the original.",
+        ],
+      },
+      {
+        title: 'History',
+        items: [
+          "Compare any snapshot with the current project and see what changed: tempo, channels, notes, clips, markers and mixer.",
+        ],
+      },
+      {
+        title: 'Languages',
+        items: [
+          "Six new interface languages: Italiano, Português (Brasil), Nederlands, Polski, 日本語 and 简体中文, alongside English, Español, Français and Deutsch.",
+          "The language picker is easier to find: View → Language…, a command-palette entry, and the English word “Language” beside the translated label.",
+          "The hint bar, update banner, theme colour editor, Inspire Me and History are now translated.",
+        ],
+      },
+      {
+        title: 'Platforms',
+        items: [
+          "Intel Macs get their own DMG, next to Apple silicon, Windows and Linux.",
+          "Every pull request now builds and tests Linux, Windows, macOS (Apple silicon) and macOS (Intel).",
+        ],
+      },
+      {
+        title: 'Fixes and maintenance',
+        items: [
+          "RUST_LOG=debug now prints the audio-flow diagnostic line it promised (device, rate, buffer, callbacks, peak) every 5 seconds.",
+          "The README no longer says Linux CLAP plugins are unrouted; only Windows and macOS inserts are.",
+          "Build toolchain moved to Vite 8 and Vitest 5; npm audit reports no vulnerabilities.",
+          "Discord Rich Presence updated to 1.1.",
+        ],
+      },
+      {
+        title: 'Credits',
+        items: [
+          "Lizard (lizardman124) is credited as one of OpenBeats’ main developers.",
+        ],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-11-15',
     headline: 'Linux CLAP plugins now reach the mixer, hosted in a supervised helper.',

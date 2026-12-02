@@ -3,20 +3,42 @@
 The same entries are bundled into the app and shown in the **Changelog** tab, so the notes ship with the build.
 Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `src/lib/version.ts`.
 
-## Unreleased
+## 1.1.1 - 2026-12-02
+
+**OpenBeats v1.1.1 - Audio-clip editing: stretch, pitch, noise reduction, a spectral editor and stem separation, plus six new languages and Intel Mac builds.**
+
+### Audio clips
+
+- Process audio on any Playlist audio clip: time stretch (pitch preserved), pitch shift (length preserved), noise reduction, amplify, invert polarity and remove DC offset.
+- Spectral editor: see a clip as a spectrogram, drag a box over a sound and turn just that region down (or up).
+- Separate stems: split a clip into drums, bass, vocals and other on four new tracks, on your device, with no model download.
+- Every edit runs off the UI thread, renders new audio that the browser and desktop engines play identically, and one Undo restores the original.
+
+### History
+
+- Compare any snapshot with the current project and see what changed: tempo, channels, notes, clips, markers and mixer.
 
 ### Languages
 
 - Six new interface languages: Italiano, Português (Brasil), Nederlands, Polski, 日本語 and 简体中文, alongside English, Español, Français and Deutsch.
-- The hint bar, update banner, theme colour editor and Inspire Me are now translated.
+- The language picker is easier to find: View → Language…, a command-palette entry, and the English word “Language” beside the translated label.
+- The hint bar, update banner, theme colour editor, Inspire Me and History are now translated.
 
-### macOS
+### Platforms
 
-- CI builds and tests Intel Macs alongside Apple silicon, and releases add an Intel DMG.
+- Intel Macs get their own DMG, next to Apple silicon, Windows and Linux.
+- Every pull request now builds and tests Linux, Windows, macOS (Apple silicon) and macOS (Intel).
 
-### Audio clips
+### Fixes and maintenance
 
-- **Process audio** on any Playlist audio clip: time stretch (pitch preserved), pitch shift (length preserved), noise reduction, amplify, invert polarity and remove DC offset. Processing runs off the UI thread, renders new media that both engines play identically, and one Undo restores the original.
+- RUST_LOG=debug now prints the audio-flow diagnostic line it promised (device, rate, buffer, callbacks, peak) every 5 seconds.
+- The README no longer says Linux CLAP plugins are unrouted; only Windows and macOS inserts are.
+- Build toolchain moved to Vite 8 and Vitest 5; npm audit reports no vulnerabilities.
+- Discord Rich Presence updated to 1.1.
+
+### Credits
+
+- Lizard (lizardman124) is credited as one of OpenBeats’ main developers.
 
 ## 1.1.0 - 2026-11-15
 

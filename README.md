@@ -3,7 +3,7 @@
 **An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, built with a Rust/Tauri desktop shell, a native Rust/CPAL audio engine and a React/Web Audio front end. Linux, Windows and macOS.
 
 [![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/OpenBeats?label=release&color=ffa31a)](https://github.com/blsphmicwillow/OpenBeats/releases/latest)
-[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.0)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
+[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.1)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
 [![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/OpenBeats/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/OpenBeats/contribute)
@@ -20,7 +20,7 @@ OpenBeats was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**
 The code is **AI-assisted**. Large parts are written with AI coding tools working under my direction, then reviewed, tested and debugged by me. Nothing ships because a generated suggestion looked plausible:
 
 - **Reviewed.** Every change gets a line-by-line review of the diff before it lands, plus an independent review pass that hunts for regressions, real-time-safety violations in the audio callback, and claims the tests cannot back up.
-- **Tested.** CI typechecks and builds the web app and compiles the native and desktop crates on Linux and Windows. The Rust audio engine has its own unit-test suite and the front end has 99 tests, all run by CI. Audio changes are also checked against real devices by testers.
+- **Tested.** CI typechecks and builds the web app and builds and tests the native and desktop crates on Linux, Windows, macOS (Apple silicon) and macOS (Intel). The Rust audio engine has its own unit-test suite and the front end has its own test suite, all run by CI. Audio changes are also checked against real devices by testers.
 - **Debugged.** 1.0.9 exists because an Arch + PipeWire + Bluetooth A2DP user sent logs that proved a stall-and-reopen loop; the fix is traced in the changelog, and the hardware report , not the test suite , is treated as the final word.
 - **Released by CI.** Linux, Windows and macOS installers are built from the tag, and a release is published only when all three jobs pass.
 
@@ -51,30 +51,31 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 
 ---
 
-## Install OpenBeats 1.1.0
+## Install OpenBeats 1.1.1
 
 Every package is built by GitHub Actions and attached to the
-[1.1.0 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.0).
+[1.1.1 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.1).
 No account is required.
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (in this repo) | `cd packaging/arch && yay -Bi .` , see below |
-| Linux (any) | `OpenBeats_1.1.0_amd64.AppImage` | `chmod +x`, then run it |
-| Debian / Ubuntu | `OpenBeats_1.1.0_amd64.deb` | `sudo apt install ./OpenBeats_1.1.0_amd64.deb` |
-| Fedora / RPM | `OpenBeats-1.1.0-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.0-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.0_x64-setup.exe` | Run the installer (or use the `.msi`) |
-| macOS (Apple silicon) | `OpenBeats_1.1.0_aarch64.dmg` | Open the DMG and drag OpenBeats to Applications |
+| Linux (any) | `OpenBeats_1.1.1_amd64.AppImage` | `chmod +x`, then run it |
+| Debian / Ubuntu | `OpenBeats_1.1.1_amd64.deb` | `sudo apt install ./OpenBeats_1.1.1_amd64.deb` |
+| Fedora / RPM | `OpenBeats-1.1.1-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm` |
+| Windows 10/11 | `OpenBeats_1.1.1_x64-setup.exe` | Run the installer (or use the `.msi`) |
+| macOS (Apple silicon) | `OpenBeats_1.1.1_aarch64.dmg` | Open the DMG and drag OpenBeats to Applications |
+| macOS (Intel) | `OpenBeats_1.1.1_x64.dmg` | Open the DMG and drag OpenBeats to Applications |
 | Source | `git clone` | [docs/BUILDING.md](docs/BUILDING.md) |
 
-There is no separate Intel-Mac DMG in 1.1.0; Intel Macs can build from source.
+1.1.1 is the first release with an Intel-Mac DMG.
 Full per-platform commands, dependencies and troubleshooting are in
 [docs/INSTALL.md](docs/INSTALL.md). Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ### Arch Linux with `yay`
 
 The AUR-ready package lives in [`packaging/arch`](packaging/arch). It installs
-the official 1.1.0 AppImage under `/opt/openbeats`, creates
+the official 1.1.1 AppImage under `/opt/openbeats`, creates
 `/usr/bin/openbeats`, and declares the GTK, GStreamer and PulseAudio runtime it needs.
 
 **Install from this repository now** (works without the AUR):
@@ -120,14 +121,14 @@ ssh -T aur@aur.archlinux.org   # must greet you; needs an AUR SSH key
 git clone ssh://aur@aur.archlinux.org/openbeats-bin.git
 cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO openbeats-bin/
 cd openbeats-bin && git add PKGBUILD .SRCINFO
-git commit -m "openbeats-bin 1.1.0" && git push
+git commit -m "openbeats-bin 1.1.1" && git push
 ```
 
 ### AppImage (portable Linux)
 
 ```bash
 curl -L -o OpenBeats.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.0/OpenBeats_1.1.0_amd64.AppImage
+  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.AppImage
 chmod +x OpenBeats.AppImage
 ./OpenBeats.AppImage
 ```
@@ -142,8 +143,8 @@ and retry; `--appimage-extract-and-run` also bypasses the FUSE mount.
 ### Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.0/OpenBeats_1.1.0_amd64.deb
-sudo apt install ./OpenBeats_1.1.0_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.deb
+sudo apt install ./OpenBeats_1.1.1_amd64.deb
 openbeats
 ```
 
@@ -154,7 +155,7 @@ should not need to install audio plugins by hand.
 ### Fedora
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.0-1.x86_64.rpm
+sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm
 openbeats
 ```
 
@@ -163,16 +164,16 @@ server, so no separate multimedia package list is required.
 
 ### Windows
 
-1. Download `OpenBeats_1.1.0_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `OpenBeats_1.1.1_x64-setup.exe` (or the `.msi`) from the release.
 2. Run it. Current installers use the WebView2 download bootstrapper: if
    WebView2 is missing, setup downloads it once, so allow network access on the
    first install.
 3. SmartScreen may warn because the build is not code-signed: **More info →
    Run anyway**.
 
-### macOS (Apple silicon)
+### macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.0_aarch64.dmg` and open it.
+1. Download `OpenBeats_1.1.1_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.1_x64.dmg` (Intel) and open it.
 2. Drag **OpenBeats** into **Applications**.
 3. The DMG is not notarised, so on first launch use **Control-click → Open**, or
    run `xattr -dr com.apple.quarantine /Applications/OpenBeats.app`.
@@ -251,10 +252,8 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Not in 1.1.0. From the next release, CI builds an Intel DMG
-(`OpenBeats_<version>_x64.dmg`) next to the Apple silicon one, and every pull
-request builds and tests both Mac architectures. Until then, build from source
-with the steps in [docs/BUILDING.md](docs/BUILDING.md).
+Yes, from 1.1.1: `OpenBeats_1.1.1_x64.dmg`, next to the Apple silicon DMG. CI
+builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
 Download the latest release. The in-app banner and **Help → Check for updates…**
@@ -436,7 +435,7 @@ scripts/        icon generation and plugin validation/fetching
 - The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; sidechain, the modular graph, pan automation and Windows/macOS plugin inserts are still not (Linux CLAP inserts are).
 - **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar whose inserts are routed into the CPAL mixer and Linux exports (experimental). On Windows and macOS, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin there does not yet change playback.
 - The assistants are deterministic local DSP, not a hosted language model. Nothing is uploaded.
-- Not implemented yet: stem separation, a WASM wavetable synth, mixer folders, track freeze, PDC, per-clip effects, dockable panels, a spectral editor and a live-performance mode. See [ROADMAP.md](ROADMAP.md).
+- Not implemented yet: a WASM wavetable synth, mixer folders, track freeze, PDC, non-destructive per-clip effects, dockable panels and a live-performance mode. Stem separation is DSP-based, not a trained model. See [ROADMAP.md](ROADMAP.md).
 
 ## Community
 
