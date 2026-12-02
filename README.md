@@ -233,10 +233,10 @@ USB DAC.
 Hosting is available on Windows/macOS (out-of-process). On Linux, 1.0.9 adds a
 CLAP-only sidecar: **View → Plugin library…** scans `~/.clap`, `/usr/lib/clap`,
 `/usr/local/lib/clap` and `$CLAP_PATH`, and **Load** returns READY from a real
-`clack-host` instance. No platform routes a plugin into the mixer yet: inserts
-are not wired into the CPAL callback, so a loaded plugin cannot sit on a strip
-or affect audio. Windows/macOS keep the existing `plughost-helper` path, which
-is also not UI-wired or routed into the callback. The first-party
+`clack-host` instance. On Linux a loaded CLAP effect sits on a mixer strip
+and is routed through the native CPAL mixer and Linux exports (experimental).
+Windows/macOS keep the existing `plughost-helper` path, which is not yet
+UI-wired or routed into the callback. The first-party
 **OpenBeats Gain** proof plugin is included. The honest status is in
 [docs/PLUGINS.md](docs/PLUGINS.md).
 
@@ -295,12 +295,12 @@ The version is bumped in the app, Tauri bundle and all Rust crates.
 - **Per-clip gain, pan, pitch, stretch and fades**, note names, clip normalisation, and **automation lanes** that can drive any engine parameter.
 - **Mixer routing in Rust**: free routing, multiple and pre-fader sends, mute/solo and cycle refusal execute in the callback; sidechain ducking remains offline.
 - **Editing tools** in Rust: strum, arpeggiate, flam, twelve scales, clip slice/chop/quantize/trim/duplicate, and a modular effect graph.
-- **VST3/CLAP hosting** on Windows and macOS through an out-of-process host with crash recovery. On Linux a separate CLAP-only sidecar scans and loads plugins; neither platform routes an insert into the audio callback yet.
+- **VST3/CLAP hosting** on Windows and macOS through an out-of-process host with crash recovery. On Linux a separate CLAP-only sidecar scans and loads plugins, and Linux CLAP inserts are routed into the native mixer (experimental); Windows/macOS inserts are not routed into the audio callback yet.
 
 ### Engine split (which engine executes what)
 - **Rust native (CPAL):** the transport and sequencer, all 29 procedural voices (including Anvil, Prism, Sundial, Cordwood, Vector Nine, Acid Well, Dice, Dust Devil, Chatter and Hammer Felt), and the master chain **EQ → compressor → limiter**. The transmitter meter and audio logger also run natively.
 - **Web Audio only:** per-clip audio effects (not yet modeled) and pan automation. All fourteen mixer-strip insert types are implemented in Rust: gain, 3-band and 10-band EQ, compressor, limiter, reverb, delay, drive, filter, chorus, phaser, bitcrusher, tremolo, auto pan and ring modulator. The React bridge sends every supported strip insert and volume lane. Offline bounce and Fix My Mix still render with Web Audio, so **desktop playback and a bounce can diverge** , they are not the same signal path yet.
-- **Native per-strip progress:** the CPAL callback renders one voice pool per channel, applies each channel's gain automation and native insert chain, executes the mixer graph's routes and sends, then runs the unchanged master EQ → compressor → limiter. All fourteen insert kinds process audio on a strip; every native effect is covered by a finite/changed-output test, and a -6 dB gain insert plus routing/send isolation are covered separately. The React snapshot sends every strip insert, volume lanes and the mixer graph. Sidechain ducking, the modular effect graph, per-audio-clip effects and plugin inserts are still offline-only.
+- **Native per-strip progress:** the CPAL callback renders one voice pool per channel, applies each channel's gain automation and native insert chain, executes the mixer graph's routes and sends, then runs the unchanged master EQ → compressor → limiter. All fourteen insert kinds process audio on a strip; every native effect is covered by a finite/changed-output test, and a -6 dB gain insert plus routing/send isolation are covered separately. The React snapshot sends every strip insert, volume lanes and the mixer graph. Sidechain ducking, the modular effect graph, per-audio-clip effects and Windows/macOS plugin inserts are still offline-only.
 - **Per-clip pan** is applied per note by the Rust engine; the Web Audio fallback keeps using channel pan. The two engines agree on clip gain, pitch, stretch and fades, but their instrument voices are close rather than sample-identical.
 
 ### Writing & mixing assistants (local DSP , no cloud, no accounts)
@@ -334,7 +334,7 @@ The version is bumped in the app, Tauri bundle and all Rust crates.
 ### Plugin library
 - **View → Plugin library…** (or the **Plugins** button) lists community VST3/CLAP releases from the GitHub-backed registry in [`plugins/registry.json`](plugins/registry.json), with vendor-style category filtering.
 - Original instruments and effects include **Glass Keys** (bright inharmonic bell), **Velvet Choir** (additive formant pad) and **FM Bass** (two-operator sine bass), all available in both engines, plus Web Audio **Chorus**, **Phaser**, **Bitcrusher**, **Tremolo**, **Auto Pan** and **Ring Mod** inserts. The first-party **OpenBeats Gain** proof plugin is built in [`plugins/openbeats-gain`](plugins/openbeats-gain); its release archive contains both `.clap` and `.vst3` bundles.
-- Download links open the publisher's GitHub Release. There is no silent install. Linux 1.0.9 can scan and load CLAP plugins in a helper process, but the loaded plugin is not inserted into the mixer yet; Windows/macOS keep the existing `plughost-helper` path. The source-verified investigation is in [the 1.0.7 report](docs/PLUGIN_HOST_REVERSE_ENGINEERING_1.0.7.md).
+- Download links open the publisher's GitHub Release. There is no silent install. On Linux, CLAP plugins load in a helper process and can be inserted on a mixer strip in the native engine; Windows/macOS keep the existing `plughost-helper` path. The source-verified investigation is in [the 1.0.7 report](docs/PLUGIN_HOST_REVERSE_ENGINEERING_1.0.7.md).
 - Community submissions go through [the plugin submission form](.github/ISSUE_TEMPLATE/plugin-submission.yml); `npm run plugins:check` validates the registry.
 
 ### Desktop integration
@@ -429,8 +429,8 @@ scripts/        icon generation and plugin validation/fetching
 - Installers are produced by CI. Building them requires the platform SDKs (Xcode on macOS, MSVC on Windows); cross-building installers is not supported.
 - CI builds the Linux packages on Ubuntu 22.04 (glibc 2.35), so they run on 22.04 and newer. A local build follows the host's glibc and may not start on older distributions.
 - The update checker **notifies** and links to the release. Silent in-app installation is prepared but needs a signed Tauri updater key pair (`TAURI_SIGNING_PRIVATE_KEY`, `plugins.updater.pubkey`) , see the build guide.
-- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; sidechain, the modular graph, pan automation and plugin inserts are still not.
-- **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar that scans and loads plugins. On every platform, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin does not yet change playback.
+- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; sidechain, the modular graph, pan automation and Windows/macOS plugin inserts are still not (Linux CLAP inserts are).
+- **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar whose inserts are routed into the CPAL mixer and Linux exports (experimental). On Windows and macOS, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin there does not yet change playback.
 - The assistants are deterministic local DSP, not a hosted language model. Nothing is uploaded.
 - Not implemented yet: stem separation, a WASM wavetable synth, mixer folders, track freeze, PDC, per-clip effects, dockable panels, a spectral editor and a live-performance mode. See [ROADMAP.md](ROADMAP.md).
 
