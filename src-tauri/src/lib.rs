@@ -174,6 +174,8 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::UpdaterState::default())
         .manage(audio_commands::AudioState::default())
         .manage(recovery::RecoveryState::default())
         .manage(system_commands::SystemState::default())
@@ -283,9 +285,25 @@ pub fn run() {
             plugin_commands::plugin_host_support,
             plugin_commands::scan_plugins_linux,
             plugin_commands::load_plugin_linux,
-            plugin_commands::process_clap_offline
+            plugin_commands::process_clap_offline,
+            // Signed automatic updates
+            updater::updater_status,
+            updater::updater_check,
+            updater::updater_download,
+            updater::updater_install,
+            updater::updater_arm_install_on_quit,
+            updater::updater_mark_healthy,
+            updater::updater_resume
         ])
-        .setup(|_app| Ok(()))
-        .run(tauri::generate_context!())
-        .expect("error while running OpenBeats");
+        .setup(|app| {
+            updater::on_startup(app.handle());
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building OpenBeats")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                updater::on_exit(app);
+            }
+        });
 }

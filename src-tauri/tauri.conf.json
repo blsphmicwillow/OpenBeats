@@ -101,8 +101,13 @@
   },
   "plugins": {
     "updater": {
-      "endpoints": ["https://github.com/blsphmicwillow/OpenBeats/releases/latest/download/latest.json"],
-      "pubkey": ""
+      "endpoints": [
+        "https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json"
+      ],
+      "pubkey": "",
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
