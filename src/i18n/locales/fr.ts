@@ -582,4 +582,7 @@ export const fr: Record<string, string> = {
   "The last update had trouble starting. Automatic updates are paused.": "La dernière mise à jour a eu du mal à démarrer. Les mises à jour automatiques sont en pause.",
   "Download page": "Page de téléchargement",
   "Resume updates": "Reprendre les mises à jour",
+  "Discord support": "Support Discord",
+  "Chat with the community and the developers.": "Discutez avec la communauté et les développeurs.",
+  "Join the Discord": "Rejoindre le Discord",
 };

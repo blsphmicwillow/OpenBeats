@@ -23,9 +23,9 @@ import {
   type NativePlaybackState,
 } from '../lib/nativeAudio';
 import { KEY_ACTION_LABELS, comboFromEvent } from '../ui/keymapLabels';
-import { APP_VERSION } from '../lib/version';
+import { APP_VERSION, DISCORD_URL } from '../lib/version';
 import { friendlyDeviceName, readDevMode, writeDevMode } from '../lib/deviceNames';
-import { audioErrorReport, isNative, nativeInvoke, nativePlatform } from '../lib/native';
+import { audioErrorReport, isNative, nativeInvoke, nativePlatform, openExternal } from '../lib/native';
 import type { UpdaterStatus } from '../lib/autoUpdate';
 import { judgeTestTone, type ToneSample } from '../lib/audioVerdict';
 import {
@@ -814,6 +814,17 @@ export function SettingsDialog() {
                 <a className="btn ghost" href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noreferrer">
                   {t('GPL-3.0 text')}
                 </a>
+              </div>
+              <div className="field">
+                <div className="field-label">
+                  {t('Discord support')}
+                  <small>{t('Chat with the community and the developers.')}</small>
+                </div>
+                <div className="field-control">
+                  <button className="btn ghost" onClick={() => void openExternal(DISCORD_URL)}>
+                    {t('Join the Discord')}
+                  </button>
+                </div>
               </div>
               <div className="field">
                 <div className="field-label">{t('Main developers')}</div>

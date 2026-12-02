@@ -6,6 +6,7 @@
 [![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.1)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
 [![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/OpenBeats/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/OpenBeats/contribute)
 [![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-110)
 
@@ -443,6 +444,7 @@ OpenBeats is built in public. Bug reports, hardware testing, translations, theme
 
 | Where | What it is for |
 | --- | --- |
+| [Discord](https://discord.gg/xQfQQCH443) | Support and chat with the community and the developers |
 | [Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions) | Questions, workflow ideas and showing what you made |
 | [Issues](https://github.com/blsphmicwillow/OpenBeats/issues) | Reproducible bugs and scoped feature requests |
 | [Good first issues](https://github.com/blsphmicwillow/OpenBeats/contribute) | Small, well-described tasks for a first contribution |

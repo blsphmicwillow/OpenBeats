@@ -4,4 +4,6 @@ export const APP_NAME = 'OpenBeats';
 export const APP_TAGLINE = 'Open-source beatmaking studio';
 /** GitHub repo used for release notes and update checks. Change in Settings → Updates if you fork. */
 export const DEFAULT_UPDATE_REPO = 'blsphmicwillow/OpenBeats';
+/** Community and support chat. */
+export const DISCORD_URL = 'https://discord.gg/xQfQQCH443';
 export const RELEASES_URL = `https://github.com/${DEFAULT_UPDATE_REPO}/releases/latest`;
