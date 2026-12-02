@@ -585,6 +585,7 @@ export function defaultSettings(): Settings {
     updateRepo: DEFAULT_UPDATE_REPO,
     autoCheckUpdates: true,
     dismissedUpdate: null,
+    autoInstallUpdates: true,
     changelogSeen: '',
     customTheme: defaultCustomTheme(),
     accent: null,

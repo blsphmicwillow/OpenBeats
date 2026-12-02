@@ -78,8 +78,9 @@ import {
 } from './lib/nativeAudio';
 import { exportFormat, type ExportFormatId } from './lib/exportFormats';
 import { checkForUpdate } from './lib/updates';
+import { runLaunchUpdate, type AvailableUpdate, type AutoUpdateState, type UpdaterStatus } from './lib/autoUpdate';
 import { APP_VERSION, DEFAULT_UPDATE_REPO } from './lib/version';
-import { isNative, openTextNative, saveBinaryNative, saveTextNative } from './lib/native';
+import { invokeNative, isNative, nativeInvoke, openTextNative, saveBinaryNative, saveTextNative } from './lib/native';
 import { friendlyDeviceName } from './lib/deviceNames';
 import { isLanguageCode } from './i18n/languages';
 import { parseMidi, writeMidi } from './lib/daw/midi';
@@ -171,6 +172,7 @@ export function normalizeSettings(raw: Partial<Settings> | null): Settings {
     ...raw,
     language: isLanguageCode(raw.language) ? raw.language : base.language,
     updateRepo,
+    autoInstallUpdates: raw.autoInstallUpdates !== false,
     autosaveMinutes: minutes,
     audio,
     keymap: { ...DEFAULT_KEYMAP, ...(raw.keymap ?? {}) },
@@ -341,6 +343,13 @@ export interface AppState {
   exportMidi(): Promise<void>;
   exportRpp(): Promise<void>;
   checkUpdates(silent?: boolean): Promise<void>;
+  /** Launch-time signed update (desktop); falls back to checkUpdates when signing is not set up. */
+  runAutoUpdate(): Promise<void>;
+  /** Download the signed update if needed, then install and reopen. */
+  installUpdateNow(): Promise<void>;
+  /** Manual signed check from Settings; false when signed updates are unavailable. */
+  checkSignedUpdates(): Promise<boolean>;
+  resumeAutoUpdates(): Promise<void>;
   resetAll(): void;
   setKey(action: KeyAction, combo: string): void;
   initPersistence(): void;
@@ -435,6 +444,7 @@ export const useApp = create<AppState>((set, get) => ({
     pluginsOpen: false,
     update: null,
     updateChecking: false,
+    autoUpdate: { phase: 'idle' },
     exporting: null,
     toast: null,
   },
@@ -1967,6 +1977,98 @@ export const useApp = create<AppState>((set, get) => ({
       downloadBlob(new Blob([text], { type: 'text/plain' }), name);
       get().toast('REAPER project exported');
     }
+  },
+
+  async runAutoUpdate() {
+    if (!isNative()) {
+      await get().checkUpdates(true);
+      return;
+    }
+    const setAuto = (next: AutoUpdateState) => set((s) => ({ ui: { ...s.ui, autoUpdate: next } }));
+    const status = await nativeInvoke<UpdaterStatus>('updater_status');
+    if (!status?.signed_feed) {
+      // Signing not set up yet (or a fork): keep the notify-only checker.
+      await get().checkUpdates(true);
+      return;
+    }
+    const launchProject = get().project;
+    const launchHistory = get().history.past.length;
+    let stopProgress: (() => void) | undefined;
+    try {
+      const { listen } = await import('@tauri-apps/api/event');
+      stopProgress = await listen<{ downloaded: number; total: number | null }>(
+        'openbeats://update-progress',
+        ({ payload }) => {
+          const current = get().ui.autoUpdate;
+          if (current.phase !== 'downloading' || !payload.total) return;
+          setAuto({ ...current, progress: Math.min(1, payload.downloaded / payload.total) });
+        },
+      );
+    } catch {
+      // Progress is cosmetic; the update still works without it.
+    }
+    try {
+      await runLaunchUpdate({
+        autoInstall: get().settings.autoInstallUpdates,
+        status: async () => status,
+        check: () => invokeNative<AvailableUpdate | null>('updater_check'),
+        download: () => invokeNative<AvailableUpdate>('updater_download'),
+        install: async (restart) => {
+          get().autosaveNow();
+          await invokeNative('updater_install', { restart });
+        },
+        arm: (armed) => invokeNative('updater_arm_install_on_quit', { armed }),
+        now: () => performance.now(),
+        edits: () =>
+          get().project !== launchProject || get().history.past.length !== launchHistory ? 1 : 0,
+        playing: () => get().transport.playing,
+        setState: setAuto,
+      });
+    } finally {
+      stopProgress?.();
+    }
+  },
+
+  async installUpdateNow() {
+    const setAuto = (next: AutoUpdateState) => set((s) => ({ ui: { ...s.ui, autoUpdate: next } }));
+    const current = get().ui.autoUpdate;
+    try {
+      setAuto({ ...current, phase: 'downloading', progress: 0 });
+      const ready = await invokeNative<AvailableUpdate>('updater_download');
+      setAuto({ phase: 'installing', version: ready.version, build: ready.build });
+      get().autosaveNow();
+      await invokeNative('updater_install', { restart: true });
+    } catch (err) {
+      setAuto({ ...current, phase: 'error', error: err instanceof Error ? err.message : String(err) });
+      get().toast(`The update could not be installed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  },
+
+  async checkSignedUpdates() {
+    if (!isNative()) return false;
+    const status = await nativeInvoke<UpdaterStatus>('updater_status');
+    if (!status?.signed_feed) return false;
+    set((s) => ({ ui: { ...s.ui, updateChecking: true } }));
+    try {
+      const found = await invokeNative<AvailableUpdate | null>('updater_check');
+      if (found) {
+        set((s) => ({ ui: { ...s.ui, autoUpdate: { phase: 'idle', version: found.version, build: found.build } } }));
+        get().toast(`OpenBeats ${found.version} (build ${found.build}) is available`);
+      } else {
+        get().toast('You are on the latest build');
+      }
+    } catch {
+      get().toast('Could not reach the update server — try again later');
+    } finally {
+      set((s) => ({ ui: { ...s.ui, updateChecking: false } }));
+    }
+    return true;
+  },
+
+  async resumeAutoUpdates() {
+    await nativeInvoke('updater_resume');
+    set((s) => ({ ui: { ...s.ui, autoUpdate: { phase: 'idle' } } }));
+    await get().runAutoUpdate();
   },
 
   async checkUpdates(silent = false) {

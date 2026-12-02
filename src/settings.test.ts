@@ -88,3 +88,13 @@ describe('audio settings persistence', () => {
     expect(stored.audio?.outputLabel).toBe('HDMI / DisplayPort · screen');
   });
 });
+
+describe('automatic update installs', () => {
+  it('are on for settings saved before the option existed', () => {
+    expect(normalizeSettings({ language: 'en' } as never).autoInstallUpdates).toBe(true);
+  });
+  it('stay off when the user turned them off, and ignore junk values', () => {
+    expect(normalizeSettings({ autoInstallUpdates: false } as never).autoInstallUpdates).toBe(false);
+    expect(normalizeSettings({ autoInstallUpdates: 'nope' } as never).autoInstallUpdates).toBe(true);
+  });
+});

@@ -14,7 +14,7 @@ import { BridgeBanner } from './components/BridgeBanner';
 import { SplashScreen } from './components/SplashScreen';
 import { playStartupChime } from './lib/startupChime';
 import { KEY_TO_SEMITONE, comboFromEvent } from './ui/keymapLabels';
-import { nativeInvoke } from './lib/native';
+import { isNative, nativeInvoke } from './lib/native';
 import { configureNativeAudio } from './lib/nativeAudio';
 import { IconGrid, IconMixer, IconPiano, IconWave } from './ui/icons';
 import type { KeyAction, WorkspaceTab } from './model/types';
@@ -136,9 +136,30 @@ export default function App() {
 
   useEffect(() => {
     if (!useApp.getState().settings.autoCheckUpdates) return;
-    const timer = window.setTimeout(() => void useApp.getState().checkUpdates(true), 1500);
+    // Starts while the splash is still up, so an early update can install
+    // before the user begins working (see src/lib/autoUpdate.ts).
+    const timer = window.setTimeout(() => void useApp.getState().runAutoUpdate(), 300);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Crash-loop guard: a freshly updated build is "healthy" once audio runs,
+  // or after 15 s without crashing.
+  const audioReadyForHealth = useApp((s) => s.audioReady);
+  const reportedHealthy = useRef(false);
+  useEffect(() => {
+    if (!isNative() || reportedHealthy.current) return;
+    const report = () => {
+      if (reportedHealthy.current) return;
+      reportedHealthy.current = true;
+      void nativeInvoke('updater_mark_healthy');
+    };
+    if (audioReadyForHealth) {
+      report();
+      return;
+    }
+    const timer = window.setTimeout(report, 15_000);
+    return () => window.clearTimeout(timer);
+  }, [audioReadyForHealth]);
 
   useEffect(() => {
     // Audio failures are reported by the bridge, not by React: show them as a

@@ -358,6 +358,8 @@ export interface Settings {
   autoCheckUpdates: boolean;
   /** Version the user dismissed, so the banner does not return. */
   dismissedUpdate: string | null;
+  /** Install signed updates automatically on launch (desktop). */
+  autoInstallUpdates: boolean;
   changelogSeen: string;
   customTheme: Theme;
   /** Overrides the theme accent when set. */
@@ -456,6 +458,8 @@ export interface UIState {
   pluginsOpen: boolean;
   update: UpdateInfo | null;
   updateChecking: boolean;
+  /** Signed automatic update progress (desktop). */
+  autoUpdate: import('../lib/autoUpdate').AutoUpdateState;
   exporting: null | { progress: number };
   toast: string | null;
 }

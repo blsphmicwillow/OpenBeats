@@ -9,6 +9,7 @@ export function HintBar() {
   const transport = useApp((s) => s.transport);
   const { setUI } = useApp.getState();
   const t = useT();
+  const autoUpdate = useApp((s) => s.ui.autoUpdate);
 
   return (
     <div className="hintbar">
@@ -24,6 +25,11 @@ export function HintBar() {
           ? t('Last autosave {time}', { time: new Date(lastSaved).toLocaleTimeString() })
           : t('Not autosaved yet')}</span>
       <div className="hint-right">
+        {autoUpdate.phase === 'downloading' && (
+          <span role="status">
+            {t('Downloading update {percent}%', { percent: Math.round((autoUpdate.progress ?? 0) * 100) })}
+          </span>
+        )}
         <span>
           {t('{channels} ch · {patterns} pat · {clips} clips', {
             channels: project.channels.length,
