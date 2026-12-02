@@ -1,4 +1,5 @@
 import { useApp } from '../store';
+import { useT } from '../i18n/useT';
 
 export function HintBar() {
   const ui = useApp((s) => s.ui);
@@ -7,29 +8,40 @@ export function HintBar() {
   const lastSaved = useApp((s) => s.lastSaved);
   const transport = useApp((s) => s.transport);
   const { setUI } = useApp.getState();
+  const t = useT();
 
   return (
     <div className="hintbar">
       <span
         className={`led-dot ${audioReady ? '' : 'off'}`}
-        title={audioReady ? 'Audio engine running' : 'Audio engine idle — click or press Space'}
+        title={audioReady ? t('Audio engine running') : t('Audio engine idle — click or press Space')}
         aria-hidden="true"
       />
       <span className="hint-main" role="status" aria-live="polite" aria-atomic="true">
         {ui.hint}
       </span>
-      <span className="sr-only">{lastSaved ? `Last autosave ${new Date(lastSaved).toLocaleTimeString()}` : 'Not autosaved yet'}</span>
+      <span className="sr-only">{lastSaved
+          ? t('Last autosave {time}', { time: new Date(lastSaved).toLocaleTimeString() })
+          : t('Not autosaved yet')}</span>
       <div className="hint-right">
         <span>
-          {project.channels.length} ch · {project.patterns.length} pat · {project.clips.length} clips
+          {t('{channels} ch · {patterns} pat · {clips} clips', {
+            channels: project.channels.length,
+            patterns: project.patterns.length,
+            clips: project.clips.length,
+          })}
         </span>
-        <span>{transport.songMode ? 'song mode' : 'pattern mode'}</span>
-        <span>{lastSaved ? `autosaved ${new Date(lastSaved).toLocaleTimeString()}` : 'not saved yet'}</span>
-        <button className="tbtn small" onClick={() => setUI({ tutorialStep: 0 })} title="Replay the guided tour">
-          Tutorial
+        <span>{transport.songMode ? t('song mode') : t('pattern mode')}</span>
+        <span>
+          {lastSaved
+            ? t('autosaved {time}', { time: new Date(lastSaved).toLocaleTimeString() })
+            : t('not saved yet')}
+        </span>
+        <button className="tbtn small" onClick={() => setUI({ tutorialStep: 0 })} title={t('Replay the guided tour')}>
+          {t('Tutorial')}
         </button>
-        <button className="tbtn small" onClick={() => setUI({ aboutOpen: true })} title="Manual (F1)">
-          Help
+        <button className="tbtn small" onClick={() => setUI({ aboutOpen: true })} title={t('Manual (F1)')}>
+          {t('Help')}
         </button>
       </div>
     </div>

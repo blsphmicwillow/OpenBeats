@@ -1,19 +1,22 @@
 import type { Theme } from '../model/types';
+import { useT } from '../i18n/useT';
 
 type ColorKey = 'bg' | 'panel' | 'panel2' | 'panel3' | 'border' | 'text' | 'dim' | 'accent' | 'playhead' | 'selection';
 
-const FIELDS: { key: ColorKey; label: string }[] = [
-  { key: 'bg', label: 'Window' },
-  { key: 'panel', label: 'Panels' },
-  { key: 'panel2', label: 'Bars & tools' },
-  { key: 'panel3', label: 'Buttons' },
-  { key: 'border', label: 'Borders' },
-  { key: 'text', label: 'Text' },
-  { key: 'dim', label: 'Dimmed text' },
-  { key: 'accent', label: 'Accent' },
-  { key: 'playhead', label: 'Playhead' },
-  { key: 'selection', label: 'Selection' },
-];
+function colorFields(t: (key: string) => string): { key: ColorKey; label: string }[] {
+  return [
+    { key: 'bg', label: t('Window') },
+    { key: 'panel', label: t('Panels') },
+    { key: 'panel2', label: t('Bars & tools') },
+    { key: 'panel3', label: t('Buttons') },
+    { key: 'border', label: t('Borders') },
+    { key: 'text', label: t('Text') },
+    { key: 'dim', label: t('Dimmed text') },
+    { key: 'accent', label: t('Accent') },
+    { key: 'playhead', label: t('Playhead') },
+    { key: 'selection', label: t('Selection') },
+  ];
+}
 
 function clamp255(n: number): number {
   return Math.max(0, Math.min(255, Math.round(Number.isFinite(n) ? n : 0)));
@@ -35,16 +38,17 @@ function toHex(r: number, g: number, b: number): string {
  * Every edit is written into “My theme” so the built-in palettes stay pristine.
  */
 export function ThemeColorEditor({ theme, onChange }: { theme: Theme; onChange: (patch: Partial<Theme>) => void }) {
+  const t = useT();
   return (
     <div className="color-editor">
-      {FIELDS.map((field) => {
+      {colorFields(t).map((field) => {
         const current = String(theme[field.key] ?? '#000000');
         const rgb = parseHex(current) ?? [0, 0, 0];
         const set = (r: number, g: number, b: number) => onChange({ [field.key]: toHex(r, g, b) } as Partial<Theme>);
         return (
           <div className="color-row" key={field.key}>
             <div className="cr-name">{field.label}</div>
-            <label className="cr-wheel" title="Open the colour wheel">
+            <label className="cr-wheel" title={t('Open the colour wheel')}>
               <input type="color" value={parseHex(current) ? current : '#000000'} onChange={(e) => onChange({ [field.key]: e.target.value } as Partial<Theme>)} />
               <span style={{ background: current }} />
             </label>
