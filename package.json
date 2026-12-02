@@ -25,7 +25,8 @@
     "docs:check": "node scripts/check-docs.mjs",
     "tauri": "tauri",
     "desktop": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "qa:fit": "node scripts/qa-fit.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",

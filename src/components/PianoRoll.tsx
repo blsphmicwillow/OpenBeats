@@ -215,43 +215,51 @@ export function PianoRoll() {
   return (
     <div className="pianoroll" data-tour="pianoroll">
       <div className="toolbar">
-        <span className="lbl">channel</span>
-        <select
-          className="mini-select"
-          value={channel.id}
-          onChange={(e) => patchProject((p) => { p.selectedChannel = e.target.value; }, { history: false })}
-        >
-          {project.channels.map((c, i) => (
-            <option key={c.id} value={c.id}>
-              {i + 1}. {c.name}
-            </option>
-          ))}
-        </select>
-        <span className="lbl">length</span>
-        <select className="mini-select" value={noteLen} onChange={(e) => setNoteLen(Number(e.target.value))}>
-          <option value={0.5}>1/32</option>
-          <option value={1}>1/16</option>
-          <option value={2}>1/8</option>
-          <option value={4}>1/4</option>
-          <option value={8}>1/2</option>
-          <option value={16}>1 bar</option>
-        </select>
-        <span className="lbl">snap</span>
-        <select className="mini-select" value={String(settings.snap)} onChange={(e) => patchSettings({ snap: Number(e.target.value) })}>
-          <option value="1">1/16</option>
-          <option value="0.5">1/32</option>
-          <option value="0.25">1/64</option>
-          <option value="0">{t('Off')}</option>
-        </select>
+        <span className="tb-group">
+          <span className="lbl">channel</span>
+          <select
+            className="mini-select"
+            value={channel.id}
+            onChange={(e) => patchProject((p) => { p.selectedChannel = e.target.value; }, { history: false })}
+          >
+            {project.channels.map((c, i) => (
+              <option key={c.id} value={c.id}>
+                {i + 1}. {c.name}
+              </option>
+            ))}
+          </select>
+        </span>
+        <span className="tb-group">
+          <span className="lbl">length</span>
+          <select className="mini-select" value={noteLen} onChange={(e) => setNoteLen(Number(e.target.value))}>
+            <option value={0.5}>1/32</option>
+            <option value={1}>1/16</option>
+            <option value={2}>1/8</option>
+            <option value={4}>1/4</option>
+            <option value={8}>1/2</option>
+            <option value={16}>1 bar</option>
+          </select>
+        </span>
+        <span className="tb-group">
+          <span className="lbl">snap</span>
+          <select className="mini-select" value={String(settings.snap)} onChange={(e) => patchSettings({ snap: Number(e.target.value) })}>
+            <option value="1">1/16</option>
+            <option value="0.5">1/32</option>
+            <option value="0.25">1/64</option>
+            <option value="0">{t('Off')}</option>
+          </select>
+        </span>
         <div className="sep" />
-        <span className="lbl">key</span>
-        <select className="mini-select" value={root} onChange={(e) => setRoot(Number(e.target.value))}>
-          {NOTE_NAMES.map((n, i) => (
-            <option key={n} value={i}>
-              {n}
-            </option>
-          ))}
-        </select>
+        <span className="tb-group">
+          <span className="lbl">key</span>
+          <select className="mini-select" value={root} onChange={(e) => setRoot(Number(e.target.value))}>
+            {NOTE_NAMES.map((n, i) => (
+              <option key={n} value={i}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </span>
         <select className="mini-select" value={scale} onChange={(e) => setScale(e.target.value as keyof typeof SCALES)}>
           {Object.keys(SCALES).map((s) => (
             <option key={s} value={s}>
