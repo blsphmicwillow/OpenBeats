@@ -311,6 +311,14 @@ export interface AppState {
   separateAudioClipStems(id: string): Promise<boolean>;
 
   updateStrip(id: number, patch: Partial<Strip>, coalesce?: string): void;
+  createMixerFolder(name: string, color: string, stripIds?: number[]): string;
+  renameMixerFolder(id: string, name: string): void;
+  recolorMixerFolder(id: string, color: string): void;
+  toggleMixerFolder(id: string): void;
+  deleteMixerFolder(id: string): void;
+  moveStripToFolder(stripId: number, folderId: string): void;
+  setMixerFolderMute(id: string, mute: boolean): void;
+  setMixerFolderSolo(id: string, solo: boolean): void;
   setAutomation(stripId: number, target: AutomationTarget, points: AutomationPoint[], coalesce?: string): void;
   addStrip(): void;
   removeStrip(id: number): void;
@@ -1428,6 +1436,49 @@ export const useApp = create<AppState>((set, get) => ({
     if (patch.collapsed !== undefined && get().ui.activeLayout) get().setUI({ activeLayout: null });
   },
 
+  createMixerFolder(name, color, stripIds = []) {
+    let created = '';
+    get().patchProject((p) => {
+      const made = folders.createFolder(p, name, color);
+      created = made.id;
+      const next = stripIds.reduce((acc, stripId) => folders.moveStripToFolder(acc, stripId, made.id), made.project);
+      Object.assign(p, next);
+    });
+    return created;
+  },
+
+  renameMixerFolder(id, name) {
+    get().patchProject((p) => Object.assign(p, folders.renameFolder(p, id, name)));
+  },
+
+  recolorMixerFolder(id, color) {
+    get().patchProject((p) => Object.assign(p, folders.recolorFolder(p, id, color)));
+  },
+
+  toggleMixerFolder(id) {
+    get().patchProject((p) => {
+      const folder = (p.mixerFolders ?? []).find((f) => f.id === id);
+      if (folder) Object.assign(p, folders.setFolderCollapsed(p, id, !folder.collapsed));
+    });
+    if (get().ui.activeLayout) get().setUI({ activeLayout: null });
+  },
+
+  deleteMixerFolder(id) {
+    get().patchProject((p) => Object.assign(p, folders.deleteFolder(p, id)));
+  },
+
+  moveStripToFolder(stripId, folderId) {
+    get().patchProject((p) => Object.assign(p, folders.moveStripToFolder(p, stripId, folderId)));
+  },
+
+  setMixerFolderMute(id, mute) {
+    get().patchProject((p) => Object.assign(p, folders.setFolderMute(p, id, mute)));
+  },
+
+  setMixerFolderSolo(id, solo) {
+    get().patchProject((p) => Object.assign(p, folders.setFolderSolo(p, id, solo)));
+  },
+
   setAutomation(stripId, target, points, coalesce) {
     get().patchProject(
       (p) => {
@@ -1608,7 +1659,11 @@ export const useApp = create<AppState>((set, get) => ({
       lowerHeight: ui.lowerHeight,
       browserOpen: ui.browserOpen,
       tab: ui.tab,
-      collapsedGroups: project.strips.filter((s) => s.collapsed && s.group).map((s) => s.group),
+      // Folder ids of collapsed folders, plus legacy group labels of collapsed strips.
+      collapsedGroups: [
+        ...folders.collapsedFolderIds(project),
+        ...project.strips.filter((s) => s.collapsed && s.group && !folders.folderOf(project, s)).map((s) => s.group),
+      ],
     };
     get().patchSettings({
       layouts: [...settings.layouts.filter((item) => item.name !== trimmed), layout],
@@ -1631,8 +1686,9 @@ export const useApp = create<AppState>((set, get) => ({
     const groups = new Set(layout.collapsedGroups);
     get().patchProject(
       (p) => {
+        Object.assign(p, folders.restoreCollapsedFolders(p, layout.collapsedGroups));
         p.strips.forEach((strip) => {
-          if (strip.group) strip.collapsed = groups.has(strip.group);
+          if (strip.group && !folders.folderOf(p, strip)) strip.collapsed = groups.has(strip.group);
         });
       },
       { history: false },
@@ -2209,6 +2265,7 @@ export function transportNow(): number {
 }
 
 import { createsWebAudio, resolveAudioInit } from './lib/audioInit';
+import * as folders from './model/mixerFolders';
 import { captureIfDue as captureSnapshotIfDue } from './lib/snapshots';
 
 /** True inside the Tauri shell, where the Rust engine can take the transport. */
