@@ -104,7 +104,7 @@
       "endpoints": [
         "https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json"
       ],
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENGNTFBNjhFQ0E4NkREQUMKUldTczNZYktqcVpSenhOeEkvd2IxejBoOEJUTEVwbkhFVTZ3dXJRK2VLL0NEbStFS3Q1a0RIRXUK",
       "windows": {
         "installMode": "passive"
       }
