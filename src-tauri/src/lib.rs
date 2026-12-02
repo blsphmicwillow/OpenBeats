@@ -24,7 +24,7 @@ fn discord_presence(details: String, state: String) -> bool {
         Err(_) => return false,
     };
     if guard.is_none() {
-        let mut client = DiscordIpcClient::new(DISCORD_CLIENT_ID).unwrap();
+        let mut client = DiscordIpcClient::new(DISCORD_CLIENT_ID);
         if client.connect().is_err() {
             return false;
         }
