@@ -3,6 +3,7 @@ mod export_commands;
 mod plugin_commands;
 mod recovery;
 mod system_commands;
+mod updater;
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
