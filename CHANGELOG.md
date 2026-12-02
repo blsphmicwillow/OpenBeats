@@ -5,6 +5,15 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 
 ## Unreleased
 
+### Languages
+
+- Six new interface languages: Italiano, Português (Brasil), Nederlands, Polski, 日本語 and 简体中文, alongside English, Español, Français and Deutsch.
+- The hint bar, update banner, theme colour editor and Inspire Me are now translated.
+
+### macOS
+
+- CI builds and tests Intel Macs alongside Apple silicon, and releases add an Intel DMG.
+
 ### Audio clips
 
 - **Process audio** on any Playlist audio clip: time stretch (pitch preserved), pitch shift (length preserved), noise reduction, amplify, invert polarity and remove DC offset. Processing runs off the UI thread, renders new media that both engines play identically, and one Undo restores the original.

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { de } from './locales/de';
-import { es } from './locales/es';
-import { fr } from './locales/fr';
+import { DICTIONARIES } from './locales';
 import { translate } from './translate';
 
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -26,8 +24,11 @@ describe('translate', () => {
   });
 
   it('keeps the same placeholders in every translation as in the English source', () => {
-    for (const [key, text] of Object.entries({ ...es, ...fr, ...de })) {
-      expect(placeholders(text), key).toEqual(placeholders(key));
+    // Per language: merging the dictionaries would only check the last one.
+    for (const [code, dictionary] of Object.entries(DICTIONARIES)) {
+      for (const [key, text] of Object.entries(dictionary)) {
+        expect(placeholders(text), `${code}: ${key}`).toEqual(placeholders(key));
+      }
     }
   });
 });

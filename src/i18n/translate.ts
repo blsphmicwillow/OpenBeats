@@ -1,15 +1,5 @@
 import { DEFAULT_LANGUAGE, type LanguageCode } from './languages';
-import { de } from './locales/de';
-import { es } from './locales/es';
-import { fr } from './locales/fr';
-
-/** Keys are the English source strings, so a missing translation falls back to English. */
-const DICTIONARIES: Record<LanguageCode, Record<string, string>> = {
-  en: {},
-  es,
-  fr,
-  de,
-};
+import { DICTIONARIES } from './locales';
 
 export function translate(
   language: LanguageCode,

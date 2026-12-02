@@ -1,12 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { de } from './locales/de';
-import { es } from './locales/es';
-import { fr } from './locales/fr';
+import { DICTIONARIES } from './locales';
 
 const ROOT = join(process.cwd(), 'src');
-const LOCALES = { de, es, fr };
+const LOCALES = Object.fromEntries(Object.entries(DICTIONARIES).filter(([code]) => code !== 'en'));
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
