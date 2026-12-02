@@ -398,6 +398,20 @@ const initialProject = storedProject ? normalizeProject(storedProject) : normali
  * registers the decoded buffer and its peaks, and returns what a clip needs to
  * point at it. Shared by clip processing and stem separation.
  */
+/**
+ * Saves the open project durably before an update installs: localStorage,
+ * then the native recovery snapshot, flushed to disk and awaited, so a
+ * restart or quit right after cannot lose the latest edits.
+ */
+async function saveBeforeUpdate(): Promise<void> {
+  useApp.getState().autosaveNow();
+  if (!isNative()) return;
+  const { startSessionRecovery, recoveryUpdate } = await import('./lib/nativeAudio');
+  await startSessionRecovery();
+  await recoveryUpdate(JSON.stringify(useApp.getState().project));
+  await nativeInvoke('recovery_flush');
+}
+
 async function commitProcessedMedia(audio: ClipAudio, name: string): Promise<{ ref: MediaRef; sampleId: string }> {
   const length = audio.channels[0]?.length ?? 0;
   if (!length) throw new Error('the processed audio is empty');
@@ -2011,18 +2025,19 @@ export const useApp = create<AppState>((set, get) => ({
       await runLaunchUpdate({
         autoInstall: get().settings.autoInstallUpdates,
         status: async () => status,
-        check: () => invokeNative<AvailableUpdate | null>('updater_check'),
-        download: () => invokeNative<AvailableUpdate>('updater_download'),
-        install: async (restart) => {
-          get().autosaveNow();
-          await invokeNative('updater_install', { restart });
-        },
+        check: () => invokeNative<AvailableUpdate | null>('updater_check', { manual: false }),
+        download: () => invokeNative<AvailableUpdate>('updater_download', { manual: false }),
+        install: (restart) => invokeNative('updater_install', { restart }),
         arm: (armed) => invokeNative('updater_arm_install_on_quit', { armed }),
+        save: saveBeforeUpdate,
         now: () => performance.now(),
         edits: () =>
           get().project !== launchProject || get().history.past.length !== launchHistory ? 1 : 0,
         playing: () => get().transport.playing,
-        setState: setAuto,
+        setState: (next) => {
+          setAuto(next);
+          if (next.phase === 'error') get().toast(`The update could not be installed: ${next.error ?? 'unknown error'}`);
+        },
       });
     } finally {
       stopProgress?.();
@@ -2034,9 +2049,9 @@ export const useApp = create<AppState>((set, get) => ({
     const current = get().ui.autoUpdate;
     try {
       setAuto({ ...current, phase: 'downloading', progress: 0 });
-      const ready = await invokeNative<AvailableUpdate>('updater_download');
+      const ready = await invokeNative<AvailableUpdate>('updater_download', { manual: true });
       setAuto({ phase: 'installing', version: ready.version, build: ready.build });
-      get().autosaveNow();
+      await saveBeforeUpdate();
       await invokeNative('updater_install', { restart: true });
     } catch (err) {
       setAuto({ ...current, phase: 'error', error: err instanceof Error ? err.message : String(err) });
@@ -2050,7 +2065,7 @@ export const useApp = create<AppState>((set, get) => ({
     if (!status?.signed_feed) return false;
     set((s) => ({ ui: { ...s.ui, updateChecking: true } }));
     try {
-      const found = await invokeNative<AvailableUpdate | null>('updater_check');
+      const found = await invokeNative<AvailableUpdate | null>('updater_check', { manual: true });
       if (found) {
         set((s) => ({ ui: { ...s.ui, autoUpdate: { phase: 'idle', version: found.version, build: found.build } } }));
         get().toast(`OpenBeats ${found.version} (build ${found.build}) is available`);

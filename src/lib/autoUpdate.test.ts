@@ -20,6 +20,7 @@ function deps(overrides: Partial<LaunchDeps> = {}) {
     download: vi.fn(async () => UPDATE),
     install: vi.fn(async () => {}),
     arm: vi.fn(async () => {}),
+    save: vi.fn(async () => {}),
     now: () => 5_000,
     edits: () => 0,
     playing: () => false,
@@ -97,5 +98,21 @@ describe('runLaunchUpdate', () => {
     await expect(runLaunchUpdate(d)).resolves.toBe('idle');
     expect(d.download).not.toHaveBeenCalled();
     expect(states.at(-1)).toEqual({ phase: 'idle' });
+  });
+
+  it('clears the overlay and reports an error when the install fails', async () => {
+    const { d, states } = deps({ install: vi.fn(async () => Promise.reject(new Error('pkexec cancelled'))) });
+    await expect(runLaunchUpdate(d)).resolves.toBe('error');
+    expect(states.at(-1)).toMatchObject({ phase: 'error', error: 'pkexec cancelled' });
+  });
+
+  it('saves the project before installing', async () => {
+    const order: string[] = [];
+    const { d } = deps({
+      save: vi.fn(async () => void order.push('save')),
+      install: vi.fn(async () => void order.push('install')),
+    });
+    await runLaunchUpdate(d);
+    expect(order).toEqual(['save', 'install']);
   });
 });

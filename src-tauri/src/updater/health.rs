@@ -26,6 +26,9 @@ impl Health {
         self.pending_to = Some(to);
         self.from = Some(from);
         self.failed_starts = 0;
+        // Installing a new build (e.g. a fix the user fetched by hand) ends a pause;
+        // if it also fails to start twice, the guard pauses again.
+        self.paused = false;
     }
 
     /// Called once per launch. A start of the pending build counts as failed
@@ -133,6 +136,18 @@ mod tests {
         h.on_startup(57);
         h.resume();
         assert_eq!(h, Health::default());
+    }
+
+    #[test]
+    fn a_new_install_lifts_a_pause() {
+        let mut h = Health::default();
+        h.record_install(56, 57);
+        h.on_startup(57);
+        h.on_startup(57);
+        assert!(h.paused);
+        h.record_install(57, 58); // the user installed a fix by hand
+        assert!(!h.paused);
+        assert_eq!(h.pending_to, Some(58));
     }
 
     #[test]
