@@ -520,4 +520,12 @@ export const zhCN: Record<string, string> = {
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "在本设备上将片段拆分为鼓、贝斯、人声和其他，放在四条新轨道上。使用的是信号处理而非训练模型：干净的电子音乐混音分离效果最好。",
   "Language…": "语言…",
   "Change language…": "更改语言…",
+  "Spectral editor…": "频谱编辑器…",
+  "Spectral editor": "频谱编辑器",
+  "Drag a box over the sound you want to change.": "在想要修改的声音上拖出一个框。",
+  "This clip’s audio is not loaded yet — play it once and try again": "此片段的音频尚未加载——请先播放一次再试",
+  "The spectrogram could not be drawn.": "无法绘制频谱图。",
+  "Analysing…": "正在分析…",
+  "Spectrogram: time left to right, frequency bottom to top": "频谱图：从左到右为时间，从下到上为频率",
+  "Shows the whole source file. Negative gain removes the selected sound; Undo restores the original audio.": "显示整个源文件。负增益会去除所选声音；撤销可恢复原始音频。",
 };

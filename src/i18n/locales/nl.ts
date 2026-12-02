@@ -520,4 +520,12 @@ export const nl: Record<string, string> = {
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Splitst de clip op dit apparaat in drums, bas, zang en overig op vier nieuwe sporen. Dit gebruikt signaalbewerking, geen getraind model: schone elektronische mixen laten zich het best scheiden.",
   "Language…": "Taal…",
   "Change language…": "Taal wijzigen…",
+  "Spectral editor…": "Spectrale editor…",
+  "Spectral editor": "Spectrale editor",
+  "Drag a box over the sound you want to change.": "Sleep een kader over het geluid dat je wilt wijzigen.",
+  "This clip’s audio is not loaded yet — play it once and try again": "De audio van deze clip is nog niet geladen — speel hem één keer af en probeer het opnieuw",
+  "The spectrogram could not be drawn.": "Het spectrogram kon niet worden getekend.",
+  "Analysing…": "Bezig met analyseren…",
+  "Spectrogram: time left to right, frequency bottom to top": "Spectrogram: tijd van links naar rechts, frequentie van onder naar boven",
+  "Shows the whole source file. Negative gain removes the selected sound; Undo restores the original audio.": "Toont het hele bronbestand. Negatieve versterking verwijdert het geselecteerde geluid; Ongedaan maken herstelt de originele audio.",
 };

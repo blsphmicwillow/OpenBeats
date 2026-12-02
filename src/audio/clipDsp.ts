@@ -348,7 +348,139 @@ export function reduceNoise(audio: ClipAudio, options: NoiseReductionOptions = {
   return { sampleRate: audio.sampleRate, channels };
 }
 
+export interface SpectralRegion {
+  /** Time range in seconds from the start of the clip's source audio. */
+  startSec: number;
+  endSec: number;
+  /** Frequency range in Hz. */
+  lowHz: number;
+  highHz: number;
+  /** Gain applied inside the region, in dB (negative removes). */
+  gainDb: number;
+}
+
+/**
+ * Spectral edit: scales the STFT bins inside a time × frequency rectangle by
+ * `gainDb`, with raised-cosine edges (~25 ms in time, ~1/6 octave in
+ * frequency) so the cut does not ring or click.
+ */
+export function spectralGain(audio: ClipAudio, region: SpectralRegion): ClipAudio {
+  const len = frames(audio);
+  const size = 2048;
+  const hop = size / 4;
+  if (!len) return mapChannels(audio, (d) => d.slice());
+  const sr = audio.sampleRate;
+  const lowHz = Math.max(0, Math.min(region.lowHz, region.highHz));
+  const highHz = Math.max(region.lowHz, region.highHz);
+  const t0 = Math.min(region.startSec, region.endSec);
+  const t1 = Math.max(region.startSec, region.endSec);
+  const target = 10 ** (region.gainDb / 20);
+  const window = hann(size);
+  const bins = size / 2 + 1;
+  const frameCount = Math.ceil((len + size) / hop);
+  const start = -size;
+  const fadeSec = 0.025;
+  const octaveFade = 1 / 6;
+
+  const smooth = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, x)));
+  // 1 fully inside the rectangle, 0 outside, smooth across the edges.
+  const timeWeight = (sec: number) =>
+    smooth((sec - (t0 - fadeSec)) / fadeSec) * smooth(((t1 + fadeSec) - sec) / fadeSec);
+  const freqWeight = new Float32Array(bins);
+  for (let b = 0; b < bins; b += 1) {
+    const f = Math.max(1, (b * sr) / size);
+    const below = Math.log2(f / Math.max(1, lowHz));
+    const above = Math.log2(Math.max(1, highHz) / f);
+    const lowEdge = lowHz <= 0 ? 1 : smooth((below + octaveFade) / octaveFade);
+    freqWeight[b] = lowEdge * smooth((above + octaveFade) / octaveFade);
+  }
+
+  const channels = audio.channels.map((data) => {
+    const out = new Float64Array(len + 2 * size);
+    const norm = new Float64Array(len + 2 * size);
+    for (let f = 0; f < frameCount; f += 1) {
+      const offset = start + f * hop;
+      const centreSec = (offset + size / 2) / sr;
+      const tw = timeWeight(centreSec);
+      const re = new Float64Array(size);
+      const im = new Float64Array(size);
+      for (let i = 0; i < size; i += 1) {
+        const idx = offset + i;
+        re[i] = idx >= 0 && idx < len ? data[idx] * window[i] : 0;
+      }
+      if (tw > 0) {
+        fft(re, im);
+        for (let b = 0; b < bins; b += 1) {
+          const w = tw * freqWeight[b];
+          const g = 1 + (target - 1) * w;
+          re[b] *= g;
+          im[b] *= g;
+          if (b > 0 && b < size / 2) {
+            re[size - b] = re[b];
+            im[size - b] = -im[b];
+          }
+        }
+        fft(re, im, true);
+      }
+      for (let i = 0; i < size; i += 1) {
+        out[f * hop + i] += re[i] * window[i];
+        norm[f * hop + i] += window[i] * window[i];
+      }
+    }
+    const result = new Float32Array(len);
+    for (let i = 0; i < len; i += 1) {
+      const n = norm[i + size];
+      result[i] = n > 1e-6 ? out[i + size] / n : 0;
+    }
+    return result;
+  });
+  return { sampleRate: sr, channels };
+}
+
+export interface Spectrogram {
+  /** Time columns. */
+  columns: number;
+  /** Linear frequency rows, 0 Hz to Nyquist. */
+  rows: number;
+  /** Magnitudes in dBFS, column-major: `data[column * rows + row]`. */
+  data: Float32Array;
+  sampleRate: number;
+  durationSec: number;
+}
+
+/** Display spectrogram of the channel mix, capped at `maxColumns` columns. */
+export function spectrogram(audio: ClipAudio, maxColumns = 1200): Spectrogram {
+  const len = frames(audio);
+  const size = 1024;
+  const rows = size / 2;
+  const sr = audio.sampleRate;
+  const columns = Math.max(1, Math.min(maxColumns, Math.ceil(len / 256)));
+  const data = new Float32Array(columns * rows).fill(-120);
+  const window = hann(size);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  const gain = 2 / (size * 0.5 * Math.max(1, audio.channels.length)); // Hann coherent gain, channel average
+  for (let c = 0; c < columns; c += 1) {
+    const centre = Math.round(((c + 0.5) / columns) * len);
+    const offset = centre - size / 2;
+    for (let i = 0; i < size; i += 1) {
+      const idx = offset + i;
+      let v = 0;
+      if (idx >= 0 && idx < len) for (const ch of audio.channels) v += ch[idx];
+      re[i] = v * window[i];
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let r = 0; r < rows; r += 1) {
+      const mag = Math.hypot(re[r], im[r]) * gain;
+      data[c * rows + r] = mag > 1e-6 ? 20 * Math.log10(mag) : -120;
+    }
+  }
+  return { columns, rows, data, sampleRate: sr, durationSec: len / sr };
+}
+
 export type ClipProcess =
+  | { kind: 'spectral'; region: SpectralRegion }
   | { kind: 'stretch'; ratio: number }
   | { kind: 'pitch'; cents: number }
   | { kind: 'denoise'; reductionDb?: number; sensitivityDb?: number }
@@ -358,6 +490,8 @@ export type ClipProcess =
 
 export function applyClipProcess(audio: ClipAudio, process: ClipProcess): ClipAudio {
   switch (process.kind) {
+    case 'spectral':
+      return spectralGain(audio, process.region);
     case 'stretch':
       return timeStretch(audio, process.ratio);
     case 'pitch':

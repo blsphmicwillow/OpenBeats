@@ -4,7 +4,8 @@ import { Modal } from '../ui/Modal';
 import { useT } from '../i18n/useT';
 import { MAX_PITCH_CENTS, MAX_STRETCH, MIN_STRETCH, type ClipProcess } from '../audio/clipDsp';
 
-type Kind = ClipProcess['kind'] | 'stems';
+/** Spectral edits have their own editor (SpectralEditor.tsx). */
+type Kind = Exclude<ClipProcess['kind'], 'spectral'> | 'stems';
 
 /**
  * Destructive audio-clip processing: time stretch, pitch shift, noise
@@ -65,8 +66,10 @@ export function ClipProcessDialog() {
         return { kind, reductionDb, sensitivityDb };
       case 'amplify':
         return { kind, db: gainDb };
-      default:
-        return { kind };
+      case 'invert':
+        return { kind: 'invert' };
+      case 'dc':
+        return { kind: 'dc' };
     }
   };
 

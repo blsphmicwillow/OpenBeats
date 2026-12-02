@@ -4,12 +4,13 @@
  * the thread boundary.
  */
 
-import { applyClipProcess, type ClipAudio, type ClipProcess } from './clipDsp';
+import { applyClipProcess, spectrogram, type ClipAudio, type ClipProcess } from './clipDsp';
 import { separateStems, STEM_NAMES } from './stems';
 
 export type ClipWorkerRequest =
   | { op?: 'process'; audio: ClipAudio; process: ClipProcess }
-  | { op: 'stems'; audio: ClipAudio };
+  | { op: 'stems'; audio: ClipAudio }
+  | { op: 'spectrogram'; audio: ClipAudio; maxColumns?: number };
 
 const post = (message: unknown, transfer: Transferable[] = []) =>
   (self as unknown as Worker).postMessage(message, transfer);
@@ -17,6 +18,11 @@ const post = (message: unknown, transfer: Transferable[] = []) =>
 self.onmessage = (event: MessageEvent<ClipWorkerRequest>) => {
   try {
     const request = event.data;
+    if (request.op === 'spectrogram') {
+      const spec = spectrogram(request.audio, request.maxColumns);
+      post({ ok: true, spectrogram: spec }, [spec.data.buffer]);
+      return;
+    }
     if (request.op === 'stems') {
       const stems = separateStems(request.audio);
       post(

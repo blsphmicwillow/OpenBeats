@@ -15,6 +15,8 @@ import type { ClipProcess } from './clipDsp';
 /** Short suffix added to the clip name, e.g. "vox (stretch ×1.25).wav". */
 export function processLabel(process: ClipProcess): string {
   switch (process.kind) {
+    case 'spectral':
+      return `spectral ${process.region.gainDb > 0 ? '+' : ''}${Math.round(process.region.gainDb)} dB`;
     case 'stretch':
       return `stretch ×${+process.ratio.toFixed(3)}`;
     case 'pitch':
@@ -31,7 +33,7 @@ export function processLabel(process: ClipProcess): string {
 }
 
 /** Labels this module appended earlier, so chained edits keep a short name. */
-const LABEL = /\s\((?:stretch ×[\d.]+|pitch [+-]?\d+c|denoised|[+-]?[\d.]+ dB|inverted|DC removed)\)/g;
+const LABEL = /\s\((?:spectral [+-]?\d+ dB|stretch ×[\d.]+|pitch [+-]?\d+c|denoised|[+-]?[\d.]+ dB|inverted|DC removed)\)/g;
 
 export function processedName(original: string, process: ClipProcess): string {
   const base = original.replace(/\.[a-z0-9]{2,5}$/i, '').replace(LABEL, '');

@@ -520,4 +520,12 @@ export const pl: Record<string, string> = {
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Dzieli klip na perkusję, bas, wokal i resztę na czterech nowych ścieżkach, na tym urządzeniu. Używa przetwarzania sygnału, nie wytrenowanego modelu: czyste miksy elektroniczne rozdzielają się najlepiej.",
   "Language…": "Język…",
   "Change language…": "Zmień język…",
+  "Spectral editor…": "Edytor spektralny…",
+  "Spectral editor": "Edytor spektralny",
+  "Drag a box over the sound you want to change.": "Zaznacz prostokątem dźwięk, który chcesz zmienić.",
+  "This clip’s audio is not loaded yet — play it once and try again": "Dźwięk tego klipu nie jest jeszcze wczytany — odtwórz go raz i spróbuj ponownie",
+  "The spectrogram could not be drawn.": "Nie udało się narysować spektrogramu.",
+  "Analysing…": "Analizowanie…",
+  "Spectrogram: time left to right, frequency bottom to top": "Spektrogram: czas od lewej do prawej, częstotliwość od dołu do góry",
+  "Shows the whole source file. Negative gain removes the selected sound; Undo restores the original audio.": "Pokazuje cały plik źródłowy. Ujemne wzmocnienie usuwa zaznaczony dźwięk; Cofnij przywraca oryginalny dźwięk.",
 };

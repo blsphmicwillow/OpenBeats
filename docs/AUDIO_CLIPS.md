@@ -43,6 +43,18 @@ Right-click an audio clip ▸ **Process audio…** offers:
 | Invert polarity | Flips the waveform. |
 | Remove DC offset | Subtracts each channel's mean. |
 
+**Spectral editor…** shows the clip's source as a spectrogram (log frequency
+axis). Drag a box over a sound and apply a gain to that time × frequency
+region only, with soft edges so the cut does not click or ring. Like every
+process it renders new media, and Undo restores the original.
+
+**Separate stems…** splits a clip into drums, bass, vocals and other on four
+new tracks, on the device. It is signal processing, not a trained model:
+harmonic/percussive separation by median filtering gives the drums, a low
+crossover on the harmonic part gives the bass, and centre-panned voice-band
+harmonics give the vocals (mono clips only get the voice band). The four stems
+add back up to the original clip. The stems replace the clip in one undo step.
+
 The DSP (`src/audio/clipDsp.ts`) runs in a Web Worker. The result is written
 as a 32-bit float WAV, stored in the media store under its own SHA-256 and
 swapped onto the clip in a single undo step; the original media is kept, so

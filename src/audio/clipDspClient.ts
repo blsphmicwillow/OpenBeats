@@ -4,10 +4,10 @@
  * so a long clip never freezes the studio while it is processed.
  */
 
-import { applyClipProcess, type ClipAudio, type ClipProcess } from './clipDsp';
+import { applyClipProcess, spectrogram, type ClipAudio, type ClipProcess, type Spectrogram } from './clipDsp';
 import { separateStems, type Stems } from './stems';
 
-type Reply = { ok: boolean; audio?: ClipAudio; stems?: Stems; error?: string };
+type Reply = { ok: boolean; audio?: ClipAudio; stems?: Stems; spectrogram?: Spectrogram; error?: string };
 
 function runInWorker<T>(
   message: Record<string, unknown>,
@@ -53,4 +53,13 @@ export function processClipOffThread(audio: ClipAudio, process: ClipProcess): Pr
 
 export function separateStemsOffThread(audio: ClipAudio): Promise<Stems> {
   return runInWorker({ op: 'stems' }, audio, (r) => r.stems, () => separateStems(audio));
+}
+
+export function spectrogramOffThread(audio: ClipAudio, maxColumns = 1200): Promise<Spectrogram> {
+  return runInWorker(
+    { op: 'spectrogram', maxColumns },
+    audio,
+    (r) => r.spectrogram,
+    () => spectrogram(audio, maxColumns),
+  );
 }

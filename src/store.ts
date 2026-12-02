@@ -427,6 +427,7 @@ export const useApp = create<AppState>((set, get) => ({
     inspireOpen: false,
     clipProcessing: null,
     clipProcessOpen: null,
+    spectralOpen: null,
     clipProcessKind: null,
     exchangeOpen: false,
     exportOpen: false,

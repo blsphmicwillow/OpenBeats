@@ -520,4 +520,12 @@ export const ptBR: Record<string, string> = {
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Divide o clipe em bateria, baixo, vocais e outros em quatro faixas novas, neste dispositivo. Usa processamento de sinal, não um modelo treinado: mixes eletrônicas limpas se separam melhor.",
   "Language…": "Idioma…",
   "Change language…": "Mudar idioma…",
+  "Spectral editor…": "Editor espectral…",
+  "Spectral editor": "Editor espectral",
+  "Drag a box over the sound you want to change.": "Arraste uma caixa sobre o som que você quer mudar.",
+  "This clip’s audio is not loaded yet — play it once and try again": "O áudio deste clipe ainda não foi carregado — toque-o uma vez e tente de novo",
+  "The spectrogram could not be drawn.": "Não foi possível desenhar o espectrograma.",
+  "Analysing…": "Analisando…",
+  "Spectrogram: time left to right, frequency bottom to top": "Espectrograma: tempo da esquerda para a direita, frequência de baixo para cima",
+  "Shows the whole source file. Negative gain removes the selected sound; Undo restores the original audio.": "Mostra o arquivo de origem inteiro. Ganho negativo remove o som selecionado; Desfazer restaura o áudio original.",
 };

@@ -520,4 +520,12 @@ export const ja: Record<string, string> = {
   "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "このデバイス上で、クリップをドラム、ベース、ボーカル、その他の 4 つの新しいトラックに分けます。学習済みモデルではなく信号処理を使うため、クリーンなエレクトロニック系のミックスが最もよく分離できます。",
   "Language…": "言語…",
   "Change language…": "言語を変更…",
+  "Spectral editor…": "スペクトル エディター…",
+  "Spectral editor": "スペクトル エディター",
+  "Drag a box over the sound you want to change.": "変更したい音の上をドラッグして範囲を囲んでください。",
+  "This clip’s audio is not loaded yet — play it once and try again": "このクリップのオーディオはまだ読み込まれていません — 一度再生してからもう一度お試しください",
+  "The spectrogram could not be drawn.": "スペクトログラムを描画できませんでした。",
+  "Analysing…": "解析中…",
+  "Spectrogram: time left to right, frequency bottom to top": "スペクトログラム: 左から右が時間、下から上が周波数",
+  "Shows the whole source file. Negative gain removes the selected sound; Undo restores the original audio.": "ソースファイル全体を表示します。マイナスのゲインで選択した音を取り除きます。元に戻すと元のオーディオに戻ります。",
 };

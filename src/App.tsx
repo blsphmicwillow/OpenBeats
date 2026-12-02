@@ -34,6 +34,7 @@ const HumToMelody = lazy(() => import('./components/HumToMelody').then((m) => ({
 const ClipProcessDialog = lazy(() =>
   import('./components/ClipProcessDialog').then((m) => ({ default: m.ClipProcessDialog })),
 );
+const SpectralEditor = lazy(() => import('./components/SpectralEditor').then((m) => ({ default: m.SpectralEditor })));
 const InspireDialog = lazy(() => import('./components/InspireDialog').then((m) => ({ default: m.InspireDialog })));
 const ExchangeDialog = lazy(() => import('./components/ExchangeDialog').then((m) => ({ default: m.ExchangeDialog })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
@@ -468,6 +469,7 @@ export default function App() {
         {ui.humOpen && <HumToMelody />}
         {ui.inspireOpen && <InspireDialog />}
         {ui.clipProcessOpen && <ClipProcessDialog />}
+        {ui.spectralOpen && <SpectralEditor />}
         {ui.exchangeOpen && <ExchangeDialog />}
         {ui.exportOpen && <ExportDialog />}
         {ui.projectHubOpen && <ProjectHub />}
