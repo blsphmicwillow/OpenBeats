@@ -859,19 +859,21 @@ export function Playlist() {
   return (
     <div className="playlist" data-tour="playlist">
       <div className="toolbar">
-        <span className="lbl">paint</span>
-        <select
-          className="mini-select"
-          value={project.currentPattern}
-          onChange={(e) => selectPattern(e.target.value)}
-          title={t('Pattern used when you double-click an empty lane')}
-        >
-          {project.patterns.map((p, i) => (
-            <option key={p.id} value={p.id}>
-              {i + 1}. {p.name}
-            </option>
-          ))}
-        </select>
+        <span className="tb-group">
+          <span className="lbl">paint</span>
+          <select
+            className="mini-select"
+            value={project.currentPattern}
+            onChange={(e) => selectPattern(e.target.value)}
+            title={t('Pattern used when you double-click an empty lane')}
+          >
+            {project.patterns.map((p, i) => (
+              <option key={p.id} value={p.id}>
+                {i + 1}. {p.name}
+              </option>
+            ))}
+          </select>
+        </span>
         <button className="tbtn small" onClick={() => addClip(project.currentPattern, 0, transport.step, (patternById(project, project.currentPattern)?.bars ?? 2) * barSteps)} title={t('Add a clip at the playhead')}>
           <IconPlus size={10} /> Clip
         </button>
@@ -906,27 +908,31 @@ export function Playlist() {
           <IconGrid size={11} /> {project.tracks.length} × {project.clips.length}
         </button>
         <div className="sep" />
-        <span className="lbl">snap</span>
-        <select
-          className="mini-select"
-          value={String(settings.snap)}
-          onChange={(e) => useApp.getState().patchSettings({ snap: Number(e.target.value) })}
-        >
-          <option value="1">1/16</option>
-          <option value="0.5">1/32</option>
-          <option value="0.25">1/64</option>
-          <option value="0">{t('Off')}</option>
-        </select>
-        <span className="lbl">zoom</span>
-        <input
-          type="range"
-          min={4}
-          max={26}
-          value={zoom}
-          onChange={(e) => setZoom(Number(e.target.value))}
-          style={{ width: 90 }}
-          title={t('Horizontal zoom')}
-        />
+        <span className="tb-group">
+          <span className="lbl">snap</span>
+          <select
+            className="mini-select"
+            value={String(settings.snap)}
+            onChange={(e) => useApp.getState().patchSettings({ snap: Number(e.target.value) })}
+          >
+            <option value="1">1/16</option>
+            <option value="0.5">1/32</option>
+            <option value="0.25">1/64</option>
+            <option value="0">{t('Off')}</option>
+          </select>
+        </span>
+        <span className="tb-group">
+          <span className="lbl">zoom</span>
+          <input
+            type="range"
+            min={4}
+            max={26}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            style={{ width: 90 }}
+            title={t('Horizontal zoom')}
+          />
+        </span>
         <div className="sep" />
         <button
           className={`tbtn small ${project.loop ? 'active' : ''}`}
@@ -1599,7 +1605,7 @@ export function Playlist() {
           Double-click a lane to paint the current pattern. Drag clips to arrange.
         </div>
       )}
-      <div className="tiny-note" style={{ padding: '3px 8px', borderTop: '1px solid var(--border)', display: 'flex', gap: 10 }}>
+      <div className="tiny-note playlist-foot">
         <span><IconTrash size={10} /> right-click a clip to delete</span>
         <span>double-click empty lane to paint</span>
         <span>drag the playhead or the orange loop bar in the ruler</span>

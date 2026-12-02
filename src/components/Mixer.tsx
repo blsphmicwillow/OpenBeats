@@ -295,40 +295,44 @@ function AutomationEditor({
         </text>
       </svg>
       <div className="automation-presets">
-        <span className="lbl">{t('Preset')}</span>
-        {presets.map((preset) => (
-          <button
-            key={preset.id}
-            className="tbtn small flat"
-            disabled={preset.disabled}
-            title={
-              preset.disabled
-                ? `${preset.label} applies to volume lanes`
-                : `Replace this lane with ${preset.label} — tempo-synced to the 16th grid`
-            }
-            onClick={() => applyPreset(preset.id)}
-          >
-            {preset.label}
-          </button>
-        ))}
+        <span className="tb-group">
+          <span className="lbl">{t('Preset')}</span>
+          {presets.map((preset) => (
+            <button
+              key={preset.id}
+              className="tbtn small flat"
+              disabled={preset.disabled}
+              title={
+                preset.disabled
+                  ? `${preset.label} applies to volume lanes`
+                  : `Replace this lane with ${preset.label} — tempo-synced to the 16th grid`
+              }
+              onClick={() => applyPreset(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </span>
         <span className="tiny-note">replaces lane · tempo-synced</span>
       </div>
       <div className="automation-segment-tools">
-        <span className="lbl">{t('Segment')}</span>
-        {(['linear', 'hold', 'smooth'] as const).map((curve) => (
-          <button
-            key={curve}
-            className={`tbtn small flat ${segmentEditable && selectedCurve === curve ? 'active' : ''}`}
-            disabled={!segmentEditable}
-            title={segmentEditable ? `Use ${curve} interpolation for this segment` : 'Select a point with a following point'}
-            onClick={() => {
-              if (!segmentEditable || !selected) return;
-              onChange(points.map((point) => (point.id === selected.id ? { ...point, curve } : point)));
-            }}
-          >
-            {curve}
-          </button>
-        ))}
+        <span className="tb-group">
+          <span className="lbl">{t('Segment')}</span>
+          {(['linear', 'hold', 'smooth'] as const).map((curve) => (
+            <button
+              key={curve}
+              className={`tbtn small flat ${segmentEditable && selectedCurve === curve ? 'active' : ''}`}
+              disabled={!segmentEditable}
+              title={segmentEditable ? `Use ${curve} interpolation for this segment` : 'Select a point with a following point'}
+              onClick={() => {
+                if (!segmentEditable || !selected) return;
+                onChange(points.map((point) => (point.id === selected.id ? { ...point, curve } : point)));
+              }}
+            >
+              {curve}
+            </button>
+          ))}
+        </span>
         <span className="tiny-note">
           {segmentEditable ? `point ${selected?.step} → ${points[selectedIndex + 1].step}` : 'select a point to edit its outgoing segment'}
         </span>
@@ -475,10 +479,12 @@ export function Mixer() {
   return (
     <div className="mixer" data-tour="mixer">
       <div className="toolbar">
-        <span className="lbl">inserts</span>
-        <button className="tbtn small" onClick={addStrip} title={t('Add an insert / bus channel')}>
-          <IconPlus size={10} /> Insert
-        </button>
+        <span className="tb-group">
+          <span className="lbl">inserts</span>
+          <button className="tbtn small" onClick={addStrip} title={t('Add an insert / bus channel')}>
+            <IconPlus size={10} /> Insert
+          </button>
+        </span>
         <button
           className="tbtn small"
           onClick={() => {
@@ -489,8 +495,10 @@ export function Mixer() {
           Collapse all
         </button>
         <div className="sep" />
-        <span className="lbl">selected</span>
-        <span className="chip">{selected.id === 0 ? 'Master' : `${selected.id}. ${selected.name}`}</span>
+        <span className="tb-group">
+          <span className="lbl">selected</span>
+          <span className="chip">{selected.id === 0 ? 'Master' : `${selected.id}. ${selected.name}`}</span>
+        </span>
         <span className="flow-line">{flow}</span>
         <div className="spacer" />
         <span className="tiny-note">
@@ -679,33 +687,37 @@ export function Mixer() {
           </button>
           {selected.id !== 0 && (
             <>
-              <span className="lbl">route</span>
-              <select className="mini-select" value={selected.route} onChange={(e) => setRoute(selected.id, Number(e.target.value))}>
-                {project.strips
-                  .filter((s) => s.id !== selected.id)
-                  .map((s) => (
+              <span className="tb-group">
+                <span className="lbl">route</span>
+                <select className="mini-select" value={selected.route} onChange={(e) => setRoute(selected.id, Number(e.target.value))}>
+                  {project.strips
+                    .filter((s) => s.id !== selected.id)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.id === 0 ? 'Master' : `${s.id}. ${s.name}`}
+                      </option>
+                    ))}
+                </select>
+              </span>
+              <span className="tb-group">
+                <span className="lbl">send</span>
+                <select
+                  className="mini-select"
+                  value=""
+                  onChange={(e) => {
+                    const to = Number(e.target.value);
+                    if (to >= 0) addSend(selected.id, to);
+                    hint('Send added — set its level below.');
+                  }}
+                >
+                  <option value="">add send…</option>
+                  {fxTargets.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.id === 0 ? 'Master' : `${s.id}. ${s.name}`}
                     </option>
                   ))}
-              </select>
-              <span className="lbl">send</span>
-              <select
-                className="mini-select"
-                value=""
-                onChange={(e) => {
-                  const to = Number(e.target.value);
-                  if (to >= 0) addSend(selected.id, to);
-                  hint('Send added — set its level below.');
-                }}
-              >
-                <option value="">add send…</option>
-                {fxTargets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.id === 0 ? 'Master' : `${s.id}. ${s.name}`}
-                  </option>
-                ))}
-              </select>
+                </select>
+              </span>
             </>
           )}
           <div className="spacer" />
