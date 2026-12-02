@@ -1,6 +1,6 @@
 # Mixer folders and strip freeze — design
 
-Date: 2026-12-02. Status: draft for approval.
+Date: 2026-12-02. Status: approved by the owner.
 
 ## Intent
 
