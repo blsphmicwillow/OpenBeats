@@ -582,4 +582,7 @@ export const nl: Record<string, string> = {
   "The last update had trouble starting. Automatic updates are paused.": "De laatste update had problemen bij het starten. Automatische updates zijn gepauzeerd.",
   "Download page": "Downloadpagina",
   "Resume updates": "Updates hervatten",
+  "Discord support": "Discord-ondersteuning",
+  "Chat with the community and the developers.": "Chat met de community en de ontwikkelaars.",
+  "Join the Discord": "Word lid van de Discord",
 };

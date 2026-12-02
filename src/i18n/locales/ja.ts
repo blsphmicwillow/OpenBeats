@@ -582,4 +582,7 @@ export const ja: Record<string, string> = {
   "The last update had trouble starting. Automatic updates are paused.": "前回のアップデートで起動に問題がありました。自動アップデートを一時停止しています。",
   "Download page": "ダウンロードページ",
   "Resume updates": "アップデートを再開",
+  "Discord support": "Discord サポート",
+  "Chat with the community and the developers.": "コミュニティや開発者とチャットできます。",
+  "Join the Discord": "Discord に参加",
 };

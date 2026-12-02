@@ -15,6 +15,8 @@ no telemetry, so the fastest route is usually the documentation.
 
 ## Ask a question
 
+For quick help, join the [OpenBeats Discord](https://discord.gg/xQfQQCH443) and ask in the support channel.
+
 Use [GitHub Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions)
 for:
 

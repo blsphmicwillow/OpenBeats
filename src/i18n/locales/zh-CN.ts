@@ -582,4 +582,7 @@ export const zhCN: Record<string, string> = {
   "The last update had trouble starting. Automatic updates are paused.": "上次更新启动时出现问题。自动更新已暂停。",
   "Download page": "下载页面",
   "Resume updates": "恢复更新",
+  "Discord support": "Discord 支持",
+  "Chat with the community and the developers.": "与社区和开发者交流。",
+  "Join the Discord": "加入 Discord",
 };

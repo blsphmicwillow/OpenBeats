@@ -4,6 +4,8 @@ import { useApp } from '../store';
 import { Knob } from '../ui/Knob';
 import { MasterMeter } from '../ui/Meter';
 import { setNativeMasterGain } from '../lib/nativeAudio';
+import { openExternal } from '../lib/native';
+import { DISCORD_URL } from '../lib/version';
 import type { MenuItem } from '../model/types';
 import {
   IconCopy,
@@ -142,14 +144,21 @@ export function TopBar() {
     { label: t('Settings…'), shortcut: 'F11', onClick: () => setUI({ settingsOpen: true }) },
   ];
 
+  // Signed updates when they are set up, otherwise the release checker.
+  const checkAnyUpdates = async () => {
+    const state = useApp.getState();
+    if (!(await state.checkSignedUpdates())) await checkUpdates();
+  };
+
   const helpMenu: MenuItem[] = [
     { label: t('Tutorial'), onClick: () => setUI({ tutorialStep: 0 }) },
     { label: t('Manual & shortcuts'), shortcut: 'F1', onClick: () => setUI({ aboutOpen: true }) },
     {
-      label: ui.updateChecking ? 'Checking for updates…' : 'Check for updates…',
+      label: ui.updateChecking ? t('checking…') : t('Check for updates…'),
       disabled: ui.updateChecking,
-      onClick: () => void checkUpdates(),
+      onClick: () => void checkAnyUpdates(),
     },
+    { label: t('Discord support'), onClick: () => void openExternal(DISCORD_URL) },
     { separator: true },
     { label: t('OpenBeats is free software (GPL-3.0)'), disabled: true },
   ];
@@ -229,7 +238,8 @@ export function TopBar() {
     { separator: true },
     { label: t('Tutorial'), onClick: () => setUI({ tutorialStep: 0 }) },
     { label: t('Manual & shortcuts'), onClick: () => setUI({ aboutOpen: true }) },
-    { label: t('Check for updates…'), disabled: ui.updateChecking, onClick: () => void checkUpdates() },
+    { label: t('Check for updates…'), disabled: ui.updateChecking, onClick: () => void checkAnyUpdates() },
+    { label: t('Discord support'), onClick: () => void openExternal(DISCORD_URL) },
     { label: t('Settings…'), onClick: () => setUI({ settingsOpen: true }) },
   ];
 

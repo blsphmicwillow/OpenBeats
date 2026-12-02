@@ -582,4 +582,7 @@ export const ptBR: Record<string, string> = {
   "The last update had trouble starting. Automatic updates are paused.": "A última atualização teve problemas ao iniciar. As atualizações automáticas estão pausadas.",
   "Download page": "Página de download",
   "Resume updates": "Retomar atualizações",
+  "Discord support": "Suporte no Discord",
+  "Chat with the community and the developers.": "Converse com a comunidade e os desenvolvedores.",
+  "Join the Discord": "Entrar no Discord",
 };

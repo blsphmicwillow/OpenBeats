@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Discord support
+    url: https://discord.gg/xQfQQCH443
+    about: Chat with the community and the developers.
   - name: Questions and ideas
     url: https://github.com/blsphmicwillow/OpenBeats/discussions
     about: Ask for help, share a workflow or discuss an idea before opening an issue.
