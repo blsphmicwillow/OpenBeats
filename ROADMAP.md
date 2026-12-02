@@ -4,7 +4,7 @@ Ordered by impact, not by promise. Nothing here has a date.
 
 ## Next
 - **Native Rust audio engine** — port the transport, instruments, mixer, effects and offline renderer to CPAL/Rust; keep the Web Audio implementation as the reference until null tests pass. See [docs/RUST_AUDIO.md](docs/RUST_AUDIO.md).
-- **Signed updater keys** so the banner can download and install a release in place.
+- **Turn on signed updates** — the auto-updater is built (every push to `main` publishes a signed feed; the app installs on launch and reopens). It goes live once the maintainers add the signing key: see [docs/RELEASING.md](docs/RELEASING.md#automatic-updates-signed-feed).
 - **Model-based stem separation** — 1.1.1 ships on-device DSP separation (drums/bass/vocals/other); a small bundled source-separation model would separate dense acoustic mixes more cleanly.
 - **WASM wavetable synth** — replace the oscillator engine with a wavetable oscillator behind the same `Instrument` interface, with user wavetable import.
 - **Mixer folders and track freeze** — group strips under collapsible folders; render a channel to audio and disable its inserts to free CPU.
