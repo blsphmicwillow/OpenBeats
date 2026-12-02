@@ -6,8 +6,93 @@ import { APP_VERSION } from '../lib/version';
 import { IconDownload } from '../ui/icons';
 import { useT } from '../i18n/useT';
 
-/** Dismissible strip shown when GitHub Releases has a newer build. */
+const RELEASES_PAGE = 'https://github.com/blsphmicwillow/OpenBeats/releases/latest';
+
+/**
+ * Signed automatic updates (desktop): the "Updating OpenBeats…" overlay, the
+ * "Update ready" strip, the paused notice, and the notify-only offer when
+ * automatic installs are off. Returns null when there is nothing to show.
+ */
+function SignedUpdateBanner() {
+  const auto = useApp((s) => s.ui.autoUpdate);
+  const dismissed = useApp((s) => s.settings.dismissedUpdate);
+  const { patchSettings, installUpdateNow, resumeAutoUpdates } = useApp.getState();
+  const t = useT();
+  const label = auto.version ? `${auto.version} (build ${auto.build ?? 0})` : '';
+
+  if (auto.phase === 'installing') {
+    return (
+      <div className="update-overlay" role="alertdialog" aria-live="assertive" aria-label={t('Updating OpenBeats…')}>
+        <div className="update-overlay-card">
+          <strong>{t('Updating OpenBeats…')}</strong>
+          <span>{t('OpenBeats will reopen by itself in a moment.')}</span>
+          <div className="update-overlay-bar" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (auto.phase === 'ready') {
+    return (
+      <div className="update-banner" role="status">
+        <span className="ub-dot" />
+        <strong>{t('Update ready — restart to finish')}</strong>
+        <span className="ub-note">{label}</span>
+        <div className="spacer" />
+        <span className="ub-note">{t('It also installs when you quit.')}</span>
+        <button className="btn primary small" onClick={() => void installUpdateNow()}>
+          {t('Restart now')}
+        </button>
+      </div>
+    );
+  }
+  if (auto.phase === 'paused') {
+    return (
+      <div className="update-banner" role="status">
+        <span className="ub-dot" />
+        <strong>{t('The last update had trouble starting. Automatic updates are paused.')}</strong>
+        <div className="spacer" />
+        <button className="btn ghost small" onClick={() => void openExternal(RELEASES_PAGE)}>
+          {t('Download page')}
+        </button>
+        <button className="btn primary small" onClick={() => void resumeAutoUpdates()}>
+          {t('Resume updates')}
+        </button>
+      </div>
+    );
+  }
+  if (auto.phase === 'idle' && auto.version && dismissed !== label) {
+    return (
+      <div className="update-banner" role="status">
+        <span className="ub-dot" />
+        <strong>{t('OpenBeats {version} is available', { version: label })}</strong>
+        <div className="spacer" />
+        <button className="btn primary small" onClick={() => void installUpdateNow()}>
+          <IconDownload size={11} /> {t('Update and restart')}
+        </button>
+        <button
+          className="tbtn flat"
+          title={t('Dismiss until the next version')}
+          onClick={() => patchSettings({ dismissedUpdate: label })}
+        >
+          ×
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
+/** Dismissible strip shown when a newer build exists. */
 export function UpdateBanner() {
+  const auto = useApp((s) => s.ui.autoUpdate);
+  // Signed updates take over as soon as they have anything to say.
+  return auto.phase !== 'idle' || auto.version ? <SignedUpdateBanner /> : <ReleaseUpdateBanner />;
+}
+
+/** Notify-only strip for GitHub Releases (web build, or signing not set up). */
+function ReleaseUpdateBanner() {
   const update = useApp((s) => s.ui.update);
   const dismissed = useApp((s) => s.settings.dismissedUpdate);
   const { patchSettings, setUI, toast } = useApp.getState();

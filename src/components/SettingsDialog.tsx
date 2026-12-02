@@ -25,7 +25,8 @@ import {
 import { KEY_ACTION_LABELS, comboFromEvent } from '../ui/keymapLabels';
 import { APP_VERSION } from '../lib/version';
 import { friendlyDeviceName, readDevMode, writeDevMode } from '../lib/deviceNames';
-import { audioErrorReport, isNative, nativePlatform } from '../lib/native';
+import { audioErrorReport, isNative, nativeInvoke, nativePlatform } from '../lib/native';
+import type { UpdaterStatus } from '../lib/autoUpdate';
 import { judgeTestTone, type ToneSample } from '../lib/audioVerdict';
 import {
   diagnosticsText,
@@ -61,6 +62,16 @@ export function SettingsDialog() {
   const updateChecking = useApp((s) => s.ui.updateChecking);
   const lastSaved = useApp((s) => s.lastSaved);
   const [tab, setTab] = useState<Tab>('appearance');
+  const autoUpdate = useApp((s) => s.ui.autoUpdate);
+  const [updaterStatus, setUpdaterStatus] = useState<UpdaterStatus | null>(null);
+  useEffect(() => {
+    if (tab !== 'updates' || !isNative()) return;
+    let live = true;
+    void nativeInvoke<UpdaterStatus>('updater_status').then((status) => live && setUpdaterStatus(status));
+    return () => {
+      live = false;
+    };
+  }, [tab]);
   const [layoutName, setLayoutName] = useState('');
   const [capturing, setCapturing] = useState<KeyAction | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -662,9 +673,32 @@ export function SettingsDialog() {
                   <small>{t('Bundled with this build.')}</small>
                 </div>
                 <div className="field-control">
-                  <span className="chip">{APP_VERSION}</span>
+                  <span className="chip">
+                    {updaterStatus?.build ? t('Version {version} (build {build})', { version: APP_VERSION, build: updaterStatus.build }) : APP_VERSION}
+                  </span>
                 </div>
               </div>
+              {isNative() && (
+                <div className="field">
+                  <div className="field-label">
+                    {t('Install updates automatically')}
+                    <small>
+                      {updaterStatus?.signed_feed === false
+                        ? t('Signed automatic updates are not set up for this build yet; updates are offered as downloads.')
+                        : t('Updates install while OpenBeats starts and it reopens by itself. If you are already working, it waits and installs when you quit.')}
+                    </small>
+                  </div>
+                  <div className="field-control">
+                    <input
+                      type="checkbox"
+                      aria-label={t('Install updates automatically')}
+                      checked={settings.autoInstallUpdates}
+                      disabled={!settings.autoCheckUpdates}
+                      onChange={(e) => patchSettings({ autoInstallUpdates: e.target.checked })}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="field">
                 <div className="field-label">
                   {t('Automatic update checks')}
@@ -703,7 +737,22 @@ export function SettingsDialog() {
                   <small>{t('Manual checks work even when automatic checks are off.')}</small>
                 </div>
                 <div className="field-control">
-                  <button className="btn" onClick={() => void useApp.getState().checkUpdates()}>{t('Check for updates')}</button>
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      void (async () => {
+                        const state = useApp.getState();
+                        if (!(await state.checkSignedUpdates())) await state.checkUpdates();
+                      })()
+                    }
+                  >
+                    {t('Check for updates')}
+                  </button>
+                  {autoUpdate.phase === 'idle' && autoUpdate.version && (
+                    <button className="btn primary" onClick={() => void useApp.getState().installUpdateNow()}>
+                      {t('Update and restart')}
+                    </button>
+                  )}
                   {updateChecking && <span className="tiny-note">{t('checking…')}</span>}
                 </div>
               </div>
