@@ -8,7 +8,7 @@
  *   strips    -> the mixer, with free routing to buses and the master
  */
 
-import type { AudioClip } from './audioClip';
+import type { AudioClip, MediaRef } from './audioClip';
 import type { LanguageCode } from '../i18n/languages';
 
 export type PresetId =
@@ -231,6 +231,28 @@ export interface Strip {
   collapsed: boolean;
   /** Web Audio-only strip automation. Native CPAL does not apply these lanes. */
   automation: AutomationLane[];
+  /** Rendered audio standing in for this strip's channels and inserts (Song mode). */
+  frozen?: StripFreeze | null;
+}
+
+/** A strip rendered to audio: post-insert, pre-fader, from song step 0. */
+export interface StripFreeze {
+  /** 32-bit float WAV in the media store. */
+  media_ref: MediaRef;
+  sample_id: string;
+  /** Which engine rendered it; playing it in the other engine marks it out of date. */
+  engine: 'native' | 'web';
+  /** `freezeFingerprint` of the project the freeze was rendered from. */
+  fingerprint: string;
+  frozen_at: number;
+}
+
+/** A mixer folder. Strips join one by setting `Strip.group` to its id. */
+export interface MixerFolder {
+  id: string;
+  name: string;
+  color: string;
+  collapsed: boolean;
 }
 
 export interface Project {
@@ -254,6 +276,8 @@ export interface Project {
    */
   audioClips: AudioClip[];
   strips: Strip[];
+  /** Mixer folders; missing on projects saved before 1.1.2. */
+  mixerFolders?: MixerFolder[];
   currentPattern: string;
   masterGain: number;
   metronome: boolean;
