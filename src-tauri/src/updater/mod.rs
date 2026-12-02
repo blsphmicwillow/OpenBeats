@@ -78,6 +78,13 @@ pub fn describe_version(version: &str) -> (String, u64) {
     }
 }
 
+/// Whether a check should return nothing without contacting the feed. A
+/// pause from the crash-loop guard blocks only automatic checks: a manual
+/// check must still find the fix that ends the pause.
+pub fn skip_check(signed_feed: bool, build: u64, paused: bool, manual: bool) -> bool {
+    !signed_feed || build == 0 || (paused && !manual)
+}
+
 fn signed_feed(app: &AppHandle) -> bool {
     app.config()
         .plugins
@@ -112,11 +119,9 @@ fn info_from(update: &Update) -> AvailableUpdate {
     }
 }
 
-async fn find_update(app: &AppHandle) -> Result<Option<Update>, String> {
-    if !signed_feed(app) || app_build() == 0 {
-        return Ok(None);
-    }
-    if health::load(&health_path(app)?).paused {
+async fn find_update(app: &AppHandle, manual: bool) -> Result<Option<Update>, String> {
+    let paused = health::load(&health_path(app)?).paused;
+    if skip_check(signed_feed(app), app_build(), paused, manual) {
         return Ok(None);
     }
     let updater = app
@@ -134,10 +139,12 @@ async fn find_update(app: &AppHandle) -> Result<Option<Update>, String> {
 /// Records the install for the crash-loop guard, then hands the verified
 /// package to the plugin. On Windows the plugin starts the installer and
 /// exits this process; the installer reopens OpenBeats.
-fn install_pending(app: &AppHandle, pending: Pending) -> Result<(), String> {
+fn install_pending(app: &AppHandle, pending: Pending, reopen: bool) -> Result<(), String> {
     with_health(app, |state| state.record_install(app_build(), pending.info.build))?;
+    // Windows installers reopen the app by default; installing on quit must not.
     pending
         .update
+        .restart_after_install(reopen)
         .install(&pending.bytes)
         .map_err(|e| format!("the update could not be installed: {e}"))
 }
@@ -158,7 +165,7 @@ pub fn on_exit(app: &AppHandle) {
     }
     let pending = state.pending.lock().ok().and_then(|mut slot| slot.take());
     if let Some(pending) = pending {
-        if let Err(error) = install_pending(app, pending) {
+        if let Err(error) = install_pending(app, pending, false) {
             eprintln!("openbeats: {error}");
         }
     }
@@ -183,16 +190,20 @@ pub async fn updater_status(app: AppHandle, state: State<'_, UpdaterState>) -> R
 }
 
 #[tauri::command]
-pub async fn updater_check(app: AppHandle) -> Result<Option<AvailableUpdate>, String> {
-    Ok(find_update(&app).await?.as_ref().map(info_from))
+pub async fn updater_check(app: AppHandle, manual: Option<bool>) -> Result<Option<AvailableUpdate>, String> {
+    Ok(find_update(&app, manual.unwrap_or(false)).await?.as_ref().map(info_from))
 }
 
 #[tauri::command]
-pub async fn updater_download(app: AppHandle, state: State<'_, UpdaterState>) -> Result<AvailableUpdate, String> {
+pub async fn updater_download(
+    app: AppHandle,
+    state: State<'_, UpdaterState>,
+    manual: Option<bool>,
+) -> Result<AvailableUpdate, String> {
     if let Some(ready) = state.pending.lock().ok().and_then(|slot| slot.as_ref().map(|p| p.info.clone())) {
         return Ok(ready);
     }
-    let update = find_update(&app)
+    let update = find_update(&app, manual.unwrap_or(false))
         .await?
         .ok_or_else(|| "no update is available".to_string())?;
     let info = info_from(&update);
@@ -227,7 +238,7 @@ pub async fn updater_install(app: AppHandle, state: State<'_, UpdaterState>, res
         .map_err(|_| "the updater state is unavailable".to_string())?
         .take()
         .ok_or_else(|| "no downloaded update to install".to_string())?;
-    install_pending(&app, pending)?;
+    install_pending(&app, pending, restart)?;
     if restart {
         app.restart();
     }
@@ -265,6 +276,15 @@ mod tests {
         assert!(!signed_feed_from_config(&json!({ "pubkey": "   " })));
         assert!(!signed_feed_from_config(&json!({ "endpoints": [] })));
         assert!(signed_feed_from_config(&json!({ "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWdu" })));
+    }
+
+    #[test]
+    fn a_pause_blocks_only_automatic_checks() {
+        assert!(skip_check(true, 57, true, false), "automatic check while paused");
+        assert!(!skip_check(true, 57, true, true), "manual check while paused");
+        assert!(!skip_check(true, 57, false, false));
+        assert!(skip_check(false, 57, false, true), "no public key");
+        assert!(skip_check(true, 0, false, true), "local build");
     }
 
     #[test]

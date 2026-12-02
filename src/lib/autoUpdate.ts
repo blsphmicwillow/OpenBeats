@@ -52,6 +52,8 @@ export interface LaunchDeps {
   download(): Promise<AvailableUpdate>;
   install(restart: boolean): Promise<void>;
   arm(armed: boolean): Promise<void>;
+  /** Saves the open project durably before anything installs. */
+  save(): Promise<void>;
   /** Milliseconds since launch. */
   now(): number;
   /** Project edits made since launch. */
@@ -102,7 +104,15 @@ export async function runLaunchUpdate(d: LaunchDeps): Promise<AutoUpdatePhase> {
 
   if (canRestartNow({ elapsedMs: d.now(), edits: d.edits(), playing: d.playing() })) {
     d.setState({ phase: 'installing', ...about });
-    await d.install(true);
+    try {
+      await d.save();
+      await d.install(true);
+    } catch (err) {
+      // A cancelled admin prompt or a read-only install folder must never
+      // leave the "Updating…" overlay over a usable app.
+      d.setState({ phase: 'error', ...about, error: err instanceof Error ? err.message : String(err) });
+      return 'error';
+    }
     return 'installing';
   }
   await d.arm(true);
