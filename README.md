@@ -8,7 +8,7 @@
 [![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
 [![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/OpenBeats/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/OpenBeats/contribute)
-[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-110)
+[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-111)
 
 ![OpenBeats studio](docs/screenshots/studio-default.png)
 
@@ -267,19 +267,16 @@ updates automatically**. deb/rpm installs ask for your password once per update.
 Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
 the app only notifies you and links to the release.
 
-**Is OpenBeats really 1.0.9?**
-Yes. 1.0.9 puts all fourteen mixer insert types in the native Rust/CPAL
-callback, executes per-strip routes and sends there, adds an **Effects** browser
-tab to the mixer, and fixes the Linux master-volume bridge so the knob reaches
-the native output. It also persists output/input, low-latency, cue and monitor
-choices and labels Bluetooth/BlueZ, HDMI/DisplayPort and USB Linux endpoints.
-The arrangement markers, clip fade handles, selected-clip inspector,
-one-click crossfades and **mixer volume/pan automation lanes** from 1.0.6
-remain. Playlist audio clips now play through Rust/CPAL on desktop and Web Audio
-in the browser. Per-clip audio effects and pan automation remain **Web Audio
-only in the editor**; native CPAL accepts mixer volume automation. The React
-bridge sends supported clip media and mixer controls to Rust.
-The version is bumped in the app, Tauri bundle and all Rust crates.
+**What is new in 1.1.1?**
+Audio-clip editing: time stretch, pitch shift, noise reduction, amplify, invert
+and DC removal on any Playlist audio clip, a **spectral editor**, and on-device
+**stem separation** (drums, bass, vocals, other). Every edit runs off the UI
+thread and one Undo restores the original. History can compare any snapshot with
+the current project. Six new languages (Italiano, Português (Brasil), Nederlands,
+Polski, 日本語, 简体中文), an Intel Mac DMG, and Lizard (lizardman124) credited
+as a main developer. Since 1.1.1, `main` also ships signed automatic updates and
+a window that always fits when resized. The full list is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ---
 
