@@ -3,6 +3,19 @@
 The same entries are bundled into the app and shown in the **Changelog** tab, so the notes ship with the build.
 Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `src/lib/version.ts`.
 
+## Unreleased
+
+### Updates
+
+- OpenBeats updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.
+- Fixes reach you without a version bump: every build has a build number, shown in Settings → Updates.
+- Turn it off in Settings → Updates → **Install updates automatically**.
+- If an update ever fails to start twice, automatic updates pause and the app tells you.
+
+### Community
+
+- **Discord support** in the Help menu, Settings → Open source, the README and the GitHub New issue page.
+
 ## 1.1.1 - 2026-12-02
 
 **OpenBeats v1.1.1 - Audio-clip editing: stretch, pitch, noise reduction, a spectral editor and stem separation, plus six new languages and Intel Mac builds.**

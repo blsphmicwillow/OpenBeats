@@ -257,9 +257,15 @@ Yes, from 1.1.1: `OpenBeats_1.1.1_x64.dmg`, next to the Apple silicon DMG. CI
 builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
-Download the latest release. The in-app banner and **Help → Check for updates…**
-notify you and link to GitHub; silent self-update is not enabled because the
-release is not signed with a Tauri updater key.
+The desktop app updates itself. Every push to `main` publishes a signed update,
+even when the version number stays the same (each build has a build number, shown
+in **Settings → Updates**). On launch OpenBeats checks, downloads in the
+background, verifies the signature, installs and reopens. If you have already
+started working it never interrupts: a banner offers **Restart now**, and the
+update installs when you quit. Turn it off with **Settings → Updates → Install
+updates automatically**. deb/rpm installs ask for your password once per update.
+Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
+the app only notifies you and links to the release.
 
 **Is OpenBeats really 1.0.9?**
 Yes. 1.0.9 puts all fourteen mixer insert types in the native Rust/CPAL
@@ -343,7 +349,7 @@ The version is bumped in the app, Tauri bundle and all Rust crates.
 ### Desktop integration
 - Native save/open dialogs and “reveal in folder”.
 - **Autosave** on a 2/5/10/15/30/60-minute timer (or Never), a final snapshot on window close, automatic restore after a crash, and **Save now** in Settings → Workflow.
-- **Update checker** against this repository's GitHub Releases, with an in-app banner, **Help → Check for updates…**, and a **Changelog** tab.
+- **Automatic, signed updates** on Windows, macOS (Apple silicon and Intel) and Linux: installed on launch, the app reopens itself, never interrupts a session, and can be turned off. Same-version fixes arrive too. **Help → Check for updates…** and a **Changelog** tab.
 - Native window chrome, resize handling and platform-aware shortcuts.
 
 ### Interface
@@ -432,7 +438,7 @@ scripts/        icon generation and plugin validation/fetching
 
 - Installers are produced by CI. Building them requires the platform SDKs (Xcode on macOS, MSVC on Windows); cross-building installers is not supported.
 - CI builds the Linux packages on Ubuntu 22.04 (glibc 2.35), so they run on 22.04 and newer. A local build follows the host's glibc and may not start on older distributions.
-- The update checker **notifies** and links to the release. Silent in-app installation is prepared but needs a signed Tauri updater key pair (`TAURI_SIGNING_PRIVATE_KEY`, `plugins.updater.pubkey`) , see the build guide.
+- Automatic installs need the maintainers' updater signing key to be configured (`TAURI_SIGNING_PRIVATE_KEY`, `plugins.updater.pubkey`); until then the app notifies and links to the release. See [docs/RELEASING.md](docs/RELEASING.md).
 - The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; sidechain, the modular graph, pan automation and Windows/macOS plugin inserts are still not (Linux CLAP inserts are).
 - **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar whose inserts are routed into the CPAL mixer and Linux exports (experimental). On Windows and macOS, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin there does not yet change playback.
 - The assistants are deterministic local DSP, not a hosted language model. Nothing is uploaded.

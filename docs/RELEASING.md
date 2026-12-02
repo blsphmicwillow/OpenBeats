@@ -112,3 +112,50 @@ The step is `continue-on-error`, so a failed repack or verification never fails
 the release; the artifact is simply not uploaded. Run 43201415073 failed its
 verification at `the repacked AppImage lost its update information`, which is now
 a warning plus a skipped upload.
+
+## Automatic updates (signed feed)
+
+Every push to `main` builds all four platforms and, once signing is set up,
+publishes signed update packages plus `latest.json` to the rolling pre-release
+tagged **`updates`**. Installed apps read
+`https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`
+on launch. Each build is stamped with `OPENBEATS_BUILD` (the workflow run
+number) and advertised as `<version>+build.<n>`, so a fix with no version bump
+still reaches everyone. Version tags (`v*`) publish the downloadable installers
+and do not touch the feed.
+
+### One-time setup (the repository owner, on your own computer)
+
+1. Generate the key pair. Choose a password when asked and keep both safe:
+
+   ```bash
+   npx @tauri-apps/cli signer generate -w ~/.tauri/openbeats-updater.key
+   ```
+
+2. In GitHub → Settings → Secrets and variables → Actions, add:
+   - `TAURI_SIGNING_PRIVATE_KEY`: the full contents of `~/.tauri/openbeats-updater.key`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password you chose
+3. Put the **public** key (the contents of `~/.tauri/openbeats-updater.key.pub`)
+   into `src-tauri/tauri.conf.json` → `plugins.updater.pubkey`, and merge that
+   change to `main`.
+
+The next push to `main` publishes the first feed. Apps built before the public
+key was committed cannot verify signed updates, so everyone installs that first
+signed build once by hand; after that, updates are automatic.
+
+Never commit or share the private key. If it is lost or leaked, generate a new
+pair, replace the secrets and the public key, and tell users to reinstall once.
+
+### Stopping a bad update (kill switch)
+
+Delete `latest.json` from the `updates` release (Releases → *Auto-update feed* →
+delete the asset). Apps that find no feed do nothing. Then push a fix, or re-run
+the Release workflow on a good commit to publish a new feed.
+
+### What users get
+
+- On launch: check, background download, signature check, install, reopen.
+- Already working (edited, playing or more than 20 s in): a **Restart now**
+  banner; the update installs on quit.
+- A build that fails to start twice pauses automatic installs and says so.
+- Settings → Updates → **Install updates automatically** turns it off.
