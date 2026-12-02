@@ -174,7 +174,7 @@ no Intel-Mac DMG in 1.1.0. Uninstall by moving the app to the Trash.
 Use this when your distribution or architecture has no package, or when you want
 to test a change. Full platform notes are in [BUILDING.md](BUILDING.md).
 
-Requirements: Node.js 20+, npm 10+, Rust stable 1.77+, and the Tauri system
+Requirements: Node.js 20.19+ (or 22.12+), npm 10+, Rust 1.92+, and the Tauri system
 packages for your OS.
 
 ```bash

@@ -5,7 +5,7 @@ OpenBeats is a Tauri 2 application: a Rust host process (`src-tauri/`) that owns
 ## Prerequisites
 
 ### All platforms
-- Node.js 20 or newer, npm 10+
+- Node.js 20.19+ or 22.12+ (required by Vite 8), npm 10+
 - Rust stable 1.92+ (`rustup default stable`)
 - The Tauri CLI comes from `devDependencies`; no global install needed.
 

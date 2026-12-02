@@ -383,7 +383,7 @@ The full map is in **Help → Shortcuts**.
 
 ## Development
 
-Requirements: **Node 20+**, **Rust 1.92+**, and on Linux the Tauri system packages. Full per-OS instructions: [docs/BUILDING.md](docs/BUILDING.md).
+Requirements: **Node 20.19+** (or 22.12+), **Rust 1.92+**, and on Linux the Tauri system packages. Full per-OS instructions: [docs/BUILDING.md](docs/BUILDING.md).
 
 ```bash
 npm install

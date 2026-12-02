@@ -37,7 +37,7 @@ in the issue that you are taking it so nobody duplicates the work.
 
 ## Setup
 
-Requirements: Node 20+, npm 10+, Rust 1.92+ for native work. The Tauri system
+Requirements: Node 20.19+ (or 22.12+), npm 10+, Rust 1.92+ for native work. The Tauri system
 packages are in [docs/BUILDING.md](docs/BUILDING.md).
 
 ```bash
