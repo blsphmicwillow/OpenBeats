@@ -58,9 +58,7 @@ Task 3 BASE commit: `cc9a20b`.
 
 ## Other open items
 
-- **Signed update feed:** release run `46997502806` on `main` (the pubkey commit `3909670`). The Windows and both macOS builds succeeded; the Linux build was still running at handoff. When it finishes, check the `Publish auto-update feed` job.
-  - If it says signing isn't set up, the owner must add the repo secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-  - Kill switch: delete `latest.json` from the `updates` release.
+- **Signed update feed:** release run `46997502806` finished green on every platform, but the feed step **skipped** with "Signing is not set up". The pubkey is committed, so the repo secret `TAURI_SIGNING_PRIVATE_KEY` (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) is missing. The owner must add both under Settings → Secrets and variables → Actions; the next push to `main` then publishes the `updates` release. Kill switch: delete `latest.json` from that release.
 - Deferred updater minors (not done):
   - the double-download race
   - the 15 s health heuristic
