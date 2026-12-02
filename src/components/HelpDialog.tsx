@@ -207,6 +207,7 @@ export function HelpDialog() {
             OpenBeats is original software distributed under the GNU General Public License v3. It contains no code, images,
             presets or sounds from any commercial DAW. Built with React, TypeScript, Vite, Zustand and the Web Audio API.
             Interface conventions are inspired by classic pattern-based studios; the implementation is entirely its own.
+            Main developers: blsphmicwillow and Lizard (lizardman124), with the community of contributors on GitHub.
           </p>
         </div>
       </Modal>

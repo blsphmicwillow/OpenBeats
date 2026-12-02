@@ -514,4 +514,5 @@ export const ptBR: Record<string, string> = {
   "Sensitivity (dB)": "Sensibilidade (dB)",
   "Gain (dB)": "Ganho (dB)",
   "Process audio…": "Processar áudio…",
+  "Main developers": "Desenvolvedores principais",
 };

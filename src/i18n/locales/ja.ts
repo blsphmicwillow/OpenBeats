@@ -514,4 +514,5 @@ export const ja: Record<string, string> = {
   "Sensitivity (dB)": "感度 (dB)",
   "Gain (dB)": "ゲイン (dB)",
   "Process audio…": "オーディオを加工…",
+  "Main developers": "主な開発者",
 };

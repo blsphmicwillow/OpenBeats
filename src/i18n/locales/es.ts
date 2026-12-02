@@ -514,4 +514,5 @@ export const es: Record<string, string> = {
   "Sensitivity (dB)": "Sensibilidad (dB)",
   "Gain (dB)": "Ganancia (dB)",
   "Process audio…": "Procesar audio…",
+  "Main developers": "Desarrolladores principales",
 };

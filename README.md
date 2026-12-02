@@ -15,7 +15,7 @@
 
 ## Who builds this
 
-OpenBeats was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and it is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors).
+OpenBeats was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and is developed together with **Lizard ([lizardman124](https://github.com/lizardman124))**, one of its main developers. It is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors).
 
 The code is **AI-assisted**. Large parts are written with AI coding tools working under my direction, then reviewed, tested and debugged by me. Nothing ships because a generated suggestion looked plausible:
 

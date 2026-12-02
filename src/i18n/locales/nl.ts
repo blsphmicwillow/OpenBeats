@@ -514,4 +514,5 @@ export const nl: Record<string, string> = {
   "Sensitivity (dB)": "Gevoeligheid (dB)",
   "Gain (dB)": "Versterking (dB)",
   "Process audio…": "Audio bewerken…",
+  "Main developers": "Hoofdontwikkelaars",
 };

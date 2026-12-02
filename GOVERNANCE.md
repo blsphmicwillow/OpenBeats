@@ -53,6 +53,7 @@ agreement. The current release manager is the project founder.
 | GitHub | Role | Areas |
 | --- | --- | --- |
 | [@blsphmicwillow](https://github.com/blsphmicwillow) | Maintainer, release manager | Everything |
+| [@lizardman124](https://github.com/lizardman124) (Lizard) | Maintainer, core developer | Everything; language support and playlist audio |
 
 This table is the authoritative list. It is updated in the same pull request
 that grants or removes the role.

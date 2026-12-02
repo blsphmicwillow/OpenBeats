@@ -514,4 +514,5 @@ export const zhCN: Record<string, string> = {
   "Sensitivity (dB)": "灵敏度 (dB)",
   "Gain (dB)": "增益 (dB)",
   "Process audio…": "处理音频…",
+  "Main developers": "主要开发者",
 };

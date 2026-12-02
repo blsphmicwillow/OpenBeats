@@ -764,6 +764,10 @@ export function SettingsDialog() {
                 </a>
               </div>
               <div className="field">
+                <div className="field-label">{t('Main developers')}</div>
+                <div className="field-control tiny-note">blsphmicwillow · Lizard (lizardman124)</div>
+              </div>
+              <div className="field">
                 <div className="field-label">{t('Built with')}</div>
                 <div className="field-control tiny-note">React · Vite · TypeScript · Zustand · Web Audio</div>
               </div>
