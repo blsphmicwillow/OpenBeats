@@ -515,4 +515,7 @@ export const ptBR: Record<string, string> = {
   "Gain (dB)": "Ganho (dB)",
   "Process audio…": "Processar áudio…",
   "Main developers": "Desenvolvedores principais",
+  "Separate stems": "Separar stems",
+  "Separate stems…": "Separar stems…",
+  "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Divide o clipe em bateria, baixo, vocais e outros em quatro faixas novas, neste dispositivo. Usa processamento de sinal, não um modelo treinado: mixes eletrônicas limpas se separam melhor.",
 };

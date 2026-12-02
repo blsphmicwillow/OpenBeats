@@ -515,4 +515,7 @@ export const ja: Record<string, string> = {
   "Gain (dB)": "ゲイン (dB)",
   "Process audio…": "オーディオを加工…",
   "Main developers": "主な開発者",
+  "Separate stems": "ステム分離",
+  "Separate stems…": "ステム分離…",
+  "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "このデバイス上で、クリップをドラム、ベース、ボーカル、その他の 4 つの新しいトラックに分けます。学習済みモデルではなく信号処理を使うため、クリーンなエレクトロニック系のミックスが最もよく分離できます。",
 };

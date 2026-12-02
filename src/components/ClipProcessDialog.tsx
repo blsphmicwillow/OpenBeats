@@ -4,7 +4,7 @@ import { Modal } from '../ui/Modal';
 import { useT } from '../i18n/useT';
 import { MAX_PITCH_CENTS, MAX_STRETCH, MIN_STRETCH, type ClipProcess } from '../audio/clipDsp';
 
-type Kind = ClipProcess['kind'];
+type Kind = ClipProcess['kind'] | 'stems';
 
 /**
  * Destructive audio-clip processing: time stretch, pitch shift, noise
@@ -13,10 +13,11 @@ type Kind = ClipProcess['kind'];
  */
 export function ClipProcessDialog() {
   const clipId = useApp((s) => s.ui.clipProcessOpen);
+  const initialKind = useApp((s) => s.ui.clipProcessKind);
   const clip = useApp((s) => s.project.audioClips.find((c) => c.id === s.ui.clipProcessOpen));
   const busy = useApp((s) => s.ui.clipProcessing !== null);
   const t = useT();
-  const [kind, setKind] = useState<Kind>('stretch');
+  const [kind, setKind] = useState<Kind>(initialKind ?? 'stretch');
   const [ratio, setRatio] = useState(1.25);
   const [semitones, setSemitones] = useState(2);
   const [cents, setCents] = useState(0);
@@ -25,7 +26,7 @@ export function ClipProcessDialog() {
   const [gainDb, setGainDb] = useState(3);
 
   if (!clipId) return null;
-  const close = () => useApp.getState().setUI({ clipProcessOpen: null });
+  const close = () => useApp.getState().setUI({ clipProcessOpen: null, clipProcessKind: null });
   if (!clip) {
     close();
     return null;
@@ -42,11 +43,20 @@ export function ClipProcessDialog() {
     { id: 'amplify', label: t('Amplify'), hint: t('Raise or lower the level of the audio itself.') },
     { id: 'invert', label: t('Invert polarity'), hint: t('Flip the waveform upside down.') },
     { id: 'dc', label: t('Remove DC offset'), hint: t('Centre a waveform that sits above or below zero.') },
+    {
+      id: 'stems',
+      label: t('Separate stems'),
+      hint: t(
+        'Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.',
+      ),
+    },
   ];
   const active = kinds.find((k) => k.id === kind) ?? kinds[0];
 
   const process = (): ClipProcess => {
     switch (kind) {
+      case 'stems':
+        throw new Error('stems are not a single-clip process');
       case 'stretch':
         return { kind, ratio };
       case 'pitch':
@@ -61,7 +71,8 @@ export function ClipProcessDialog() {
   };
 
   const apply = async () => {
-    const ok = await useApp.getState().processAudioClip(clip.id, process());
+    const state = useApp.getState();
+    const ok = kind === 'stems' ? await state.separateAudioClipStems(clip.id) : await state.processAudioClip(clip.id, process());
     if (ok) close();
   };
 

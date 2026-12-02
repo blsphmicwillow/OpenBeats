@@ -515,4 +515,7 @@ export const fr: Record<string, string> = {
   "Gain (dB)": "Gain (dB)",
   "Process audio…": "Traiter l’audio…",
   "Main developers": "Développeurs principaux",
+  "Separate stems": "Séparer les stems",
+  "Separate stems…": "Séparer les stems…",
+  "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Sépare le clip en batterie, basse, voix et reste sur quatre nouvelles pistes, sur cet appareil. Cela utilise le traitement du signal, pas un modèle entraîné : les mixes électroniques propres se séparent le mieux.",
 };

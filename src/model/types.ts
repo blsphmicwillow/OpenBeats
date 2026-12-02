@@ -446,6 +446,8 @@ export interface UIState {
   clipProcessing: string | null;
   /** Audio clip whose Process audio dialog is open, if any. */
   clipProcessOpen: string | null;
+  /** Process preselected when the dialog opens (e.g. from “Separate stems…”). */
+  clipProcessKind: 'stretch' | 'pitch' | 'denoise' | 'amplify' | 'invert' | 'dc' | 'stems' | null;
   exchangeOpen: boolean;
   exportOpen: boolean;
   projectHubOpen: boolean;

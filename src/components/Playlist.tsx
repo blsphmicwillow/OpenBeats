@@ -643,7 +643,12 @@ export function Playlist() {
       {
         label: t('Process audio…'),
         disabled: useApp.getState().ui.clipProcessing !== null,
-        onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id }),
+        onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id, clipProcessKind: null }),
+      },
+      {
+        label: t('Separate stems…'),
+        disabled: useApp.getState().ui.clipProcessing !== null,
+        onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id, clipProcessKind: 'stems' }),
       },
       { separator: true },
       {

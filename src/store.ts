@@ -45,8 +45,10 @@ import { normalizeAutomation, projectHasAutomation } from './model/automation';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
 import { buildPeaksOffThread } from './audio/waveformClient';
 import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
-import { encodeFloatWav, type ClipProcess } from './audio/clipDsp';
-import { processClipOffThread } from './audio/clipDspClient';
+import { encodeFloatWav, type ClipAudio, type ClipProcess } from './audio/clipDsp';
+import { processClipOffThread, separateStemsOffThread } from './audio/clipDspClient';
+import { STEM_NAMES, type StemName } from './audio/stems';
+import type { MediaRef } from './model/audioClip';
 import { processLabel, processedClipPatch, processedName } from './audio/clipEdit';
 import { analyzeSample } from './lib/tagging';
 import {
@@ -301,6 +303,8 @@ export interface AppState {
   importAudioClipFiles(files: File[], track: number, startTick: number): Promise<number>;
   /** Destructive clip edit rendered to new media; one undo step restores the original. */
   processAudioClip(id: string, process: ClipProcess): Promise<boolean>;
+  /** Splits a clip into drums/bass/vocals/other clips on new tracks, in one undo step. */
+  separateAudioClipStems(id: string): Promise<boolean>;
 
   updateStrip(id: number, patch: Partial<Strip>, coalesce?: string): void;
   setAutomation(stripId: number, target: AutomationTarget, points: AutomationPoint[], coalesce?: string): void;
@@ -380,6 +384,26 @@ const savedProjects = seedLibrary();
 const tutorialProject = savedProjects.find((entry) => entry.name === 'Tutorial')?.project;
 const initialProject = storedProject ? normalizeProject(storedProject) : normalizeProject(tutorialProject ?? demoProject());
 
+/**
+ * Stores processed audio as new media (32-bit float WAV under its SHA-256),
+ * registers the decoded buffer and its peaks, and returns what a clip needs to
+ * point at it. Shared by clip processing and stem separation.
+ */
+async function commitProcessedMedia(audio: ClipAudio, name: string): Promise<{ ref: MediaRef; sampleId: string }> {
+  const length = audio.channels[0]?.length ?? 0;
+  if (!length) throw new Error('the processed audio is empty');
+  const ref = await putSample({ bytes: encodeFloatWav(audio), name, mime: 'audio/wav' });
+  const OfflineContext = window.OfflineAudioContext;
+  const ctx = engine.ctx ?? (OfflineContext ? new OfflineContext(1, 1, audio.sampleRate) : null);
+  if (!ctx) throw new Error('audio could not start');
+  const buffer = ctx.createBuffer(audio.channels.length, length, audio.sampleRate);
+  audio.channels.forEach((lane, i) => buffer.getChannelData(i).set(lane));
+  const sampleId = uid('smp');
+  const pyramid = await buildPeaksOffThread(sampleId, audio.channels);
+  registerSample(sampleId, buffer, ref, pyramid);
+  return { ref, sampleId };
+}
+
 export const useApp = create<AppState>((set, get) => ({
   project: initialProject,
   savedProjects,
@@ -403,6 +427,7 @@ export const useApp = create<AppState>((set, get) => ({
     inspireOpen: false,
     clipProcessing: null,
     clipProcessOpen: null,
+    clipProcessKind: null,
     exchangeOpen: false,
     exportOpen: false,
     projectHubOpen: false,
@@ -1280,19 +1305,10 @@ export const useApp = create<AppState>((set, get) => ({
       const result = await processClipOffThread({ sampleRate: source.sampleRate, channels }, process);
       const length = result.channels[0]?.length ?? 0;
       if (!length) throw new Error('the processed clip is empty');
-      const ref = await putSample({
-        bytes: encodeFloatWav(result),
-        name: processedName(clip.media_ref.name || clip.name, process),
-        mime: 'audio/wav',
-      });
-      const OfflineContext = window.OfflineAudioContext;
-      const ctx = engine.ctx ?? (OfflineContext ? new OfflineContext(1, 1, result.sampleRate) : null);
-      if (!ctx) throw new Error('audio could not start');
-      const buffer = ctx.createBuffer(result.channels.length, length, result.sampleRate);
-      result.channels.forEach((lane, i) => buffer.getChannelData(i).set(lane));
-      const sampleId = uid('smp');
-      const pyramid = await buildPeaksOffThread(sampleId, result.channels);
-      registerSample(sampleId, buffer, ref, pyramid);
+      const { ref, sampleId } = await commitProcessedMedia(
+        result,
+        processedName(clip.media_ref.name || clip.name, process),
+      );
       // The clip may have been deleted while the worker ran.
       const current = get().project.audioClips.find((c) => c.id === id);
       if (!current) return false;
@@ -1302,6 +1318,70 @@ export const useApp = create<AppState>((set, get) => ({
     } catch (err) {
       console.warn('Clip processing failed', err);
       get().toast(`Could not process “${clip.name}”: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    } finally {
+      get().setUI({ clipProcessing: null });
+      get().hint('');
+    }
+  },
+
+  async separateAudioClipStems(id) {
+    const clip = get().project.audioClips.find((c) => c.id === id);
+    const source = clip ? getSampleBuffer(clip.sample_id) : undefined;
+    if (!clip || !source) {
+      get().toast('This clip’s audio is not loaded yet — play it once and try again');
+      return false;
+    }
+    if (get().ui.clipProcessing) return false;
+    get().setUI({ clipProcessing: id });
+    get().hint(`Separating “${clip.name}” into stems…`);
+    try {
+      const channels = Array.from({ length: source.numberOfChannels }, (_, i) => source.getChannelData(i));
+      const stems = await separateStemsOffThread({ sampleRate: source.sampleRate, channels });
+      const base = (clip.media_ref.name || clip.name).replace(/\.[a-z0-9]{2,5}$/i, '');
+      const made: { stem: StemName; ref: MediaRef; sampleId: string }[] = [];
+      for (const stem of STEM_NAMES) {
+        const { ref, sampleId } = await commitProcessedMedia(stems[stem], `${base} (${stem}).wav`);
+        made.push({ stem, ref, sampleId });
+      }
+      const current = get().project.audioClips.find((c) => c.id === id);
+      if (!current) return false;
+      get().patchProject((p) => {
+        const original = p.audioClips.find((c) => c.id === id);
+        if (!original) return;
+        const colors: Record<StemName, string> = {
+          drums: '#ff9f43',
+          bass: '#7b8cff',
+          vocals: '#ff6b9a',
+          other: '#4ecdc4',
+        };
+        for (const { stem, ref, sampleId } of made) {
+          const track = p.tracks.length;
+          p.tracks.push({
+            id: uid('tr'),
+            name: `${base} · ${stem}`,
+            color: colors[stem],
+            mute: false,
+            solo: false,
+            height: 92,
+          });
+          p.audioClips.push({
+            ...structuredClone(original),
+            id: uid('ac'),
+            sample_id: sampleId,
+            media_ref: ref,
+            name: ref.name,
+            track,
+          });
+        }
+        // The stems replace the original; Undo brings it back.
+        p.audioClips = p.audioClips.filter((c) => c.id !== id);
+      });
+      get().toast(`“${current.name}” split into drums, bass, vocals and other on new tracks — Undo restores it`);
+      return true;
+    } catch (err) {
+      console.warn('Stem separation failed', err);
+      get().toast(`Could not separate “${clip.name}”: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     } finally {
       get().setUI({ clipProcessing: null });

@@ -515,4 +515,7 @@ export const nl: Record<string, string> = {
   "Gain (dB)": "Versterking (dB)",
   "Process audio…": "Audio bewerken…",
   "Main developers": "Hoofdontwikkelaars",
+  "Separate stems": "Stems scheiden",
+  "Separate stems…": "Stems scheiden…",
+  "Splits the clip into drums, bass, vocals and other on four new tracks, on this device. It uses signal processing, not a trained model: clean electronic mixes separate best.": "Splitst de clip op dit apparaat in drums, bas, zang en overig op vier nieuwe sporen. Dit gebruikt signaalbewerking, geen getraind model: schone elektronische mixen laten zich het best scheiden.",
 };
