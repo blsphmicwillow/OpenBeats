@@ -640,6 +640,11 @@ export function Playlist() {
         label: `Normalize peak to −1 dBFS: ${clip.normalized ? 'on' : 'off'}`,
         onClick: () => updateAudioClip(clip.id, { normalized: !clip.normalized }),
       },
+      {
+        label: t('Process audio…'),
+        disabled: useApp.getState().ui.clipProcessing !== null,
+        onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id }),
+      },
       { separator: true },
       {
         label: `Slip: ${ticksToSteps(clip.source_offset_ticks ?? 0)} steps`,

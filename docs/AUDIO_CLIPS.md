@@ -26,9 +26,30 @@ AudioClip {
 - `audioClips` lives on `Project`, so `.obeats` round-trips it as part of the
   normal project JSON. Projects saved before 1.0.5 have no such key and load
   unchanged with an empty list (`normalizeAudioClips`).
-- `stretch_ratio` is stored for the format but **ignored by 1.0.5 playback**:
-  resampling would change pitch and a phase-vocoder stretcher is not built.
+- `stretch_ratio` is stored for the format but **ignored by playback**.
+  Time stretching is a destructive edit instead (see *Process audio* below).
   (Pattern clips do stretch in the Rust sequencer; that is a different path.)
+
+## Process audio (destructive edits)
+
+Right-click an audio clip ▸ **Process audio…** offers:
+
+| Process | What it does |
+| --- | --- |
+| Time stretch | WSOLA stretch, 0.25×–4×, pitch preserved; the clip's length, slip and fades scale with it. |
+| Pitch shift | ±24 semitones plus cents, length preserved (stretch, then cubic resampling). |
+| Noise reduction | STFT spectral gate; the noise profile is learned from the clip's quietest frames. A clip with no quiet section is refused rather than gated away. |
+| Amplify | Gain applied to the samples, −48 to +24 dB. |
+| Invert polarity | Flips the waveform. |
+| Remove DC offset | Subtracts each channel's mean. |
+
+The DSP (`src/audio/clipDsp.ts`) runs in a Web Worker. The result is written
+as a 32-bit float WAV, stored in the media store under its own SHA-256 and
+swapped onto the clip in a single undo step; the original media is kept, so
+**Undo** restores it. Because the result is ordinary media, Web Audio and the
+Rust engine play identical samples, and the desktop cache picks the new hash
+up on the next play. `decode.rs` has a test that the float WAV layout decodes
+bit-exactly.
 
 ## Media storage
 

@@ -145,6 +145,47 @@ mod tests {
         std::fs::remove_file(&path).ok();
     }
 
+    /// Processed playlist clips (stretch, pitch, noise reduction…) are written
+    /// by the frontend as 32-bit IEEE-float WAV (`encodeFloatWav`). The desktop
+    /// engine must decode that layout exactly, or browser and desktop playback
+    /// of an edited clip would differ.
+    #[test]
+    fn a_float32_wav_from_the_clip_editor_decodes_exactly() {
+        let frames = 2_000usize;
+        let channels = 2u16;
+        let rate = 48_000u32;
+        let samples: Vec<f32> = (0..frames * channels as usize)
+            .map(|i| ((i / 2) as f32 * 0.03).sin() * if i % 2 == 0 { 0.8 } else { -0.25 })
+            .collect();
+        let data_bytes = (samples.len() * 4) as u32;
+        let mut bytes = Vec::with_capacity(44 + data_bytes as usize);
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&3u16.to_le_bytes()); // IEEE float
+        bytes.extend_from_slice(&channels.to_le_bytes());
+        bytes.extend_from_slice(&rate.to_le_bytes());
+        bytes.extend_from_slice(&(rate * channels as u32 * 4).to_le_bytes());
+        bytes.extend_from_slice(&(channels * 4).to_le_bytes());
+        bytes.extend_from_slice(&32u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&data_bytes.to_le_bytes());
+        for s in &samples {
+            bytes.extend_from_slice(&s.to_le_bytes());
+        }
+        let path: PathBuf =
+            std::env::temp_dir().join(format!("openbeats-float-{}.wav", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+
+        let decoded = decode_file(&path).unwrap();
+        std::fs::remove_file(&path).ok();
+        assert_eq!(decoded.sample_rate, rate);
+        assert_eq!(decoded.channels, channels);
+        assert_eq!(decoded.frames(), frames);
+        assert_eq!(decoded.samples, samples, "float WAV must round-trip bit-exactly");
+    }
+
     #[test]
     fn missing_and_unsupported_files_error_cleanly() {
         assert!(decode_file(Path::new("/no/such/file.wav")).is_err());

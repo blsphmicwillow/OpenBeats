@@ -44,7 +44,10 @@ import { markerLoopRange, nextMarker, normalizeMarkers, previousMarker } from '.
 import { normalizeAutomation, projectHasAutomation } from './model/automation';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
 import { buildPeaksOffThread } from './audio/waveformClient';
-import { registerSample } from './audio/sampleLibrary';
+import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
+import { encodeFloatWav, type ClipProcess } from './audio/clipDsp';
+import { processClipOffThread } from './audio/clipDspClient';
+import { processLabel, processedClipPatch, processedName } from './audio/clipEdit';
 import { analyzeSample } from './lib/tagging';
 import {
   eventsAtPatternStep,
@@ -296,6 +299,8 @@ export interface AppState {
   updateAudioClips(ids: string[], patch: Partial<AudioClip>, coalesce?: string): void;
   removeAudioClip(id: string): void;
   importAudioClipFiles(files: File[], track: number, startTick: number): Promise<number>;
+  /** Destructive clip edit rendered to new media; one undo step restores the original. */
+  processAudioClip(id: string, process: ClipProcess): Promise<boolean>;
 
   updateStrip(id: number, patch: Partial<Strip>, coalesce?: string): void;
   setAutomation(stripId: number, target: AutomationTarget, points: AutomationPoint[], coalesce?: string): void;
@@ -396,6 +401,8 @@ export const useApp = create<AppState>((set, get) => ({
     fixMixOpen: false,
     humOpen: false,
     inspireOpen: false,
+    clipProcessing: null,
+    clipProcessOpen: null,
     exchangeOpen: false,
     exportOpen: false,
     projectHubOpen: false,
@@ -1256,6 +1263,50 @@ export const useApp = create<AppState>((set, get) => ({
       get().toast(`${added} audio clip${added === 1 ? '' : 's'} added to the Playlist`);
     }
     return added;
+  },
+
+  async processAudioClip(id, process) {
+    const clip = get().project.audioClips.find((c) => c.id === id);
+    const source = clip ? getSampleBuffer(clip.sample_id) : undefined;
+    if (!clip || !source) {
+      get().toast('This clip’s audio is not loaded yet — play it once and try again');
+      return false;
+    }
+    if (get().ui.clipProcessing) return false;
+    get().setUI({ clipProcessing: id });
+    get().hint(`Processing “${clip.name}” (${processLabel(process)})…`);
+    try {
+      const channels = Array.from({ length: source.numberOfChannels }, (_, i) => source.getChannelData(i));
+      const result = await processClipOffThread({ sampleRate: source.sampleRate, channels }, process);
+      const length = result.channels[0]?.length ?? 0;
+      if (!length) throw new Error('the processed clip is empty');
+      const ref = await putSample({
+        bytes: encodeFloatWav(result),
+        name: processedName(clip.media_ref.name || clip.name, process),
+        mime: 'audio/wav',
+      });
+      const OfflineContext = window.OfflineAudioContext;
+      const ctx = engine.ctx ?? (OfflineContext ? new OfflineContext(1, 1, result.sampleRate) : null);
+      if (!ctx) throw new Error('audio could not start');
+      const buffer = ctx.createBuffer(result.channels.length, length, result.sampleRate);
+      result.channels.forEach((lane, i) => buffer.getChannelData(i).set(lane));
+      const sampleId = uid('smp');
+      const pyramid = await buildPeaksOffThread(sampleId, result.channels);
+      registerSample(sampleId, buffer, ref, pyramid);
+      // The clip may have been deleted while the worker ran.
+      const current = get().project.audioClips.find((c) => c.id === id);
+      if (!current) return false;
+      get().updateAudioClip(id, processedClipPatch(current, process, ref, sampleId));
+      get().toast(`“${current.name}” processed (${processLabel(process)}) — Undo restores the original`);
+      return true;
+    } catch (err) {
+      console.warn('Clip processing failed', err);
+      get().toast(`Could not process “${clip.name}”: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    } finally {
+      get().setUI({ clipProcessing: null });
+      get().hint('');
+    }
   },
 
   updateStrip(id, patch, coalesce) {

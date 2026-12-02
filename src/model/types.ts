@@ -442,6 +442,10 @@ export interface UIState {
   fixMixOpen: boolean;
   humOpen: boolean;
   inspireOpen: boolean;
+  /** Id of the audio clip whose destructive edit is running, if any. */
+  clipProcessing: string | null;
+  /** Audio clip whose Process audio dialog is open, if any. */
+  clipProcessOpen: string | null;
   exchangeOpen: boolean;
   exportOpen: boolean;
   projectHubOpen: boolean;

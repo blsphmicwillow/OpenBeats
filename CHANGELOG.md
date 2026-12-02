@@ -3,6 +3,12 @@
 The same entries are bundled into the app and shown in the **Changelog** tab, so the notes ship with the build.
 Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `src/lib/version.ts`.
 
+## Unreleased
+
+### Audio clips
+
+- **Process audio** on any Playlist audio clip: time stretch (pitch preserved), pitch shift (length preserved), noise reduction, amplify, invert polarity and remove DC offset. Processing runs off the UI thread, renders new media that both engines play identically, and one Undo restores the original.
+
 ## 1.1.0 - 2026-11-15
 
 **OpenBeats v1.1.0 - Linux CLAP plugins now reach the mixer.** Effects load into a supervised helper and are applied by the native engine, in live playback and in the offline export.

@@ -53,8 +53,9 @@ export interface AudioClip {
   pan: number;
   pitch_cents: number;
   /**
-   * Persisted for the .obeats contract. Playback currently ignores it:
-   * resampling would change pitch, and a phase-vocoder stretcher is not built.
+   * Persisted for the .obeats contract. Playback ignores it: time stretching
+   * is a destructive edit (Process audio ▸ Time stretch) that renders new
+   * media, so both engines play the same samples (`src/audio/clipEdit.ts`).
    */
   stretch_ratio: number;
   /** Fade lengths in ticks. */

@@ -3652,3 +3652,7 @@ select option:checked,
     grid-template-columns: 1fr;
   }
 }
+
+.clip-process { display: flex; flex-direction: column; gap: 10px; }
+.clip-process-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.clip-process input[type='number'] { width: 100%; box-sizing: border-box; }

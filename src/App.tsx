@@ -31,6 +31,9 @@ const HistoryPanel = lazy(() =>
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
 const FixMyMix = lazy(() => import('./components/FixMyMix').then((m) => ({ default: m.FixMyMix })));
 const HumToMelody = lazy(() => import('./components/HumToMelody').then((m) => ({ default: m.HumToMelody })));
+const ClipProcessDialog = lazy(() =>
+  import('./components/ClipProcessDialog').then((m) => ({ default: m.ClipProcessDialog })),
+);
 const InspireDialog = lazy(() => import('./components/InspireDialog').then((m) => ({ default: m.InspireDialog })));
 const ExchangeDialog = lazy(() => import('./components/ExchangeDialog').then((m) => ({ default: m.ExchangeDialog })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
@@ -464,6 +467,7 @@ export default function App() {
         {ui.fixMixOpen && <FixMyMix />}
         {ui.humOpen && <HumToMelody />}
         {ui.inspireOpen && <InspireDialog />}
+        {ui.clipProcessOpen && <ClipProcessDialog />}
         {ui.exchangeOpen && <ExchangeDialog />}
         {ui.exportOpen && <ExportDialog />}
         {ui.projectHubOpen && <ProjectHub />}
