@@ -255,6 +255,11 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Baked into the app (option_env!) so same-version fixes still count
+          # as newer for the auto-updater. See src-tauri/src/updater/compare.rs.
+          OPENBEATS_BUILD: ${{ github.run_number }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           # Signing is opt-in: set the MACOS_SIGN repository variable once a
           # valid Developer ID certificate is stored in the APPLE_* secrets.
@@ -263,7 +268,21 @@ jobs:
           fi
           target_args=()
           if [ -n "${{ matrix.target }}" ]; then target_args=(--target "${{ matrix.target }}"); fi
-          npm run desktop:build -- --bundles ${{ matrix.bundles }} "${target_args[@]}"
+          # Signed updater packages need both the private key (secret) and the
+          # public key (committed in tauri.conf.json); Tauri refuses to build
+          # them with only one. Without both, installers still build and the
+          # update feed is simply not published.
+          updater_args=()
+          pubkey="$(node -p "require('./src-tauri/tauri.conf.json').plugins?.updater?.pubkey || ''")"
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && [ -n "$pubkey" ]; then
+            updater_args=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
+            echo "UPDATER_SIGNED=1" >> "$GITHUB_ENV"
+            echo "Signed updater packages: on"
+          else
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            echo "::notice title=Auto-update feed off::Set the TAURI_SIGNING_PRIVATE_KEY secret and commit plugins.updater.pubkey to publish signed updates (docs/RELEASING.md)."
+          fi
+          npm run desktop:build -- --bundles ${{ matrix.bundles }} "${target_args[@]}" "${updater_args[@]}"
 
       # A .app is a directory, so zip it for both artifact upload and the
       # GitHub Release. ditto preserves the bundle metadata.
@@ -344,6 +363,41 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.path }}
+
+      # Every signed updater package plus its .sig, for the update-feed job.
+      # The two macOS builds both produce OpenBeats.app.tar.gz, so they are
+      # renamed by architecture here.
+      - name: Collect signed updater packages
+        if: env.UPDATER_SIGNED == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/bundle"
+          arch="${{ matrix.target == 'x86_64-apple-darwin' && 'x64' || 'aarch64' }}"
+          mkdir -p updater
+          found=0
+          for sig in "$bundle"/*/*.sig; do
+            [ -e "$sig" ] || continue
+            pkg="${sig%.sig}"
+            [ -f "$pkg" ] || continue
+            name="$(basename "$pkg")"
+            case "$name" in
+              *.app.tar.gz) name="OpenBeats_${arch}.app.tar.gz" ;;
+            esac
+            cp "$pkg" "updater/$name"
+            cp "$sig" "updater/$name.sig"
+            found=$((found + 1))
+          done
+          ls -l updater
+          test "$found" -gt 0 || { echo '::error::Signing was on but no signed updater packages were produced'; exit 1; }
+
+      - name: Upload signed updater packages
+        if: env.UPDATER_SIGNED == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: updater-${{ matrix.artifact }}
+          path: updater/*
+          if-no-files-found: error
 
       # Everything above ships regardless of what happens below: a failed strip
       # must not cost testers their installers.
@@ -470,6 +524,65 @@ jobs:
           path: ${{ github.workspace }}/openbeats-nolibva.AppImage
           if-no-files-found: error
           retention-days: 14
+
+  # The in-app auto-updater's feed. Every push to main that built all four
+  # platforms with signed updater packages replaces it; tags never touch it.
+  update-feed:
+    name: Publish auto-update feed
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip when signing is not set up
+        id: gate
+        run: |
+          pubkey="$(node -p "require('./src-tauri/tauri.conf.json').plugins?.updater?.pubkey || ''")"
+          if [ "$HAS_KEY" != "true" ] || [ -z "$pubkey" ]; then
+            echo "::warning title=Update feed skipped::Signing is not set up (secret TAURI_SIGNING_PRIVATE_KEY and plugins.updater.pubkey). See docs/RELEASING.md."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download signed updater packages
+        if: steps.gate.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: updater-*
+          path: updater
+          merge-multiple: true
+
+      - name: Build latest.json
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          node scripts/updateFeed.mjs --dir updater --version "$version" \
+            --build "${{ github.run_number }}" --out feed \
+            --notes "OpenBeats $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
+          cat feed/latest.json
+
+      # Packages first, latest.json last, so the feed never names a missing
+      # file; then remove packages from older builds.
+      - name: Publish to the updates release
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view updates >/dev/null 2>&1; then
+            gh release create updates --prerelease --title "Auto-update feed" \
+              --notes "Machine-maintained feed for the in-app updater. Not a release: download installers from the latest version release."
+          fi
+          gh release upload updates feed/b*-* --clobber
+          gh release upload updates feed/latest.json --clobber
+          keep="$(cd feed && ls)"
+          gh release view updates --json assets --jq '.assets[].name' | while read -r asset; do
+            if ! grep -qxF "$asset" <<<"$keep"; then gh release delete-asset updates "$asset" --yes; fi
+          done
 
   release:
     name: Attach installers to GitHub Release
