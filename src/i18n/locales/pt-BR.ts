@@ -670,4 +670,7 @@ export const ptBR: Record<string, string> = {
   "Refresh": "Atualizar",
   "Snap recorded notes": "Ajustar notas gravadas",
   "Starts land on the grid; lengths are at least one grid unit.": "Os inícios caem na grade; as durações têm pelo menos uma unidade.",
+  "Record audio input onto the Playlist": "Gravar a entrada de áudio na Playlist",
+  "Record audio input": "Gravar entrada de áudio",
+  "With Record armed, rolling also records the audio input as a Playlist clip.": "Com Gravar ativado, a reprodução também grava a entrada de áudio como um clipe da Playlist.",
 };

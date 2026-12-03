@@ -670,4 +670,7 @@ export const it: Record<string, string> = {
   "Refresh": "Aggiorna",
   "Snap recorded notes": "Aggancia le note registrate",
   "Starts land on the grid; lengths are at least one grid unit.": "Gli inizi cadono sulla griglia; le durate sono di almeno un’unità.",
+  "Record audio input onto the Playlist": "Registra l’ingresso audio nella Playlist",
+  "Record audio input": "Registra ingresso audio",
+  "With Record armed, rolling also records the audio input as a Playlist clip.": "Con la registrazione attiva, durante la riproduzione viene registrato anche l’ingresso audio come clip della Playlist.",
 };

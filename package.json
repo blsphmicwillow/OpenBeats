@@ -27,7 +27,8 @@
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
     "qa:fit": "node scripts/qa-fit.mjs",
-    "qa:freeze": "node scripts/qa-freeze.mjs"
+    "qa:freeze": "node scripts/qa-freeze.mjs",
+    "qa:audiotake": "node scripts/qa-audiotake.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",

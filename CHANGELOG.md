@@ -12,6 +12,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Audio recording
+
+- Record audio straight onto the Playlist: arm **Record** and the 🎙 button next to it, then roll. When you stop, the take becomes an audio clip where recording began, on the first track that is free over its length (a new track if none is). Undo removes it.
+- The desktop app records through the native input stream (choose the device in **Settings → Audio**); the web build uses the browser microphone with echo cancellation, noise suppression and auto-gain off, so instruments and vocals stay untouched.
+
 ### MIDI keyboard
 
 - Play the selected channel from any MIDI keyboard, at the played velocity, held until you let go. The sustain pedal works too. The desktop app reads MIDI natively on Windows, macOS and Linux; the web build uses Web MIDI.
