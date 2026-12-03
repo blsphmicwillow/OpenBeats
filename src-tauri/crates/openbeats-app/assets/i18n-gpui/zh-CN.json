@@ -65,5 +65,6 @@
   "Rescan": "重新扫描",
   "Search samples": "搜索采样",
   "{count} samples": "{count} 个采样",
-  "Selected channel: {name}": "已选通道：{name}"
+  "Selected channel: {name}": "已选通道：{name}",
+  "The mix is silent, so the reference plays at its own level": "混音无声，因此参考曲以其原始音量播放"
 }

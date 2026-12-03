@@ -3,8 +3,9 @@
 
 use super::app::Studio;
 use super::widgets::{button, f, paint_rect, panel, theme};
-use gpui::{canvas, div, prelude::*, px, rgb, Context, SharedString};
+use gpui::{canvas, div, prelude::*, px, rgb, Context, PathPromptOptions, SharedString};
 use openbeats_app::analyzer::{correlation, peak_db, spectrum_db, split, LoudnessMeter};
+use openbeats_app::reference::{self, gain_db, match_gain};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -89,6 +90,148 @@ fn fmt(v: f64) -> String {
 }
 
 impl Studio {
+    fn load_reference(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            let Some(path) = paths.into_iter().next() else {
+                return;
+            };
+            let loaded = cx
+                .background_executor()
+                .spawn(async move { reference::load(&path) })
+                .await;
+            this.update(cx, |s, cx| {
+                match loaded {
+                    Ok(r) => {
+                        s.reference = Some(r);
+                        s.measure_mix(cx);
+                    }
+                    Err(e) => s.status = e.into(),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Renders the song offline and measures its loudness for matching.
+    fn measure_mix(&mut self, cx: &mut Context<Self>) {
+        let project = self.project.clone();
+        self.reference_measuring = true;
+        cx.spawn(async move |this, cx| {
+            let measured = cx
+                .background_executor()
+                .spawn(async move { reference::mix_lufs(&project) })
+                .await;
+            this.update(cx, |s, cx| {
+                s.reference_measuring = false;
+                s.reference_mix = measured.ok().flatten();
+                if s.reference_mix.is_none() {
+                    s.status = s.tr("The mix is silent, so the reference plays at its own level");
+                }
+                s.push_playback();
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn set_reference_b(&mut self, b: bool, cx: &mut Context<Self>) {
+        self.reference_b = b && self.reference.is_some();
+        self.push_playback();
+        cx.notify();
+    }
+
+    fn render_reference(&self, cx: &Context<Self>) -> impl IntoElement {
+        let row = div().flex().flex_wrap().items_center().gap_2();
+        let Some(r) = &self.reference else {
+            return row
+                .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
+                    "Compare your mix with a finished song, in sync and at the same loudness.",
+                )))
+                .child(
+                    button("ref-load", self.tr("Load reference…"), false)
+                        .on_click(cx.listener(|s, _, _, cx| s.load_reference(cx))),
+                );
+        };
+        let lufs = |v: Option<f64>| v.map_or("—".to_string(), |v| format!("{v:.1} LUFS"));
+        let mix = if self.reference_measuring {
+            self.tr("measuring…").to_string()
+        } else {
+            lufs(self.reference_mix)
+        };
+        let matched = self.reference_match;
+        row.child(
+            button(
+                "ref-a",
+                format!("A · {}", self.tr("Mix")),
+                !self.reference_b,
+            )
+            .on_click(cx.listener(|s, _, _, cx| s.set_reference_b(false, cx))),
+        )
+        .child(
+            button(
+                "ref-b",
+                format!("B · {}", self.tr("Reference")),
+                self.reference_b,
+            )
+            .on_click(cx.listener(|s, _, _, cx| s.set_reference_b(true, cx))),
+        )
+        .child(div().child(r.file.name.clone()))
+        .child(div().text_xs().text_color(rgb(theme::MUTED)).child(format!(
+            "{} {} · {} {}",
+            self.tr("Reference"),
+            lufs(r.lufs),
+            self.tr("Mix"),
+            mix
+        )))
+        .child(
+            button(
+                "ref-match",
+                if matched {
+                    format!(
+                        "{} {}",
+                        self.tr("Match loudness"),
+                        gain_db(match_gain(r.lufs, self.reference_mix))
+                    )
+                } else {
+                    self.tr("Match loudness").to_string()
+                },
+                matched,
+            )
+            .on_click(cx.listener(|s, _, _, cx| {
+                s.reference_match = !s.reference_match;
+                s.push_playback();
+                cx.notify();
+            })),
+        )
+        .child(
+            button("ref-measure", self.tr("Re-measure mix"), false)
+                .when(self.reference_measuring, |b| b.opacity(0.4))
+                .on_click(cx.listener(|s, _, _, cx| {
+                    if !s.reference_measuring {
+                        s.measure_mix(cx)
+                    }
+                })),
+        )
+        .child(
+            button("ref-clear", "✕", false).on_click(cx.listener(|s, _, _, cx| {
+                s.reference = None;
+                s.set_reference_b(false, cx);
+            })),
+        )
+    }
+
     pub fn render_analyzer(&self, cx: &Context<Self>) -> impl IntoElement {
         let a = &self.analyzer;
         let stereo = a.stereo;
@@ -247,6 +390,7 @@ impl Studio {
                         },
                     )),
             )
+            .child(self.render_reference(cx))
             .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
                 "Measures while the transport plays. Loudness follows ITU-R BS.1770 / EBU R128.",
             )))

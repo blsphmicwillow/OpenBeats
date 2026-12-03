@@ -65,5 +65,6 @@
   "Rescan": "Neu einlesen",
   "Search samples": "Samples suchen",
   "{count} samples": "{count} Samples",
-  "Selected channel: {name}": "Gewählter Kanal: {name}"
+  "Selected channel: {name}": "Gewählter Kanal: {name}",
+  "The mix is silent, so the reference plays at its own level": "Der Mix ist stumm, daher spielt die Referenz in ihrer eigenen Lautstärke"
 }

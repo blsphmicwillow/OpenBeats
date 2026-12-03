@@ -65,5 +65,6 @@
   "Rescan": "다시 검색",
   "Search samples": "샘플 검색",
   "{count} samples": "샘플 {count}개",
-  "Selected channel: {name}": "선택한 채널: {name}"
+  "Selected channel: {name}": "선택한 채널: {name}",
+  "The mix is silent, so the reference plays at its own level": "믹스가 무음이므로 레퍼런스는 원래 음량으로 재생됩니다"
 }

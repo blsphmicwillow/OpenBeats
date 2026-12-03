@@ -65,5 +65,6 @@
   "Rescan": "Yeniden tara",
   "Search samples": "Örnek ara",
   "{count} samples": "{count} örnek",
-  "Selected channel: {name}": "Seçili kanal: {name}"
+  "Selected channel: {name}": "Seçili kanal: {name}",
+  "The mix is silent, so the reference plays at its own level": "Miks sessiz, bu yüzden referans kendi seviyesinde çalıyor"
 }

@@ -65,5 +65,6 @@
   "Rescan": "Skanuj ponownie",
   "Search samples": "Szukaj sampli",
   "{count} samples": "Sampli: {count}",
-  "Selected channel: {name}": "Wybrany kanał: {name}"
+  "Selected channel: {name}": "Wybrany kanał: {name}",
+  "The mix is silent, so the reference plays at its own level": "Miks jest cichy, więc referencja gra na własnym poziomie"
 }

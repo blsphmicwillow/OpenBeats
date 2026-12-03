@@ -97,6 +97,32 @@ fn imported_audio_plays_in_song_mode_and_renders() {
         "pluck"
     );
 
+    // Reference track: measured, matched, and played alone.
+    use openbeats_app::reference;
+    let r = reference::load(&wav).unwrap();
+    let lufs = r.lufs.unwrap();
+    assert!((-9.0..-5.0).contains(&lufs), "{lufs}");
+    assert!((reference::match_gain(Some(-10.0), Some(-16.0)) - 0.501).abs() < 0.01);
+    assert_eq!(reference::match_gain(Some(-10.0), None), 1.0);
+    assert!(
+        (reference::match_gain(Some(0.0), Some(-60.0)) - 10f64.powf(-24.0 / 20.0)).abs() < 1e-9
+    );
+    assert_eq!(reference::gain_db(1.0), "0.0 dB");
+    assert_eq!(reference::gain_db(2.0), "+6.0 dB");
+    let ab = reference::playback(&reloaded, &r, 0.5, 0).unwrap();
+    assert_eq!(ab.audio_clips.len(), 1);
+    assert!(!ab.audio_clips[0].samples.is_empty());
+    assert!((ab.audio_clips[0].gain - 0.5).abs() < 1e-6);
+    assert!(ab.channels.iter().all(|c| c.mute && c.inserts.is_empty()));
+    let mut with_audio = reloaded.clone();
+    with_audio.add_audio_clip(&imported, 0, 0.0);
+    assert!(
+        reference::mix_lufs(&reloaded).unwrap().is_none(),
+        "silent song"
+    );
+    let mix = reference::mix_lufs(&with_audio).unwrap();
+    assert!(mix.is_some_and(|m| m.is_finite()));
+
     assert!(media::extension("x.MP3", "").unwrap() == "mp3");
     assert!(media::extension("x", "audio/x-wav").unwrap() == "wav");
     assert!(media::extension("x.txt", "text/plain").is_err());

@@ -237,6 +237,12 @@ pub struct Studio {
     pub browser_entries: Vec<openbeats_app::browser::Entry>,
     pub browser_query: String,
     pub browser_scanning: bool,
+    pub reference: Option<openbeats_app::reference::Reference>,
+    pub reference_mix: Option<f64>,
+    pub reference_measuring: bool,
+    /// Listening to B (the reference) instead of the mix.
+    pub reference_b: bool,
+    pub reference_match: bool,
     /// A snapshot left by a session that ended with unsaved work.
     pub recovery_offer: Option<String>,
     recovery_last: String,
@@ -296,6 +302,11 @@ impl Studio {
             browser_entries: Vec::new(),
             browser_query: String::new(),
             browser_scanning: false,
+            reference: None,
+            reference_mix: None,
+            reference_measuring: false,
+            reference_b: false,
+            reference_match: true,
             recovery_offer: openbeats_app::recovery::default_path()
                 .and_then(|p| openbeats_app::recovery::read(&p)),
             recovery_last: String::new(),
@@ -394,7 +405,15 @@ impl Studio {
         if !self.playing {
             return;
         }
-        let snapshot = if self.session_on {
+        let reference = self.reference.as_ref().filter(|_| self.reference_b);
+        let snapshot = if let Some(r) = reference {
+            let gain = if self.reference_match {
+                openbeats_app::reference::match_gain(r.lufs, self.reference_mix)
+            } else {
+                1.0
+            };
+            openbeats_app::reference::playback(&self.project, r, gain, self.step)
+        } else if self.session_on {
             openbeats_app::session::playback(&self.project, &self.live, self.session_clock)
         } else if self.song_mode {
             song_playback(&self.project, self.step)

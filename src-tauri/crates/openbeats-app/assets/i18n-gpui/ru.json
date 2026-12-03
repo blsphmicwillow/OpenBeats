@@ -65,5 +65,6 @@
   "Rescan": "Пересканировать",
   "Search samples": "Поиск сэмплов",
   "{count} samples": "Сэмплов: {count}",
-  "Selected channel: {name}": "Выбранный канал: {name}"
+  "Selected channel: {name}": "Выбранный канал: {name}",
+  "The mix is silent, so the reference plays at its own level": "Микс беззвучен, поэтому референс звучит на своей громкости"
 }

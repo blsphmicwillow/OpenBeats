@@ -65,5 +65,6 @@
   "Rescan": "再スキャン",
   "Search samples": "サンプルを検索",
   "{count} samples": "{count} 個のサンプル",
-  "Selected channel: {name}": "選択中のチャンネル: {name}"
+  "Selected channel: {name}": "選択中のチャンネル: {name}",
+  "The mix is silent, so the reference plays at its own level": "ミックスが無音のため、リファレンスは元の音量で再生されます"
 }

@@ -65,5 +65,6 @@
   "Rescan": "Opnieuw scannen",
   "Search samples": "Samples zoeken",
   "{count} samples": "{count} samples",
-  "Selected channel: {name}": "Geselecteerd kanaal: {name}"
+  "Selected channel: {name}": "Geselecteerd kanaal: {name}",
+  "The mix is silent, so the reference plays at its own level": "De mix is stil, dus de referentie speelt op haar eigen niveau"
 }
