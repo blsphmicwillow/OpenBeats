@@ -31,6 +31,7 @@ const HistoryPanel = lazy(() =>
   import('./components/HistoryPanel').then((m) => ({ default: m.HistoryPanel })),
 );
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+const SessionView = lazy(() => import('./components/SessionView').then((m) => ({ default: m.SessionView })));
 const SlicerDialog = lazy(() => import('./components/SlicerDialog').then((m) => ({ default: m.SlicerDialog })));
 const MasterAnalyzer = lazy(() => import('./components/MasterAnalyzer').then((m) => ({ default: m.MasterAnalyzer })));
 const FixMyMix = lazy(() => import('./components/FixMyMix').then((m) => ({ default: m.FixMyMix })));
@@ -57,6 +58,7 @@ const TABS: { id: WorkspaceTab; label: string; icon: React.ReactNode }[] = [
   { id: 'playlist', label: 'Playlist', icon: <IconGrid size={12} /> },
   { id: 'pianoroll', label: 'Piano roll', icon: <IconPiano size={12} /> },
   { id: 'mixer', label: 'Mixer', icon: <IconMixer size={12} /> },
+  { id: 'session', label: 'Session', icon: <IconGrid size={12} /> },
   { id: 'history', label: 'History', icon: <IconGrid size={12} /> },
   { id: 'changelog', label: 'Changelog', icon: <IconWave size={12} /> },
 ];
@@ -461,7 +463,7 @@ export default function App() {
                 >
                   {tab.icon}
                   {t(tab.label)}
-                  {tab.id !== 'changelog' && (
+                  {(tab.id === 'playlist' || tab.id === 'pianoroll' || tab.id === 'mixer') && (
                     <span className="tab-key">
                       {settings.keymap[tab.id === 'playlist' ? 'playlist' : tab.id === 'pianoroll' ? 'pianoRoll' : 'mixer']}
                     </span>
@@ -488,6 +490,11 @@ export default function App() {
               {ui.tab === 'playlist' && <MemoPlaylist />}
               {ui.tab === 'pianoroll' && <MemoPianoRoll />}
               {ui.tab === 'mixer' && <MemoMixer />}
+              {ui.tab === 'session' && (
+                <Suspense fallback={<div className="browser-empty">Loading the Session view…</div>}>
+                  <SessionView />
+                </Suspense>
+              )}
               {ui.tab === 'history' && (
                 <Suspense fallback={<div className="browser-empty">Loading snapshots…</div>}>
                   <HistoryPanel />

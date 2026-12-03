@@ -37,7 +37,7 @@ export function HintBar() {
             clips: project.clips.length,
           })}
         </span>
-        <span>{transport.songMode ? t('song mode') : t('pattern mode')}</span>
+        <span>{transport.sessionMode ? t('session mode') : transport.songMode ? t('song mode') : t('pattern mode')}</span>
         <span>
           {lastSaved
             ? t('autosaved {time}', { time: new Date(lastSaved).toLocaleTimeString() })
