@@ -21,4 +21,16 @@ describe('stem sidechain schedule', () => {
     // every pump; the renderer now passes the whole song as the duck source.
     expect(duckTimes(stem.project, bass, songEvents(stem.project), stepSec)).toHaveLength(0);
   });
+
+  it('schedules no ducks for a frozen key, matching the mix', () => {
+    const project = demoProject();
+    const kick = project.strips.find((strip) => strip.id === 1)!;
+    const bass = project.strips.find((strip) => strip.id === 6)!;
+    bass.sidechain = { from: kick.id, amount: 0.8 };
+    const stepSec = stepsToSeconds(1, project.bpm);
+    expect(duckTimes(project, bass, songEvents(project), stepSec).length).toBeGreaterThan(0);
+
+    kick.frozen = { sample_id: 'kick-freeze' } as never;
+    expect(duckTimes(project, bass, songEvents(project), stepSec)).toHaveLength(0);
+  });
 });
