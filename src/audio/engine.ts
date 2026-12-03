@@ -5,7 +5,7 @@ import { playClick, playVoice } from './instruments';
 import { scheduleMixerAutomation } from './automation';
 import { laneFor } from '../model/automation';
 import { activeFrozenStrips } from '../model/freeze';
-import { stepsToSeconds } from './sequencer';
+import { stepsToSeconds, stripAudible } from './sequencer';
 
 export interface StripNodes {
   id: number;
@@ -58,6 +58,11 @@ export function buildGraph(
     const fader = ctx.createGain();
     const panner = ctx.createStereoPanner();
     const mute = ctx.createGain();
+    // Start from the strip's own state. Live playback syncs these again, but
+    // an offline render (song export, stems) only ever sees these values.
+    fader.gain.value = Math.pow(Math.max(0, strip.gain), 1.5);
+    panner.pan.value = Math.max(-1, Math.min(1, strip.pan));
+    mute.gain.value = stripAudible(project, strip.id) ? 1 : 0;
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0.3;
