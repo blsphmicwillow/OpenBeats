@@ -670,4 +670,7 @@ export const ja: Record<string, string> = {
   "Refresh": "更新",
   "Snap recorded notes": "録音ノートをスナップ",
   "Starts land on the grid; lengths are at least one grid unit.": "開始位置はグリッドに合わせ、長さは最低1グリッド単位になります。",
+  "Record audio input onto the Playlist": "オーディオ入力をプレイリストに録音",
+  "Record audio input": "オーディオ入力を録音",
+  "With Record armed, rolling also records the audio input as a Playlist clip.": "録音が有効なとき、再生中はオーディオ入力もプレイリストのクリップとして録音されます。",
 };

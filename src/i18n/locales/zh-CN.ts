@@ -670,4 +670,7 @@ export const zhCN: Record<string, string> = {
   "Refresh": "刷新",
   "Snap recorded notes": "吸附录制的音符",
   "Starts land on the grid; lengths are at least one grid unit.": "起点对齐网格；长度至少为一个网格单位。",
+  "Record audio input onto the Playlist": "将音频输入录制到播放列表",
+  "Record audio input": "录制音频输入",
+  "With Record armed, rolling also records the audio input as a Playlist clip.": "启用录音时，播放也会将音频输入录制为播放列表片段。",
 };

@@ -670,4 +670,7 @@ export const nl: Record<string, string> = {
   "Refresh": "Vernieuwen",
   "Snap recorded notes": "Opgenomen noten uitlijnen",
   "Starts land on the grid; lengths are at least one grid unit.": "Begins vallen op het raster; lengtes zijn minstens één rastereenheid.",
+  "Record audio input onto the Playlist": "Audio-ingang opnemen in de Playlist",
+  "Record audio input": "Audio-ingang opnemen",
+  "With Record armed, rolling also records the audio input as a Playlist clip.": "Met Opnemen ingeschakeld neemt afspelen ook de audio-ingang op als Playlist-clip.",
 };

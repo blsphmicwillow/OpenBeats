@@ -1130,6 +1130,49 @@ pub fn stop_input_recording(
     })
 }
 
+/// Encodes a take as 16-bit PCM WAV bytes, for placing it on the Playlist.
+fn take_wav_bytes(samples: &[f32], sample_rate: u32, channels: u16) -> Result<Vec<u8>, String> {
+    let spec = hound::WavSpec {
+        channels: channels.max(1),
+        sample_rate: sample_rate.max(1),
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut cursor = std::io::Cursor::new(Vec::with_capacity(44 + samples.len() * 2));
+    {
+        let mut writer = hound::WavWriter::new(&mut cursor, spec)
+            .map_err(|error| format!("could not encode the take: {error}"))?;
+        for &sample in samples {
+            let value = (sample.clamp(-1.0, 1.0) * i16::MAX as f32).round() as i16;
+            writer
+                .write_sample(value)
+                .map_err(|error| format!("could not encode the take: {error}"))?;
+        }
+        writer
+            .finalize()
+            .map_err(|error| format!("could not finish the take: {error}"))?;
+    }
+    Ok(cursor.into_inner())
+}
+
+/// Stops a take and returns it as WAV bytes (raw IPC, no JSON), so the
+/// WebView can import it straight onto the Playlist.
+#[tauri::command]
+pub fn take_input_recording(state: State<'_, SystemState>) -> Result<tauri::ipc::Response, String> {
+    let guard = state
+        .input
+        .lock()
+        .map_err(|_| "the input state is unavailable".to_string())?;
+    let Some(capture) = guard.as_ref() else {
+        return Err("the input stream is not open".into());
+    };
+    let (samples, rate, channels) = capture.stop_recording();
+    if samples.is_empty() {
+        return Err("nothing was captured".into());
+    }
+    Ok(tauri::ipc::Response::new(take_wav_bytes(&samples, rate, channels)?))
+}
+
 /// Live input levels plus the detected pitch for the tuner.
 #[tauri::command]
 pub fn input_status(state: State<'_, SystemState>) -> Result<InputReading, String> {
@@ -1196,6 +1239,15 @@ pub fn read_sample(path: String) -> Result<SamplePayload, String> {
 #[cfg(test)]
 mod input_recording_tests {
     use super::*;
+
+    #[test]
+    fn take_bytes_are_a_readable_wav() {
+        let bytes = take_wav_bytes(&[0.0, 0.5, -0.5, 1.0], 48_000, 2).expect("encode");
+        let reader = hound::WavReader::new(std::io::Cursor::new(bytes)).expect("parse");
+        let spec = reader.spec();
+        assert_eq!((spec.channels, spec.sample_rate, spec.bits_per_sample), (2, 48_000, 16));
+        assert_eq!(reader.len(), 4);
+    }
 
     #[test]
     fn writes_take_as_pcm16_wav() {

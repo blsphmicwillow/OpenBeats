@@ -37,6 +37,7 @@ export function TopBar() {
     togglePlay,
     rewind,
     toggleRecord,
+    toggleRecordAudio,
     toggleSongMode,
     setBpm,
     setSwing,
@@ -305,6 +306,16 @@ export function TopBar() {
           onMouseEnter={() => hint('Arm recording: play the QWERTY keys while rolling to write notes into the current pattern.')}
         >
           <IconRecord />
+        </button>
+        <button
+          className={`tbtn rec-audio ${transport.recordAudio ? 'active' : ''}`}
+          onClick={toggleRecordAudio}
+          title={t('Record audio input onto the Playlist')}
+          aria-label={t('Record audio input')}
+          aria-pressed={transport.recordAudio}
+          onMouseEnter={() => hint(t('With Record armed, rolling also records the audio input as a Playlist clip.'))}
+        >
+          <span aria-hidden="true">🎙</span>
         </button>
       </div>
 

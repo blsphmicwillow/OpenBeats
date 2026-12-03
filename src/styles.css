@@ -184,6 +184,10 @@ textarea {
 .tbtn.rec {
   color: color-mix(in srgb, #ff5c5c 70%, var(--text));
 }
+.tbtn.rec-audio.active {
+  background: color-mix(in srgb, #ef4444 28%, transparent);
+  border-color: #ef4444;
+}
 .tbtn.rec.active {
   background: linear-gradient(180deg, #ff6b6b, #b91c1c);
   border-color: #ef4444;

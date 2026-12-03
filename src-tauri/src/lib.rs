@@ -282,6 +282,7 @@ pub fn run() {
             system_commands::set_input_monitor,
             system_commands::start_input_recording,
             system_commands::stop_input_recording,
+            system_commands::take_input_recording,
             system_commands::input_status,
             system_commands::stop_input,
             // Plugin hosting

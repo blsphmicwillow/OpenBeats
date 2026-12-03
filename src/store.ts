@@ -40,7 +40,8 @@ import {
   freezeTailSeconds,
   frozenChannelIds,
 } from './model/freeze';
-import { createAudioClipFromDrop, normalizeAudioClips, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
+import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
+import { freeRecordingTrack } from './model/recordTake';
 import { splitAudioClip, splitPatternClip } from './model/clipSplit';
 import {
   pasteAudioClip,
@@ -250,7 +251,16 @@ export interface AppState {
   savedProjects: SavedProject[];
   settings: Settings;
   ui: UIState;
-  transport: { playing: boolean; songMode: boolean; record: boolean; step: number; anchorStep: number; anchorTime: number };
+  transport: {
+    playing: boolean;
+    songMode: boolean;
+    record: boolean;
+    /** Record also captures the audio input onto the Playlist. */
+    recordAudio: boolean;
+    step: number;
+    anchorStep: number;
+    anchorTime: number;
+  };
   history: History;
   audioReady: boolean;
   audioError: string | null;
@@ -276,6 +286,8 @@ export interface AppState {
   updatePlayhead(): void;
   toggleSongMode(): void;
   toggleRecord(): void;
+  /** Arms audio-input recording alongside Record. */
+  toggleRecordAudio(): void;
   rewind(): void;
   seek(step: number): void;
   setBpm(value: number): void;
@@ -585,7 +597,7 @@ export const useApp = create<AppState>((set, get) => ({
     exporting: null,
     toast: null,
   },
-  transport: { playing: false, songMode: false, record: false, step: 0, anchorStep: 0, anchorTime: 0 },
+  transport: { playing: false, songMode: false, record: false, recordAudio: false, step: 0, anchorStep: 0, anchorTime: 0 },
   history: { past: [], future: [] },
   audioReady: false,
   audioError: null,
@@ -815,6 +827,16 @@ export const useApp = create<AppState>((set, get) => ({
       record
         ? 'Record armed — press Space to roll and play the QWERTY keys to write notes.'
         : 'Record off.',
+    );
+  },
+
+  toggleRecordAudio() {
+    const recordAudio = !get().transport.recordAudio;
+    set((s) => ({ transport: { ...s.transport, recordAudio } }));
+    get().hint(
+      recordAudio
+        ? 'Audio input armed — with Record on, rolling records the input onto the Playlist.'
+        : 'Audio input recording off.',
     );
   },
 
@@ -2735,6 +2757,69 @@ function startWebAudioPlayback(
       }
     }
     playTimer = setInterval(() => tick(), 20);
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Audio takes
+ * ------------------------------------------------------------------ */
+
+type TakeTransport = Pick<AppState['transport'], 'playing' | 'record' | 'recordAudio'>;
+
+/** Whether a transport change starts or ends an audio take. */
+export function audioTakeEdge(prev: TakeTransport, next: TakeTransport): 'start' | 'stop' | null {
+  const was = prev.playing && prev.record && prev.recordAudio;
+  const is = next.playing && next.record && next.recordAudio;
+  return was === is ? null : is ? 'start' : 'stop';
+}
+
+let takeStartTick = 0;
+let takeStartedAt = 0;
+let takeBusy: Promise<void> = Promise.resolve();
+
+async function beginAudioTake() {
+  const { settings } = useApp.getState();
+  takeStartTick = Math.max(0, Math.round(transportPositionSteps() * TICKS_PER_STEP));
+  takeStartedAt = performance.now();
+  try {
+    const { startAudioTake } = await import('./lib/audioTake');
+    await startAudioTake(settings.audio.inputId);
+    useApp.getState().hint('Recording the audio input…');
+  } catch (error) {
+    takeStartedAt = 0;
+    useApp.getState().toast(`Audio recording could not start: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function endAudioTake() {
+  if (!takeStartedAt) return;
+  const seconds = (performance.now() - takeStartedAt) / 1000;
+  takeStartedAt = 0;
+  useApp.getState().hint('');
+  try {
+    const { stopAudioTake } = await import('./lib/audioTake');
+    const file = await stopAudioTake();
+    if (!file) return;
+    const state = useApp.getState();
+    const length = secondsToTicks(seconds, state.project.bpm);
+    let track = freeRecordingTrack(state.project, takeStartTick, length);
+    if (track >= state.project.tracks.length) {
+      state.addTrack();
+      track = useApp.getState().project.tracks.length - 1;
+    }
+    await useApp.getState().importAudioClipFiles([file], track, takeStartTick);
+  } catch (error) {
+    useApp.getState().toast(`The audio take was lost: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** Starts or stops audio takes as Record, the audio arm and the transport change. Call once. */
+export function watchAudioTakes(): () => void {
+  return useApp.subscribe((state, prev) => {
+    const edge = audioTakeEdge(prev.transport, state.transport);
+    if (!edge) return;
+    // Serialise so a quick stop/start never overlaps two takes.
+    takeBusy = takeBusy.then(edge === 'start' ? beginAudioTake : endAudioTake);
   });
 }
 
