@@ -12,6 +12,12 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Master analyzer
+
+- A floating **Master analyzer** (click the master meter, or **View → Master analyzer**) stays open while you work. It shows a log-frequency spectrum with peak hold and a stereo field (goniometer).
+- Loudness to ITU-R BS.1770 / EBU R128: momentary, short-term and gated integrated LUFS, plus how far the integrated value sits from your export mastering target. It also shows sample peaks per side and phase correlation.
+- It works on both engines: the desktop reads the native engine's rendered master, and the browser taps the Web Audio master bus.
+
 ### Audio recording
 
 - Record audio straight onto the Playlist: arm **Record** and the 🎙 button next to it, then roll. When you stop, the take becomes an audio clip where recording began, on the first track that is free over its length (a new track if none is). Undo removes it.

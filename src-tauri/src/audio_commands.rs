@@ -527,6 +527,36 @@ pub fn audio_rendered_levels(
     Ok(engine.rendered_levels(seconds.unwrap_or(3.0)))
 }
 
+/// Encodes the analyzer payload: the sample rate, then interleaved stereo,
+/// all as little-endian f32.
+fn scope_bytes(sample_rate: f32, samples: &[f32]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(4 + samples.len() * 4);
+    bytes.extend_from_slice(&sample_rate.to_le_bytes());
+    for sample in samples {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    bytes
+}
+
+/// The latest rendered master audio for the analyzer, as raw bytes (see
+/// `scope_bytes`). Empty when the engine has not started.
+#[tauri::command]
+pub fn master_scope(
+    state: State<'_, AudioState>,
+    seconds: Option<f32>,
+) -> Result<tauri::ipc::Response, String> {
+    let guard = state
+        .engine
+        .lock()
+        .map_err(|_| "the audio state is unavailable".to_string())?;
+    let payload = guard
+        .as_ref()
+        .and_then(|engine| engine.recent_master(seconds.unwrap_or(0.6)))
+        .map(|(rate, samples)| scope_bytes(rate, &samples))
+        .unwrap_or_default();
+    Ok(tauri::ipc::Response::new(payload))
+}
+
 /// Plays one instrument note outside the transport: clicking a channel in the
 /// rack, or a key in the piano roll, must not depend on the sequencer.
 #[tauri::command]
@@ -1113,4 +1143,17 @@ pub fn play_chime(state: State<'_, AudioState>) -> Result<(), String> {
         .as_ref()
         .ok_or_else(|| "the audio engine did not start".to_string())?
         .chime()
+}
+
+#[cfg(test)]
+mod scope_tests {
+    use super::scope_bytes;
+
+    #[test]
+    fn scope_payload_is_rate_then_samples() {
+        let bytes = scope_bytes(48_000.0, &[0.5, -0.25]);
+        assert_eq!(bytes.len(), 12);
+        assert_eq!(f32::from_le_bytes(bytes[0..4].try_into().unwrap()), 48_000.0);
+        assert_eq!(f32::from_le_bytes(bytes[8..12].try_into().unwrap()), -0.25);
+    }
 }

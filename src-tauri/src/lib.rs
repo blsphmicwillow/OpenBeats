@@ -208,6 +208,7 @@ pub fn run() {
             audio_commands::audio_rendered_levels,
             audio_commands::play_test_note,
             audio_commands::release_test_note,
+            audio_commands::master_scope,
             midi_commands::midi_inputs,
             midi_commands::midi_open,
             midi_commands::midi_close,

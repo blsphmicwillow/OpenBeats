@@ -3871,3 +3871,84 @@ html, body { overflow: auto; }
 .mx-scroll { min-height: 180px; }
 .fx-rack { flex: 0 1 auto; min-height: 0; }
 .automation-rack { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+
+/* Master analyzer: a floating, non-modal panel. */
+.meter-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.meter-button:focus-visible,
+.meter-button[aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+}
+.analyzer-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 44px;
+  width: min(440px, calc(100vw - 32px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+  color: var(--text);
+}
+.analyzer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.analyzer-head .seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.analyzer-head .seg button {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.analyzer-head .seg button.active {
+  background: var(--panel3);
+  color: var(--text);
+}
+.analyzer-canvas {
+  width: 100%;
+  height: 170px;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.analyzer-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+}
+.analyzer-stats dt {
+  color: var(--dim);
+  font-size: 11px;
+}
+.analyzer-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.analyzer-stats .over {
+  color: #ef4444;
+}
+.analyzer-note {
+  margin: 0;
+  color: var(--dim);
+  font-size: 11px;
+}

@@ -31,6 +31,7 @@ const HistoryPanel = lazy(() =>
   import('./components/HistoryPanel').then((m) => ({ default: m.HistoryPanel })),
 );
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+const MasterAnalyzer = lazy(() => import('./components/MasterAnalyzer').then((m) => ({ default: m.MasterAnalyzer })));
 const FixMyMix = lazy(() => import('./components/FixMyMix').then((m) => ({ default: m.FixMyMix })));
 const HumToMelody = lazy(() => import('./components/HumToMelody').then((m) => ({ default: m.HumToMelody })));
 const ClipProcessDialog = lazy(() =>
@@ -507,6 +508,7 @@ export default function App() {
         {ui.contextMenu && <ContextMenu />}
         {ui.paletteOpen && <CommandPalette />}
         {ui.fixMixOpen && <FixMyMix />}
+        {ui.analyzerOpen && <MasterAnalyzer />}
         {ui.humOpen && <HumToMelody />}
         {ui.inspireOpen && <InspireDialog />}
         {ui.clipProcessOpen && <ClipProcessDialog />}

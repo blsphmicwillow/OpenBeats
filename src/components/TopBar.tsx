@@ -141,6 +141,7 @@ export function TopBar() {
     },
     ...layoutMenu,
     { label: t('Plugin library…'), checked: ui.pluginsOpen, onClick: () => setUI({ pluginsOpen: true }) },
+    { label: t('Master analyzer'), checked: ui.analyzerOpen, onClick: () => setUI({ analyzerOpen: !ui.analyzerOpen }) },
     { label: `🌐 ${t('Language…')}`, onClick: () => setUI({ settingsOpen: true }) },
     { label: t('Settings…'), shortcut: 'F11', onClick: () => setUI({ settingsOpen: true }) },
   ];
@@ -236,6 +237,7 @@ export function TopBar() {
     },
     ...layoutMenu,
     { label: t('Plugin library…'), onClick: () => setUI({ pluginsOpen: true }) },
+    { label: t('Master analyzer'), checked: ui.analyzerOpen, onClick: () => setUI({ analyzerOpen: !ui.analyzerOpen }) },
     { separator: true },
     { label: t('Tutorial'), onClick: () => setUI({ tutorialStep: 0 }) },
     { label: t('Manual & shortcuts'), onClick: () => setUI({ aboutOpen: true }) },
@@ -447,7 +449,15 @@ export function TopBar() {
       </button>
 
       <div className="tb-group master-group">
-        <MasterMeter />
+        <button
+          className="meter-button"
+          onClick={() => setUI({ analyzerOpen: !ui.analyzerOpen })}
+          title={t('Master analyzer')}
+          aria-label={t('Master analyzer')}
+          aria-pressed={ui.analyzerOpen}
+        >
+          <MasterMeter />
+        </button>
         <Knob
           value={project.masterGain}
           min={0}

@@ -637,6 +637,14 @@ impl NativeEngine {
         Some((peak, rms))
     }
 
+    /// The last `seconds` of rendered master audio (interleaved stereo) and its
+    /// sample rate, for the analyzer panel.
+    pub fn recent_master(&self, seconds: f32) -> Option<(f32, Vec<f32>)> {
+        let logger = self.logger.lock().ok()?.clone()?;
+        let logger = logger.lock().ok()?;
+        Some((logger.sample_rate(), logger.recent(seconds.clamp(0.05, 4.0))))
+    }
+
     /// Plays one note outside the transport, for instrument audition.
     pub fn preview_note(&self, channel: PlaybackChannel, pitch: u8, velocity: f32, seconds: f32) {
         let _ = self.commands.send(EngineCommand::PreviewNote {
