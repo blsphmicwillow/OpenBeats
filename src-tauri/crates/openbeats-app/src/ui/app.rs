@@ -57,6 +57,7 @@ pub enum Tab {
     Mixer,
     Session,
     History,
+    Analyzer,
     Settings,
 }
 
@@ -202,6 +203,7 @@ pub struct Studio {
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
+    pub analyzer: super::analyzer::AnalyzerState,
 }
 
 impl Studio {
@@ -252,6 +254,7 @@ impl Studio {
             audio_devices: Vec::new(),
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
+            analyzer: Default::default(),
         }
     }
 
@@ -401,6 +404,9 @@ impl Studio {
                     }
                     if let Some(engine) = &studio.engine {
                         let snap = engine.snapshot();
+                        let block = (studio.tab == Tab::Analyzer)
+                            .then(|| engine.recent_master(0.4))
+                            .flatten();
                         if studio.session_on {
                             studio.session_tick(snap.step);
                         }
@@ -409,6 +415,9 @@ impl Studio {
                         }
                         studio.step = snap.step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
+                        if studio.tab == Tab::Analyzer {
+                            studio.analyzer.tick(block);
+                        }
                         if !snap.last_error.is_empty() {
                             studio.status = snap.last_error.into();
                         }
@@ -1050,6 +1059,7 @@ impl Studio {
             .child(self.tab_button(Tab::Mixer, "Mixer", cx))
             .child(self.tab_button(Tab::Session, "Session", cx))
             .child(self.tab_button(Tab::History, "History", cx))
+            .child(self.tab_button(Tab::Analyzer, "Analyzer", cx))
             .child(div().flex_1())
             .child(
                 button("undo", self.tr("Undo"), false)
@@ -1126,6 +1136,7 @@ impl Render for Studio {
             Tab::Mixer => self.render_mixer(cx).into_any_element(),
             Tab::Session => self.render_session(cx).into_any_element(),
             Tab::History => self.render_history(cx).into_any_element(),
+            Tab::Analyzer => self.render_analyzer(cx).into_any_element(),
             Tab::Settings => self.render_settings(cx).into_any_element(),
         };
         let weak = cx.entity().downgrade();

@@ -4,6 +4,7 @@
 //! dependency, so they are tested on every platform. The window is in
 //! `main.rs` behind the `ui` feature.
 
+pub mod analyzer;
 pub mod edit;
 pub mod effects;
 pub mod history;
