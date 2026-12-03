@@ -2663,6 +2663,37 @@ input[type='color'] {
   display: none;
 }
 
+/*
+ * The top bar needs ~1710 px at full size. Below that it sheds the least
+ * useful pieces first so the right-hand actions (Save, Bounce, Browser,
+ * Plugins, Settings, Help) never scroll off-screen.
+ */
+@media (max-width: 1919px) {
+  .gpl-chip {
+    display: none !important;
+  }
+}
+@media (max-width: 1760px) {
+  .logo-text {
+    display: none;
+  }
+}
+@media (max-width: 1600px) {
+  .actions-group .tb-label {
+    display: none;
+  }
+}
+@media (max-width: 1500px) {
+  .sig-display {
+    display: none !important;
+  }
+}
+@media (max-width: 1400px) {
+  .history-group {
+    display: none !important;
+  }
+}
+
 @media (max-width: 1320px) {
   .sig-display,
   .master-group,

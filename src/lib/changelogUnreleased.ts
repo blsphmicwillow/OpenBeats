@@ -5,6 +5,7 @@ export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
   {
     title: "Fixed",
     items: [
+      "The top bar fits the window again. Between 1024 and 1919 px wide it ran wider than the screen, so Bounce, Plugins, Settings and Help scrolled out of reach (at 1440 px the bar needed about 1710 px). It now sheds the GPL chip, the logo wordmark, the Bounce and Plugins labels (their icons stay), the time signature and undo/redo, in that order, as the window narrows.",
       "Stem export keeps sidechain ducking. Each stem used to derive its ducks from its own muted copy of the song, where the key strip is silent, so a ducked stem lost the pump and no longer summed to the mix. The schedule now comes from the whole song, and a frozen key strip leaves stems un-ducked exactly as it leaves the mix. Soloing a channel no longer removes the pump either, since stems ignore solos.",
       "Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.",
     ],
