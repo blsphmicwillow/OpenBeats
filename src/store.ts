@@ -28,6 +28,7 @@ import {
   defaultSettings,
   demoProject,
   note as makeNote,
+  stepsPerBar,
   uid,
 } from './model/defaults';
 import { engine, routeIsSafe } from './audio/engine';
@@ -46,6 +47,13 @@ import { freeRecordingTrack } from './model/recordTake';
 import { quantizeSlices, sliceAudioClip } from './model/slicer';
 import {
   advanceSession,
+  applyFollowActions,
+  captureChanges,
+  captureToClips,
+  closeCapture,
+  setFollow,
+  type CaptureSpan,
+  type FollowAction,
   emptyLive,
   eventsAtSessionStep,
   normalizeSession,
@@ -303,6 +311,8 @@ export interface AppState {
   history: History;
   /** What the Session view is playing and has queued (runtime only). */
   session: SessionLive;
+  /** Session performance capture: armed, and the spans played so far. */
+  sessionCapture: { armed: boolean; spans: CaptureSpan[] };
   /** Reference track for A/B (runtime only; the audio is not saved with the project). */
   reference: ReferenceTrack | null;
   audioReady: boolean;
@@ -338,6 +348,10 @@ export interface AppState {
   launchSessionScene(scene: number): void;
   stopSessionTrack(track: number): void;
   stopSession(): void;
+  /** Sets or clears a slot's follow action. */
+  setSessionFollow(track: number, scene: number, follow: FollowAction | null): void;
+  /** Arms or disarms recording session launches into the Playlist. Disarming commits the take. */
+  toggleSessionCapture(): void;
   /** Arms audio-input recording alongside Record. */
   toggleRecordAudio(): void;
   rewind(): void;
@@ -735,6 +749,7 @@ export const useApp = create<AppState>((set, get) => ({
     anchorTime: 0,
   },
   session: emptyLive(0),
+  sessionCapture: { armed: false, spans: [] },
   reference: null,
   history: { past: [], future: [] },
   audioReady: false,
@@ -941,6 +956,7 @@ export const useApp = create<AppState>((set, get) => ({
       void import('./lib/nativeAudio').then((mod) => mod.stopNativePlayback());
     }
     finishMidiTake();
+    commitSessionCapture(get().transport.sessionMode ? get().transport.step + 1 : null);
     stopAudioClips();
     stopFrozen();
     frozenFallback.clear();
@@ -1003,7 +1019,7 @@ export const useApp = create<AppState>((set, get) => ({
   launchSessionSlot(track, scene) {
     const pattern = sessionGrid(get().project).slots[track]?.[scene];
     if (!pattern) return;
-    startOrQueueSession((live) => queueSlot(live, track, pattern));
+    startOrQueueSession((live) => queueSlot(live, track, pattern, scene));
   },
 
   launchSessionScene(scene) {
@@ -1019,6 +1035,26 @@ export const useApp = create<AppState>((set, get) => ({
   stopSession() {
     if (!get().transport.sessionMode) return;
     set((s) => ({ session: queueStopAll(s.session) }));
+  },
+
+  setSessionFollow(track, scene, follow) {
+    get().patchProject((p) => {
+      p.session = setFollow(sessionGrid(p), track, scene, follow);
+    });
+  },
+
+  toggleSessionCapture() {
+    const { sessionCapture, transport } = get();
+    if (sessionCapture.armed) {
+      commitSessionCapture(transport.playing && transport.sessionMode ? transport.step + 1 : null);
+      set({ sessionCapture: { armed: false, spans: [] } });
+      return;
+    }
+    // Arming mid-performance starts the take with what already plays.
+    const live = get().session;
+    const spans = transport.playing && transport.sessionMode ? captureChanges([], emptyLive(live.active.length), live, transport.step) : [];
+    set({ sessionCapture: { armed: true, spans } });
+    get().hint(translate(get().settings.language, 'Capture armed: launches you play in the Session view are written to the Playlist when you stop.'));
   },
 
   toggleRecordAudio() {
@@ -2880,8 +2916,16 @@ function tick() {
     const local = ((nextStep % total) + total) % total;
     if (session) {
       const live = useApp.getState().session;
-      const next = advanceSession(live, nextStep, sessionGrid(project).quantize);
-      if (next !== live) useApp.setState({ session: next });
+      const grid = sessionGrid(project);
+      const followed = applyFollowActions(live, grid, nextStep, stepsPerBar(project));
+      const next = advanceSession(followed, nextStep, grid.quantize);
+      if (next !== live) {
+        const capture = useApp.getState().sessionCapture;
+        useApp.setState({
+          session: next,
+          ...(capture.armed ? { sessionCapture: { armed: true, spans: captureChanges(capture.spans, live, next, nextStep) } } : {}),
+        });
+      }
     }
     // The Web Audio transport extends clip windows on loop wraps. Native
     // playback renders clips directly from the CPAL callback.
@@ -3384,6 +3428,37 @@ export function sessionGrid(project: Project) {
  * at step 0 with the change applied at once. Session playback always uses the
  * Web Audio scheduler, because launches change what plays while it runs.
  */
+/**
+ * Writes the captured performance to the Playlist after everything already
+ * there (rounded up to a bar), as one undo step. `endStep` closes slots that
+ * still play; null when the session is not running.
+ */
+function commitSessionCapture(endStep: number | null) {
+  const state = useApp.getState();
+  const { sessionCapture } = state;
+  if (!sessionCapture.armed || !sessionCapture.spans.length) return;
+  const spans = closeCapture(sessionCapture.spans, endStep ?? Math.max(...sessionCapture.spans.map((s) => s.end ?? s.start)));
+  useApp.setState({ sessionCapture: { armed: true, spans: [] } });
+  const { project } = state;
+  const spb = stepsPerBar(project);
+  const end = Math.max(
+    project.clips.reduce((max, c) => Math.max(max, c.start + c.len), 0),
+    project.audioClips.reduce((max, c) => Math.max(max, (c.start_tick + c.length_ticks) / TICKS_PER_STEP), 0),
+  );
+  const at = Math.ceil(end / spb) * spb;
+  const clips = captureToClips(spans, at, spb).filter((clip) => clip.track < project.tracks.length);
+  if (!clips.length) return;
+  state.patchProject((p) => {
+    for (const clip of clips) p.clips.push({ id: uid('cl'), ...clip });
+  });
+  state.toast(
+    translate(state.settings.language, 'Captured {count} clips to the Playlist at bar {bar}', {
+      count: clips.length,
+      bar: at / spb + 1,
+    }),
+  );
+}
+
 function startOrQueueSession(change: (live: SessionLive) => SessionLive) {
   const state = useApp.getState();
   if (state.transport.playing && state.transport.sessionMode) {
@@ -3391,9 +3466,11 @@ function startOrQueueSession(change: (live: SessionLive) => SessionLive) {
     return;
   }
   if (state.transport.playing) state.stop();
-  const live = advanceSession(change(emptyLive(state.project.tracks.length)), 0, 1);
+  const empty = emptyLive(state.project.tracks.length);
+  const live = advanceSession(change(empty), 0, 1);
   useApp.setState((s) => ({
     session: live,
+    sessionCapture: s.sessionCapture.armed ? { armed: true, spans: captureChanges([], empty, live, 0) } : s.sessionCapture,
     transport: { ...s.transport, sessionMode: true, songMode: false, step: 0, anchorStep: 0 },
   }));
   useApp.getState().play(0);
