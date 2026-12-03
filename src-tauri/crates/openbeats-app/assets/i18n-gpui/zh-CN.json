@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "按下播放时打开音频设备。",
   "{count} bars": "{count} 小节",
   "Timing": "时值",
-  "Edit": "编辑"
+  "Edit": "编辑",
+  "Import audio": "导入音频"
 }

@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "オーディオデバイスは再生を押すと開きます。",
   "{count} bars": "{count} 小節",
   "Timing": "タイミング",
-  "Edit": "編集"
+  "Edit": "編集",
+  "Import audio": "オーディオを読み込む"
 }

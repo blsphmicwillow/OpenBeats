@@ -110,6 +110,16 @@ pub enum Drag {
         id: String,
         orig_start: f64,
     },
+    /// Playlist audio clips, in steps (stored as ticks).
+    AudioMove {
+        id: String,
+        grab_step: f64,
+        orig_start: f64,
+    },
+    AudioResize {
+        id: String,
+        orig_start: f64,
+    },
 }
 
 pub struct Studio {
@@ -141,6 +151,8 @@ pub struct Studio {
     pub tools_menu: bool,
     pub scale: usize,
     pub scale_root: i32,
+    /// Waveform peaks per media hash, filled on first draw.
+    pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
 }
 
 impl Studio {
@@ -176,6 +188,7 @@ impl Studio {
             tools_menu: false,
             scale: 1,
             scale_root: 9,
+            waves: Default::default(),
         }
     }
 
@@ -649,6 +662,28 @@ impl Studio {
                     let start = (orig_start + (step - grab_step)).max(0.0).round();
                     let key = format!("clip-move-{id}");
                     self.edit(Some(&key), cx, |p| p.move_clip(&id, start, track));
+                }
+            }
+            Drag::AudioMove {
+                id,
+                grab_step,
+                orig_start,
+            } => {
+                if let Some((step, track)) = self.playlist_cell(x, y) {
+                    let start = (orig_start + (step - grab_step)).max(0.0).round();
+                    let key = format!("audio-move-{id}");
+                    self.edit(Some(&key), cx, |p| {
+                        p.move_audio_clip(&id, start * 120.0, track)
+                    });
+                }
+            }
+            Drag::AudioResize { id, orig_start } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let len = (step.round() - orig_start).max(1.0);
+                    let key = format!("audio-len-{id}");
+                    self.edit(Some(&key), cx, |p| {
+                        p.set_audio_clip(&id, "length_ticks", (len * 120.0).into())
+                    });
                 }
             }
             Drag::ClipResize { id, orig_start } => {

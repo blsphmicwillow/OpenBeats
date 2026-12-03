@@ -208,12 +208,44 @@ pub fn song_steps(project: &Project) -> u32 {
 
 const TICKS_PER_STEP: f64 = 120.0;
 
+/// Audio clips as the engine expects them (`buildPlaybackSnapshot`, song mode).
+fn audio_clips_json(project: &Project) -> Vec<Value> {
+    let any_solo = project.tracks.iter().any(|t| t.solo);
+    project
+        .audio_clips
+        .iter()
+        .filter_map(|c| {
+            let r = &c["media_ref"];
+            let ext = crate::media::extension(
+                r["name"].as_str().unwrap_or(""),
+                r["mime"].as_str().unwrap_or(""),
+            )
+            .ok()?;
+            let track = c["track"].as_u64().unwrap_or(0) as usize;
+            let t = project.tracks.get(track);
+            let int = |k: &str| c[k].as_f64().unwrap_or(0.0).round().max(0.0) as u64;
+            Some(json!({
+                "id": c["id"], "media_hash": r["hash"], "media_ext": ext,
+                "start_tick": int("start_tick"), "length_ticks": int("length_ticks"),
+                "source_offset_ticks": int("source_offset_ticks"),
+                "gain": c["gain"].as_f64().unwrap_or(1.0), "pan": c["pan"].as_f64().unwrap_or(0.0),
+                "fade_in": int("fade_in"), "fade_out": int("fade_out"),
+                "loop_mode": c["loop_mode"].as_str().unwrap_or("off"),
+                "reversed": c["reversed"].as_bool() == Some(true),
+                "normalized": c["normalized"].as_bool() == Some(true),
+                "muted": t.is_some_and(|t| t.mute) || (any_solo && !t.is_some_and(|t| t.solo)),
+            }))
+        })
+        .collect()
+}
+
 /// Snapshot of the whole playlist from `start_step` (`buildPlaybackSnapshot`
 /// with `songMode`): clips are sent as clips and expanded by the engine.
 pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
     let mut snap = pattern_snapshot_json(project, start_step);
     snap["steps"] = json!(song_steps(project));
     snap["notes"] = json!([]);
+    snap["audio_clips"] = json!(audio_clips_json(project));
     if project.clips.is_empty() {
         return snap;
     }
@@ -252,7 +284,10 @@ pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
 
 /// The engine request for the playlist.
 pub fn song_playback(project: &Project, start_step: u32) -> Result<PlaybackProject, String> {
-    PlaybackProject::from_json(&song_snapshot_json(project, start_step).to_string())
+    let mut snapshot =
+        PlaybackProject::from_json(&song_snapshot_json(project, start_step).to_string())?;
+    crate::media::attach(&mut snapshot)?;
+    Ok(snapshot)
 }
 
 /// The engine request for the current pattern.

@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "Аудиоустройство откроется при нажатии «Воспроизвести».",
   "{count} bars": "Тактов: {count}",
   "Timing": "Тайминг",
-  "Edit": "Правка"
+  "Edit": "Правка",
+  "Import audio": "Импорт аудио"
 }

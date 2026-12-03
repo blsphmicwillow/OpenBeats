@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "Il dispositivo audio si apre quando premi Riproduci.",
   "{count} bars": "{count} battute",
   "Timing": "Tempistica",
-  "Edit": "Modifica"
+  "Edit": "Modifica",
+  "Import audio": "Importa audio"
 }

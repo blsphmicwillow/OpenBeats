@@ -24,7 +24,8 @@ default = ["ui"]
 ui = ["dep:gpui", "dep:env_logger", "openbeats-audio/device"]
 
 [dependencies]
-openbeats-audio = { path = "../openbeats-audio" }
+openbeats-audio = { path = "../openbeats-audio", features = ["decode"] }
+sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 gpui = { version = "0.2.2", optional = true }

@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "El dispositivo de audio se abre al pulsar Reproducir.",
   "{count} bars": "{count} compases",
   "Timing": "Tiempo",
-  "Edit": "Editar"
+  "Edit": "Editar",
+  "Import audio": "Importar audio"
 }

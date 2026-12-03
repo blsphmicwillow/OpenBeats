@@ -1,6 +1,7 @@
 //! Playlist: pattern clips on tracks. Click to place the current pattern,
 //! drag to move, drag the right edge to resize, right-click to delete, wheel
-//! to scroll, click the ruler to move the playhead.
+//! to scroll, click the ruler to move the playhead. Audio clips (Import
+//! audio) move, resize and delete the same way.
 
 use super::app::{Drag, Studio};
 use super::widgets::{bounds_probe, button, f, hex_color, paint_label, paint_rect, panel, theme};
@@ -8,8 +9,10 @@ use gpui::{
     canvas, div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, ScrollWheelEvent,
     SharedString,
 };
+use openbeats_app::media::{self, TICKS_PER_STEP};
 use openbeats_app::model::STEPS_PER_BAR;
 use openbeats_app::playback::song_steps;
+use std::rc::Rc;
 
 pub const STEP_W: f32 = 7.0;
 pub const TRACK_H: f32 = 44.0;
@@ -23,6 +26,18 @@ struct ClipBox {
     color: u32,
     name: String,
     muted: bool,
+    /// Waveform peaks for audio clips.
+    wave: Option<Rc<Vec<f32>>>,
+}
+
+/// An audio clip's (id, start step, length in steps, track).
+fn audio_span(c: &serde_json::Value) -> (String, f64, f64, usize) {
+    (
+        c["id"].as_str().unwrap_or_default().to_string(),
+        c["start_tick"].as_f64().unwrap_or(0.0) / TICKS_PER_STEP,
+        c["length_ticks"].as_f64().unwrap_or(1.0) / TICKS_PER_STEP,
+        c["track"].as_u64().unwrap_or(0) as usize,
+    )
 }
 
 impl Studio {
@@ -47,6 +62,71 @@ impl Studio {
             .map(|c| (c.id.clone(), c.start, c.len))
     }
 
+    fn audio_at(&self, step: f64, track: usize) -> Option<(String, f64, f64)> {
+        self.project
+            .audio_clips
+            .iter()
+            .rev()
+            .map(audio_span)
+            .find(|(_, s, l, t)| *t == track && step >= *s && step < s + l)
+            .map(|(id, s, l, _)| (id, s, l))
+    }
+
+    /// Waveform for a media hash, decoded once and kept for later frames.
+    fn wave(&self, media_ref: &serde_json::Value) -> Option<Rc<Vec<f32>>> {
+        let hash = media_ref["hash"].as_str()?;
+        if let Some(w) = self.waves.borrow().get(hash) {
+            return Some(w.clone());
+        }
+        let ext = media::extension(
+            media_ref["name"].as_str().unwrap_or(""),
+            media_ref["mime"].as_str().unwrap_or(""),
+        )
+        .ok()?;
+        let peaks = media::decoded(hash, &ext)
+            .map(|d| media::peaks(&d, 1024))
+            .unwrap_or_default();
+        let w = Rc::new(peaks);
+        self.waves.borrow_mut().insert(hash.to_string(), w.clone());
+        Some(w)
+    }
+
+    /// Asks for audio files and places each on a new track at the playhead.
+    pub fn import_audio(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            let imported = cx
+                .background_executor()
+                .spawn(async move { paths.iter().map(|p| media::import(p)).collect::<Vec<_>>() })
+                .await;
+            this.update(cx, |s, cx| {
+                let at = s.step as f64 * TICKS_PER_STEP;
+                for result in imported {
+                    match result {
+                        Ok(m) => {
+                            let track = s.project.tracks.len();
+                            s.edit(None, cx, |p| {
+                                p.add_audio_clip(&m, track, at);
+                            });
+                        }
+                        Err(err) => s.status = err.into(),
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn playlist_mouse_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
         let (x, y) = (f(ev.position.x), f(ev.position.y));
         let b = self.playlist_bounds.get();
@@ -61,6 +141,26 @@ impl Studio {
                 }
             }
             cx.notify();
+            return;
+        }
+        if let Some((id, start, len)) = self.audio_at(step, track) {
+            if ev.button == MouseButton::Right {
+                self.edit(None, cx, |p| p.remove_audio_clip(&id));
+            } else {
+                let right_px = ((start + len - step) * STEP_W as f64) as f32;
+                self.drag = Some(if right_px < EDGE {
+                    Drag::AudioResize {
+                        id,
+                        orig_start: start,
+                    }
+                } else {
+                    Drag::AudioMove {
+                        id,
+                        grab_step: step,
+                        orig_start: start,
+                    }
+                });
+            }
             return;
         }
         let hit = self.clip_at(step, track);
@@ -117,8 +217,22 @@ impl Studio {
                         .unwrap_or(theme::ACCENT),
                     name: pattern.map(|p| p.name.clone()).unwrap_or_default(),
                     muted: self.project.tracks.get(c.track).is_some_and(|t| t.mute),
+                    wave: None,
                 }
             })
+            .chain(self.project.audio_clips.iter().map(|c| {
+                let (_, start, len, track) = audio_span(c);
+                let t = self.project.tracks.get(track);
+                ClipBox {
+                    track,
+                    start,
+                    len,
+                    color: t.map(|t| hex_color(&t.color)).unwrap_or(theme::ACCENT),
+                    name: c["name"].as_str().unwrap_or("audio").to_string(),
+                    muted: t.is_some_and(|t| t.mute),
+                    wave: self.wave(&c["media_ref"]),
+                }
+            }))
             .collect();
         let tracks = self.project.tracks.len().max(1);
         let total = song_steps(&self.project) + STEPS_PER_BAR * 8;
@@ -210,6 +324,10 @@ impl Studio {
                     )
                     .children(patterns)
                     .child(div().w(px(12.)))
+                    .child(
+                        button("import-audio", self.tr("Import audio"), false)
+                            .on_click(cx.listener(|this, _, _, cx| this.import_audio(cx))),
+                    )
                     .child(button("add-track", self.tr("Add track"), false).on_click(
                         cx.listener(|this, _, _, cx| this.edit(None, cx, |p| p.add_track())),
                     ))
@@ -322,6 +440,29 @@ impl Studio {
                                                 TRACK_H - 6.0,
                                                 if c.muted { theme::PLAYHEAD } else { c.color },
                                             );
+                                            if let Some(wave) = &c.wave {
+                                                // Peaks across the clip, centred on the lane.
+                                                let mid = y + (TRACK_H - 4.0) / 2.0;
+                                                let half = (TRACK_H - 12.0) / 2.0;
+                                                let cols = cw.max(1.0) as usize;
+                                                for i in (0..cols).step_by(2) {
+                                                    let idx = i * wave.len() / cols.max(1);
+                                                    let a = wave
+                                                        .get(idx)
+                                                        .copied()
+                                                        .unwrap_or(0.0)
+                                                        .min(1.0)
+                                                        * half;
+                                                    paint_rect(
+                                                        window,
+                                                        x + i as f32,
+                                                        mid - a,
+                                                        1.0,
+                                                        (a * 2.0).max(1.0),
+                                                        theme::BG,
+                                                    );
+                                                }
+                                            }
                                             paint_label(
                                                 window,
                                                 cx,

@@ -1,0 +1,232 @@
+//! Playlist media: the hash-addressed cache that audio clips and frozen strips
+//! play from. It is the same folder the Tauri app uses
+//! (`<app data>/studio.openbeats.app/playlist-media/<sha256>.<ext>`), so both
+//! front ends find each other's imports.
+
+use openbeats_audio::sequencer::PlaybackProject;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+pub const EXTENSIONS: [&str; 9] = [
+    "wav", "mp3", "ogg", "oga", "flac", "m4a", "aac", "aif", "aiff",
+];
+
+/// Ticks per 16th step and per quarter note (`audioClip.ts`).
+pub const TICKS_PER_STEP: f64 = 120.0;
+pub const TICKS_PER_BEAT: f64 = 480.0;
+
+/// `<app data>/studio.openbeats.app`, matching Tauri's `app_data_dir`.
+pub fn app_data_dir() -> Option<PathBuf> {
+    let home = || std::env::var_os("HOME").map(PathBuf::from);
+    let base = if cfg!(target_os = "windows") {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else if cfg!(target_os = "macos") {
+        home().map(|h| h.join("Library/Application Support"))
+    } else {
+        std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| home().map(|h| h.join(".local/share")))
+    };
+    base.map(|b| b.join("studio.openbeats.app"))
+}
+
+pub fn media_dir() -> Result<PathBuf, String> {
+    if let Some(dir) = std::env::var_os("OPENBEATS_MEDIA_DIR") {
+        return Ok(PathBuf::from(dir));
+    }
+    app_data_dir()
+        .map(|d| d.join("playlist-media"))
+        .ok_or_else(|| "could not locate the app data directory".into())
+}
+
+/// The cache extension for a file name and MIME type (`playlistMediaExtension`).
+pub fn extension(name: &str, mime: &str) -> Result<String, String> {
+    let suffix = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    if name.contains('.') && EXTENSIONS.contains(&suffix.as_str()) {
+        return Ok(suffix);
+    }
+    let by_mime = match mime.to_ascii_lowercase().as_str() {
+        "audio/mpeg" | "audio/mp3" => "mp3",
+        "audio/wav" | "audio/wave" | "audio/x-wav" => "wav",
+        "audio/ogg" => "ogg",
+        "audio/flac" => "flac",
+        "audio/aiff" | "audio/x-aiff" => "aiff",
+        "audio/mp4" => "m4a",
+        "audio/aac" => "aac",
+        _ => {
+            return Err(format!(
+                "Native playback does not support the media format “{}”.",
+                if mime.is_empty() { name } else { mime }
+            ))
+        }
+    };
+    Ok(by_mime.into())
+}
+
+pub fn mime_for(ext: &str) -> &'static str {
+    match ext {
+        "wav" => "audio/wav",
+        "mp3" => "audio/mpeg",
+        "ogg" | "oga" => "audio/ogg",
+        "flac" => "audio/flac",
+        "m4a" => "audio/mp4",
+        "aac" => "audio/aac",
+        "aif" | "aiff" => "audio/aiff",
+        _ => "application/octet-stream",
+    }
+}
+
+pub fn path_for(hash: &str, ext: &str) -> Result<PathBuf, String> {
+    let hash = hash.to_ascii_lowercase();
+    if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("playlist media hash is invalid".into());
+    }
+    let ext = ext.to_ascii_lowercase();
+    if !EXTENSIONS.contains(&ext.as_str()) {
+        return Err("playlist media format is not supported".into());
+    }
+    Ok(media_dir()?.join(format!("{hash}.{ext}")))
+}
+
+/// A file copied into the cache.
+#[derive(Clone, Debug)]
+pub struct Imported {
+    /// The `media_ref` object stored on clips.
+    pub media_ref: Value,
+    pub seconds: f64,
+    pub name: String,
+}
+
+/// Hashes, caches and decodes an audio file (to learn its length).
+pub fn import(path: &Path) -> Result<Imported, String> {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("audio")
+        .to_string();
+    let ext = extension(&name, "")?;
+    let bytes = std::fs::read(path).map_err(|e| format!("could not read {name}: {e}"))?;
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    let target = path_for(&hash, &ext)?;
+    if !target.exists() {
+        let dir = target
+            .parent()
+            .ok_or("playlist media cache path is invalid")?;
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("could not create playlist media cache: {e}"))?;
+        let tmp = dir.join(format!(".{hash}-{}.tmp", std::process::id()));
+        std::fs::write(&tmp, &bytes)
+            .map_err(|e| format!("could not write playlist media cache: {e}"))?;
+        std::fs::rename(&tmp, &target)
+            .map_err(|e| format!("could not finish caching playlist media: {e}"))?;
+    }
+    let decoded = decoded(&hash, &ext)?;
+    let seconds = decoded.samples.len() as f64
+        / decoded.channels.max(1) as f64
+        / decoded.sample_rate.max(1) as f64;
+    Ok(Imported {
+        media_ref: json!({
+            "path": format!("native://playlist-media/{hash}.{ext}"),
+            "hash": hash,
+            "mime": mime_for(&ext),
+            "bytes": bytes.len(),
+            "name": name,
+        }),
+        seconds,
+        name,
+    })
+}
+
+/// Decoded PCM, shared between every clip that uses the same file.
+pub struct Decoded {
+    pub samples: Arc<Vec<f32>>,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub normalization_gain: f32,
+}
+
+fn cache() -> &'static Mutex<HashMap<String, Arc<Decoded>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<Decoded>>>> = OnceLock::new();
+    CACHE.get_or_init(Default::default)
+}
+
+/// Decodes cached media once per run; later calls reuse the PCM.
+pub fn decoded(hash: &str, ext: &str) -> Result<Arc<Decoded>, String> {
+    let key = hash.to_ascii_lowercase();
+    if let Some(hit) = cache()
+        .lock()
+        .map_err(|_| "media cache poisoned")?
+        .get(&key)
+    {
+        return Ok(hit.clone());
+    }
+    let path = path_for(&key, ext)?;
+    let audio = openbeats_audio::decode::decode_file(&path)?;
+    let peak = audio.samples.iter().fold(0.0f32, |p, s| p.max(s.abs()));
+    // Peak-normalize target of -1 dBFS, as the Tauri shell does.
+    let normalization_gain = if peak > 0.0 {
+        10f32.powf(-1.0 / 20.0) / peak
+    } else {
+        1.0
+    };
+    let entry = Arc::new(Decoded {
+        samples: Arc::new(audio.samples),
+        sample_rate: audio.sample_rate,
+        channels: audio.channels,
+        normalization_gain,
+    });
+    cache()
+        .lock()
+        .map_err(|_| "media cache poisoned")?
+        .insert(key, entry.clone());
+    Ok(entry)
+}
+
+/// Attaches decoded PCM to a playback request's audio clips and frozen strips.
+pub fn attach(project: &mut PlaybackProject) -> Result<(), String> {
+    for clip in &mut project.audio_clips {
+        let d = decoded(&clip.media_hash, &clip.media_ext)
+            .map_err(|e| format!("could not load Playlist audio clip \"{}\": {e}", clip.id))?;
+        clip.samples = d.samples.clone();
+        clip.sample_rate = d.sample_rate;
+        clip.channels = d.channels;
+        clip.normalization_gain = d.normalization_gain;
+    }
+    for frozen in &mut project.frozen_strips {
+        let d = decoded(&frozen.media_hash, &frozen.media_ext).map_err(|e| {
+            format!(
+                "could not load frozen audio for strip {}: {e}",
+                frozen.strip_id
+            )
+        })?;
+        frozen.samples = d.samples.clone();
+        frozen.sample_rate = d.sample_rate;
+        frozen.channels = d.channels;
+    }
+    Ok(())
+}
+
+/// Peak envelope for drawing a clip: `buckets` maxima of |sample| across channels.
+pub fn peaks(d: &Decoded, buckets: usize) -> Vec<f32> {
+    let ch = d.channels.max(1) as usize;
+    let frames = d.samples.len() / ch;
+    if frames == 0 || buckets == 0 {
+        return vec![0.0; buckets];
+    }
+    (0..buckets)
+        .map(|b| {
+            let (from, to) = (
+                b * frames / buckets,
+                ((b + 1) * frames / buckets)
+                    .max(b * frames / buckets + 1)
+                    .min(frames),
+            );
+            d.samples[from * ch..to * ch]
+                .iter()
+                .fold(0.0f32, |p, s| p.max(s.abs()))
+        })
+        .collect()
+}

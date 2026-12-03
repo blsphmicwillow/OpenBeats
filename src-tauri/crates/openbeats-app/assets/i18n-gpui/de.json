@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "Das Audiogerät wird beim Abspielen geöffnet.",
   "{count} bars": "{count} Takte",
   "Timing": "Timing",
-  "Edit": "Bearbeiten"
+  "Edit": "Bearbeiten",
+  "Import audio": "Audio importieren"
 }

@@ -74,7 +74,8 @@ pub fn render(
     };
     json["loop_enabled"] = false.into();
     json["metronome"] = false.into();
-    let snapshot = PlaybackProject::from_json(&json.to_string())?;
+    let mut snapshot = PlaybackProject::from_json(&json.to_string())?;
+    crate::media::attach(&mut snapshot)?;
     let steps = snapshot.steps as f32;
     let steps_per_second = snapshot.bpm.max(1.0) * 4.0 / 60.0;
     let sr = SAMPLE_RATE as f32;
@@ -89,7 +90,14 @@ pub fn render(
         // With looping off the sequencer finishes at the last step and the
         // voices ring out through the tail.
         let (l, r) = graph.next_frame(&mut triggers, &mut fallback);
-        let (l, r) = master.process(l, r);
+        // Audio clips join after the mixer, as in the live engine's callback.
+        let seq = graph.sequencer();
+        let (al, ar) = openbeats_audio::audio_clips::render_audio_clips(
+            &seq.project().audio_clips,
+            seq.position_steps(),
+            seq.project().bpm,
+        );
+        let (l, r) = master.process(l + al, r + ar);
         out.push(l);
         out.push(r);
         if i % 48_000 == 0 && !progress(i as f32 / frames as f32) {

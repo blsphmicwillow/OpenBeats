@@ -22,5 +22,6 @@
   "The audio device opens when you press Play.": "Ses aygıtı Çal'a bastığınızda açılır.",
   "{count} bars": "{count} ölçü",
   "Timing": "Zamanlama",
-  "Edit": "Düzenle"
+  "Edit": "Düzenle",
+  "Import audio": "Ses içe aktar"
 }

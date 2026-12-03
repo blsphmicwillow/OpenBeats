@@ -338,6 +338,67 @@ impl Project {
         self.clips.retain(|c| c.id != id);
     }
 
+    // ---- Audio clips (`audioClip.ts`; ticks: 120 per step) ----
+
+    /// Places imported media on a track (`createAudioClipFromDrop`).
+    pub fn add_audio_clip(
+        &mut self,
+        media: &crate::media::Imported,
+        track: usize,
+        start_tick: f64,
+    ) -> String {
+        let id = uid("ac");
+        let ticks = (media.seconds.max(0.0) * self.bpm * crate::media::TICKS_PER_BEAT / 60.0)
+            .round()
+            .max(1.0);
+        while self.tracks.len() <= track {
+            self.add_track();
+        }
+        self.audio_clips.push(serde_json::json!({
+            "id": id, "sample_id": uid("smp"), "media_ref": media.media_ref,
+            "start_tick": start_tick.round().max(0.0), "length_ticks": ticks, "source_offset_ticks": 0,
+            "gain": 1, "pan": 0, "pitch_cents": 0, "stretch_ratio": 1, "fade_in": 0, "fade_out": 0,
+            "reversed": false, "normalized": false, "loop_mode": "off", "name": media.name, "track": track,
+        }));
+        id
+    }
+
+    pub fn audio_clip_mut(&mut self, id: &str) -> Option<&mut Map<String, Value>> {
+        self.audio_clips
+            .iter_mut()
+            .filter_map(Value::as_object_mut)
+            .find(|c| c.get("id").and_then(Value::as_str) == Some(id))
+    }
+
+    /// Sets one field, clamped to the ranges `clampAudioClip` keeps.
+    pub fn set_audio_clip(&mut self, id: &str, key: &str, value: Value) {
+        let value = match (key, value.as_f64()) {
+            ("start_tick" | "fade_in" | "fade_out" | "source_offset_ticks", Some(v)) => {
+                Value::from(v.round().max(0.0))
+            }
+            ("length_ticks", Some(v)) => Value::from(v.round().max(1.0)),
+            ("gain", Some(v)) => Value::from(v.clamp(0.0, 4.0)),
+            ("pan", Some(v)) => Value::from(v.clamp(-1.0, 1.0)),
+            ("track", Some(v)) => Value::from(v.max(0.0).floor() as u64),
+            _ => value,
+        };
+        if let Some(c) = self.audio_clip_mut(id) {
+            c.insert(key.into(), value);
+        }
+    }
+
+    pub fn move_audio_clip(&mut self, id: &str, start_tick: f64, track: usize) {
+        while self.tracks.len() <= track {
+            self.add_track();
+        }
+        self.set_audio_clip(id, "start_tick", start_tick.into());
+        self.set_audio_clip(id, "track", (track as f64).into());
+    }
+
+    pub fn remove_audio_clip(&mut self, id: &str) {
+        self.audio_clips.retain(|c| c["id"].as_str() != Some(id));
+    }
+
     /// Length of a pattern in steps, the default length of its new clips.
     pub fn pattern_len(&self, id: &str) -> f64 {
         self.pattern(id)
