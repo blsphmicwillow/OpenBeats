@@ -5,6 +5,13 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 
 ## Unreleased
 
+### Piano roll
+
+- Select many notes: Shift+drag a box, Shift+click to add or remove, Ctrl+A for all. Drag or resize the whole selection at once.
+- Copy, cut, paste and duplicate notes (Ctrl+C / X / V / D), delete with Delete, nudge with ←/→ and transpose with ↑/↓ (Shift for an octave).
+- A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
+- **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
+
 ### Mixer
 
 - Mixer folders: group strips under collapsible headers, then rename, recolour, mute, solo or freeze the whole folder in one action. Collapsed folders are saved with layouts.
