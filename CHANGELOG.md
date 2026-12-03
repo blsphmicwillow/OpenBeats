@@ -12,6 +12,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Chord stamps
+
+- A **stamp** menu in the piano roll toolbar turns each click into a whole chord: major, minor, diminished, augmented, sus2, sus4, major 7, minor 7, dominant 7, add 9, minor 9, power and octave.
+- **Triad in key** and **Seventh in key** stack thirds from the selected key and scale, so clicking each degree gives its diatonic chord (C, Dm, Em… in C major). A click off the scale snaps down onto it. A stamped chord is one undo step.
+
 ### Sidechain ducking
 
 - Any mixer insert can **duck from** another one (in the strip inspector, next to sends), the classic kick-pumps-the-bass sound. A **Duck** knob sets the depth (up to -20 dB), and a ⇣ marks ducked strips.
