@@ -97,3 +97,25 @@ All six have tests, QA scripts (`scripts/qa-*.mjs`), CHANGELOG and README entrie
 - The default keymap binds `c` to the metronome, so QWERTY note input skips `c`.
 - A stray file `/f13.json` exists at the filesystem root. Deleting it was blocked; it's harmless.
 - About 16 dependabot PRs (#17–#36) are open and untouched.
+
+## Release 1.1.2 (user asked: "release 1.1.2 as a patch version")
+
+- Branch `release/1.1.2` (commit `609f638`, stacked on `fix/topbar-fit`):
+  - bumps every version file and `Cargo.lock` to 1.1.2;
+  - turns the Unreleased notes into `## 1.1.2 - 2026-12-03`, generated into `src/lib/changelog.ts` with `parseUnreleased`;
+  - rewrites the README "What is new" FAQ;
+  - verified: 277 tests pass and `docs:check` reports version 1.1.2.
+- It contains no G4 features.
+- Order: #56 (tutorial) → #57 (languages) → `fix/topbar-fit` PR → `release/1.1.2` PR → tag.
+- A background chain in the old session did this. It merges main in (stopping on conflicts), verifies, opens the PRs, reruns cancelled macOS jobs, and squash-merges.
+- Finally it tags the merged release commit:
+  ```bash
+  git tag -a v1.1.2 <merge_commit_sha> -m "OpenBeats 1.1.2"
+  git push origin v1.1.2
+  ```
+  That tag triggers `.github/workflows/release.yml`, which builds Linux, Windows and macOS and publishes the GitHub Release.
+- If the chain died, do those steps by hand. Check first that `v1.1.2` doesn't already exist: `git ls-remote --tags origin v1.1.2`.
+- After it publishes:
+  - verify the release page and `releases/latest`;
+  - update the Arch `PKGBUILD` sha256 (see `docs/RELEASING.md`).
+- Do **not** post an announcement.
