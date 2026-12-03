@@ -12,7 +12,7 @@ use openbeats_app::i18n;
 use openbeats_app::model::{Project, ProjectFile};
 use openbeats_app::note_tools::{Ids, NoteShape};
 use openbeats_app::playback::{pattern_playback, song_playback};
-use openbeats_app::render::{encode_for_path, render, Range};
+use openbeats_app::render::{render, stem_file_name, stems, write_export, Range};
 use openbeats_app::settings::Settings;
 use openbeats_audio::engine::NativeEngine;
 use std::cell::Cell;
@@ -544,14 +544,74 @@ impl Studio {
                 .background_executor()
                 .spawn(async move {
                     let pcm = render(&project, range, |_| true)?;
-                    let bytes = encode_for_path(&pcm, &target)?;
-                    std::fs::write(&target, bytes).map_err(|e| e.to_string())
+                    write_export(&pcm, &target)
                 })
                 .await;
             this.update(cx, |s, cx| {
                 s.exporting = false;
                 s.status = match result {
                     Ok(()) => format!("{} {}", s.tr("Exported"), path.display()).into(),
+                    Err(err) => format!("{}: {err}", s.tr("Export failed")).into(),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Renders one WAV per used mixer strip (plus audio clips) into a folder.
+    pub fn export_stems(&mut self, cx: &mut Context<Self>) {
+        if self.exporting {
+            return;
+        }
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: None,
+        });
+        let project = self.project.clone();
+        let range = if self.song_mode {
+            Range::Song
+        } else {
+            Range::Pattern
+        };
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            let Some(dir) = paths.into_iter().next() else {
+                return;
+            };
+            this.update(cx, |s, cx| {
+                s.exporting = true;
+                s.status = s.tr("Exporting…");
+                cx.notify();
+            })
+            .ok();
+            let target = dir.clone();
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let plans = stems(&project);
+                    for (i, stem) in plans.iter().enumerate() {
+                        let pcm = render(&stem.project, range, |_| true)?;
+                        write_export(&pcm, &target.join(stem_file_name(i, &stem.name)))?;
+                    }
+                    Ok::<usize, String>(plans.len())
+                })
+                .await;
+            this.update(cx, |s, cx| {
+                s.exporting = false;
+                s.status = match result {
+                    Ok(n) => s.trf(
+                        "Exported {count} stems to {folder}",
+                        &[
+                            ("count", n.to_string()),
+                            ("folder", dir.display().to_string()),
+                        ],
+                    ),
                     Err(err) => format!("{}: {err}", s.tr("Export failed")).into(),
                 };
                 cx.notify();
@@ -980,6 +1040,10 @@ impl Studio {
             .child(
                 button("export", self.tr("Export"), self.exporting)
                     .on_click(cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx))),
+            )
+            .child(
+                button("export-stems", self.tr("Stems"), false)
+                    .on_click(cx.listener(|this, _, _, cx| this.export_stems(cx))),
             )
             .child(
                 button("save", self.tr("Save"), self.dirty)

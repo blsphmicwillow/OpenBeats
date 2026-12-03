@@ -38,5 +38,7 @@
   "Bar": "Takt",
   "Add scene": "Dodaj scenę",
   "Stop all": "Zatrzymaj wszystko",
-  "Click a slot to launch it · right-click puts the current pattern in it": "Kliknij slot, aby go uruchomić · prawy przycisk wstawia bieżący pattern"
+  "Click a slot to launch it · right-click puts the current pattern in it": "Kliknij slot, aby go uruchomić · prawy przycisk wstawia bieżący pattern",
+  "Stems": "Stemy",
+  "Exported {count} stems to {folder}": "Wyeksportowano {count} stemów do {folder}"
 }

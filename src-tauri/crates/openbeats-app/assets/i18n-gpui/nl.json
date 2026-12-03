@@ -38,5 +38,7 @@
   "Bar": "Maat",
   "Add scene": "Scène toevoegen",
   "Stop all": "Alles stoppen",
-  "Click a slot to launch it · right-click puts the current pattern in it": "Klik op een slot om het te starten · rechtsklik zet het huidige patroon erin"
+  "Click a slot to launch it · right-click puts the current pattern in it": "Klik op een slot om het te starten · rechtsklik zet het huidige patroon erin",
+  "Stems": "Stems",
+  "Exported {count} stems to {folder}": "{count} stems geëxporteerd naar {folder}"
 }

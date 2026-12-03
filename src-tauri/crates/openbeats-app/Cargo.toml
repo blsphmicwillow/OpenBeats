@@ -24,7 +24,7 @@ default = ["ui"]
 ui = ["dep:gpui", "dep:env_logger", "openbeats-audio/device"]
 
 [dependencies]
-openbeats-audio = { path = "../openbeats-audio", features = ["decode"] }
+openbeats-audio = { path = "../openbeats-audio", features = ["decode", "mp3"] }
 sha2 = "0.10"
 # Local time for snapshot labels.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

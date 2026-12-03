@@ -9,6 +9,7 @@ use crate::playback::{pattern_snapshot_json, song_snapshot_json};
 use openbeats_audio::dsp::{Compressor, Eq3, TruePeakLimiter};
 use openbeats_audio::project_graph::ProjectGraph;
 use openbeats_audio::sequencer::PlaybackProject;
+use openbeats_audio::ExportFormat;
 use openbeats_audio::VoicePool;
 
 pub const SAMPLE_RATE: u32 = 48_000;
@@ -108,20 +109,135 @@ pub fn render(
     Ok(out)
 }
 
-/// Encodes rendered audio for a file whose extension picks the format
-/// (`.wav` 16-bit, `.flac`).
+/// Encodes rendered audio for a file whose extension picks the format:
+/// `.wav` (16-bit), `.flac` and `.mp3` natively, `.ogg` and `.m4a` via ffmpeg
+/// (use `write_export` for those).
 pub fn encode_for_path(samples: &[f32], path: &std::path::Path) -> Result<Vec<u8>, String> {
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("wav")
-        .to_ascii_lowercase();
-    let format = match ext.as_str() {
-        "wav" => openbeats_audio::ExportFormat::Wav16,
-        "flac" => openbeats_audio::ExportFormat::Flac,
-        other => return Err(format!("cannot export .{other} yet; use .wav or .flac")),
+    let format = format_for(path)?;
+    if format.needs_ffmpeg() {
+        return Err(format!(
+            "{} export needs ffmpeg; use write_export",
+            format.label()
+        ));
+    }
+    openbeats_audio::encode_export(format, samples, SAMPLE_RATE, 2, 7)
+}
+
+pub fn format_for(path: &std::path::Path) -> Result<ExportFormat, String> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("wav");
+    ExportFormat::parse(ext)
+        .ok_or_else(|| format!("cannot export .{ext}; use .wav, .flac, .mp3, .ogg or .m4a"))
+}
+
+/// Encodes and writes an export, running ffmpeg for OGG and M4A.
+pub fn write_export(samples: &[f32], path: &std::path::Path) -> Result<(), String> {
+    let format = format_for(path)?;
+    if !format.needs_ffmpeg() {
+        let bytes = encode_for_path(samples, path)?;
+        return std::fs::write(path, bytes)
+            .map_err(|e| format!("could not write {}: {e}", path.display()));
+    }
+    let temp = std::env::temp_dir().join(format!(
+        "openbeats-export-{}-{}.wav",
+        std::process::id(),
+        samples.len()
+    ));
+    std::fs::write(
+        &temp,
+        openbeats_audio::export::wav_bytes(samples, SAMPLE_RATE, 2, 16),
+    )
+    .map_err(|e| format!("could not stage the render: {e}"))?;
+    let out = std::process::Command::new("ffmpeg")
+        .args(["-y", "-hide_banner", "-loglevel", "error", "-i"])
+        .arg(&temp)
+        .args(openbeats_audio::export::ffmpeg_args(format, 7))
+        .arg(path)
+        .output();
+    std::fs::remove_file(&temp).ok();
+    match out {
+        Ok(o) if o.status.success() => Ok(()),
+        Ok(o) => Err(format!(
+            "ffmpeg could not encode the file: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )),
+        Err(_) => Err(format!(
+            "{} export needs ffmpeg on your PATH — install it, or export WAV/FLAC/MP3",
+            format.label()
+        )),
+    }
+}
+
+/// One stem: a copy of the project that plays only one mixer strip's
+/// channels (`stemProjects` in `src/model/stemExport.ts`).
+pub struct Stem {
+    pub name: String,
+    pub project: Project,
+}
+
+pub fn stems(source: &Project) -> Vec<Stem> {
+    let base = |keep: Option<u32>| {
+        let mut p = source.clone();
+        for c in &mut p.channels {
+            c.solo = false;
+            c.mute = c.mute || Some(c.mixer) != keep;
+        }
+        for s in &mut p.strips {
+            s.solo = false;
+            if Some(s.id) == keep {
+                s.mute = false;
+            } else {
+                s.extra.insert("frozen".into(), serde_json::Value::Null);
+            }
+            if s.id == 0 {
+                s.effects.clear();
+                s.clap_plugin = serde_json::Value::Null;
+            }
+        }
+        p
     };
-    openbeats_audio::encode_export(format, samples, SAMPLE_RATE, 2, 5)
+    let mut out = Vec::new();
+    for strip in &source.strips {
+        if !source.channels.iter().any(|c| c.mixer == strip.id) {
+            continue;
+        }
+        let mut project = base(Some(strip.id));
+        project.audio_clips.clear();
+        let name = if !strip.name.is_empty() {
+            strip.name.clone()
+        } else if strip.id == 0 {
+            "Master".into()
+        } else {
+            format!("Insert {}", strip.id)
+        };
+        out.push(Stem { name, project });
+    }
+    if !source.audio_clips.is_empty() {
+        out.push(Stem {
+            name: "Audio clips".into(),
+            project: base(None),
+        });
+    }
+    out
+}
+
+/// `stemFileName`: "01 Drums.wav".
+pub fn stem_file_name(index: usize, name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' || c == ' ' {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    let safe = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    format!(
+        "{:02} {}.wav",
+        index + 1,
+        if safe.is_empty() { "Stem" } else { &safe }
+    )
 }
 
 /// Peak absolute sample, for a quick "did anything render" check.

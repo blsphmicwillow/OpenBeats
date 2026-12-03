@@ -38,5 +38,7 @@
   "Bar": "Compasso",
   "Add scene": "Adicionar cena",
   "Stop all": "Parar tudo",
-  "Click a slot to launch it · right-click puts the current pattern in it": "Clique num slot para disparar · clique direito coloca o padrão atual"
+  "Click a slot to launch it · right-click puts the current pattern in it": "Clique num slot para disparar · clique direito coloca o padrão atual",
+  "Stems": "Stems",
+  "Exported {count} stems to {folder}": "{count} stems exportados para {folder}"
 }

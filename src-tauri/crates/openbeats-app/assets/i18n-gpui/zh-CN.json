@@ -38,5 +38,7 @@
   "Bar": "小节",
   "Add scene": "添加场景",
   "Stop all": "全部停止",
-  "Click a slot to launch it · right-click puts the current pattern in it": "单击槽位启动 · 右键放入当前模式"
+  "Click a slot to launch it · right-click puts the current pattern in it": "单击槽位启动 · 右键放入当前模式",
+  "Stems": "分轨",
+  "Exported {count} stems to {folder}": "已将 {count} 个分轨导出到 {folder}"
 }

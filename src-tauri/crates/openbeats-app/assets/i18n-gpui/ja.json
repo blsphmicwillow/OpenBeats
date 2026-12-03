@@ -38,5 +38,7 @@
   "Bar": "小節",
   "Add scene": "シーンを追加",
   "Stop all": "すべて停止",
-  "Click a slot to launch it · right-click puts the current pattern in it": "スロットをクリックで再生 · 右クリックで現在のパターンを配置"
+  "Click a slot to launch it · right-click puts the current pattern in it": "スロットをクリックで再生 · 右クリックで現在のパターンを配置",
+  "Stems": "ステム",
+  "Exported {count} stems to {folder}": "{count} 個のステムを {folder} に書き出しました"
 }
