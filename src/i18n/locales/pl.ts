@@ -719,4 +719,6 @@ export const pl: Record<string, string> = {
   "Beat": "Miara",
   "1 bar": "1 takt",
   "session mode": "tryb sesji",
+  "Export stems": "Eksportuj ścieżki",
+  "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Jeden 32-bitowy WAV na insert miksera, bez efektów mastera, w pliku .zip",
 };

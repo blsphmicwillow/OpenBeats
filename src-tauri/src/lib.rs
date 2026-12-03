@@ -116,6 +116,15 @@ async fn save_text_file(
 }
 
 /// Native save dialog for MIDI and other binary song files.
+/// Save-dialog filter for a binary file, chosen by the suggested name.
+fn save_filter(suggested_name: &str) -> (&'static str, &'static [&'static str]) {
+    if suggested_name.to_ascii_lowercase().ends_with(".zip") {
+        ("ZIP archive", &["zip"])
+    } else {
+        ("Song file", &["mid", "midi", "rpp"])
+    }
+}
+
 #[tauri::command]
 async fn save_binary_file(
     app: tauri::AppHandle,
@@ -123,11 +132,12 @@ async fn save_binary_file(
     suggested_name: String,
 ) -> Option<String> {
     let bytes = STANDARD.decode(data).ok()?;
+    let (label, extensions) = save_filter(&suggested_name);
     let picked = app
         .dialog()
         .file()
         .set_file_name(&suggested_name)
-        .add_filter("Song file", &["mid", "midi", "rpp"])
+        .add_filter(label, extensions)
         .blocking_save_file()?;
     let path = picked.into_path().ok()?;
     std::fs::write(&path, bytes).ok()?;
@@ -315,4 +325,15 @@ pub fn run() {
                 updater::on_exit(app);
             }
         });
+}
+
+#[cfg(test)]
+mod save_filter_tests {
+    use super::save_filter;
+
+    #[test]
+    fn zip_names_get_a_zip_filter() {
+        assert_eq!(save_filter("Song-stems.ZIP").1, &["zip"]);
+        assert_eq!(save_filter("song.mid").1, &["mid", "midi", "rpp"]);
+    }
 }

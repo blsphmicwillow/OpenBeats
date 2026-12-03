@@ -13,7 +13,7 @@ export function ExportDialog() {
   const exporting = useApp((s) => s.ui.exporting);
   const project = useApp((s) => s.project);
   const settings = useApp((s) => s.settings);
-  const { setUI, exportSong } = useApp.getState();
+  const { setUI, exportSong, exportStems } = useApp.getState();
 
   const [format, setFormat] = useState<ExportFormatId>('wav16');
   const [quality, setQuality] = useState(5);
@@ -42,6 +42,14 @@ export function ExportDialog() {
     if (ok) setUI({ exportOpen: false });
   };
 
+  const runStems = async () => {
+    if (working) return;
+    setBusy(true);
+    const ok = await exportStems({ sampleRate });
+    setBusy(false);
+    if (ok) setUI({ exportOpen: false });
+  };
+
   return (
     <Modal
       title="Export audio"
@@ -56,6 +64,14 @@ export function ExportDialog() {
           <div className="spacer" />
           <button className="btn" onClick={() => setUI({ exportOpen: false })}>
             Cancel
+          </button>
+          <button
+            className="btn"
+            onClick={() => void runStems()}
+            disabled={working}
+            title={t('One 32-bit WAV per mixer insert, without master effects, in a .zip')}
+          >
+            {t('Export stems')}
           </button>
           <button className="btn primary" onClick={() => void run()} disabled={working || unavailable}>
             {working ? 'Rendering…' : `Export ${chosen.name}`}

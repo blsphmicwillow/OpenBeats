@@ -90,6 +90,7 @@ import {
   renderSongToWav,
   renderSongToWavWithPlugins,
 } from './audio/export';
+import { renderStemsZip } from './audio/stemRender';
 import { masterBuffer, type MasterTarget } from './lib/mastering';
 import {
   captureNativePluginStates,
@@ -424,6 +425,8 @@ export interface AppState {
   openProjectNative(): Promise<void>;
   exportWav(): Promise<void>;
   exportSong(opts: { format: ExportFormatId; quality: number; sampleRate: number; master: MasterTarget }): Promise<boolean>;
+  /** Renders one WAV per mixer strip (plus audio clips) into a ZIP. */
+  exportStems(opts: { sampleRate: number }): Promise<boolean>;
   importSongFile(file: File): Promise<void>;
   importSampleFiles(files: File[], replaceSelected?: boolean): Promise<void>;
   autosaveNow(): void;
@@ -2286,6 +2289,51 @@ export const useApp = create<AppState>((set, get) => ({
         console.error(err);
         get().toast(message || 'Export failed — see the console for details');
       }
+      return false;
+    } finally {
+      set((s) => ({ ui: { ...s.ui, exporting: null } }));
+    }
+  },
+
+  async exportStems({ sampleRate }) {
+    const state = get();
+    let project: Project;
+    try {
+      project = await captureProjectPluginStates(state.project);
+    } catch (error) {
+      console.error('Could not capture CLAP plugin state for export', error);
+      get().toast('Could not export because a plugin state could not be captured');
+      return false;
+    }
+    state.stop();
+    set((s) => ({ ui: { ...s.ui, exporting: { progress: 0 } } }));
+    const name = project.name.replace(/[^\w\- ]+/g, '').trim() || 'openbeats';
+    try {
+      const result = await renderStemsZip(project, {
+        sampleRate,
+        processPlugin: isNative() ? processNativeClapOffline : undefined,
+        onProgress: (done, total) => set((s) => ({ ui: { ...s.ui, exporting: { progress: total ? done / total : 0 } } })),
+      });
+      if (!result) {
+        get().toast('Nothing to export — add channels or audio clips first');
+        return false;
+      }
+      const file = `${name}-stems.zip`;
+      if (isNative()) {
+        if (!(await saveBinaryNative(result.zip, file))) {
+          get().toast('The export was cancelled');
+          return false;
+        }
+        get().toast(`Saved ${result.count} stems`);
+      } else {
+        downloadBlob(new Blob([result.zip as BlobPart], { type: 'application/zip' }), file);
+        get().toast(`${result.count} stems exported — check your downloads`);
+      }
+      return true;
+    } catch (err) {
+      console.error(err);
+      const message = err instanceof Error ? err.message : String(err);
+      get().toast(message || 'Export failed — see the console for details');
       return false;
     } finally {
       set((s) => ({ ui: { ...s.ui, exporting: null } }));

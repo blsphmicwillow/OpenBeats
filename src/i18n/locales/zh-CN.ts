@@ -719,4 +719,6 @@ export const zhCN: Record<string, string> = {
   "Beat": "拍",
   "1 bar": "1 小节",
   "session mode": "会话模式",
+  "Export stems": "导出分轨",
+  "One 32-bit WAV per mixer insert, without master effects, in a .zip": "每个混音器插槽一个 32 位 WAV，不含主输出效果，打包为 .zip",
 };

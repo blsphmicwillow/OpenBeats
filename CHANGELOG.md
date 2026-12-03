@@ -12,6 +12,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Stem export
+
+- **Export stems** in the Export audio dialog renders one 32-bit float WAV per mixer insert that has channels on it, plus one for the Playlist's audio clips, and saves them as a single `.zip`.
+- Each stem is the full song with every other channel muted, solos ignored and the master inserts bypassed, so the stems line up from bar 1 and sum back to the pre-master mix. Frozen inserts use their freeze. Every stem is padded to the same length.
+
 ### Session view
 
 - A new **Session** tab is a clip launcher. Columns are Playlist tracks and rows are scenes. Put a pattern in any slot from its menu, then click to launch it.
