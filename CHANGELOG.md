@@ -5,6 +5,12 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 
 ## Unreleased
 
+### Mixer
+
+- Mixer folders: group strips under collapsible headers, then rename, recolour, mute, solo or freeze the whole folder in one action. Collapsed folders are saved with layouts.
+- Strip freeze: freeze a channel-fed strip in Song mode so its channels and inserts render once and play as audio, while the fader, pan, mute, solo, sends, routing and automation stay live. An out-of-date freeze keeps playing with a badge until you refreeze it.
+- Convert a frozen strip to a Playlist audio clip, or unfreeze it to return to live instruments. Missing frozen media falls back to live for that playback pass.
+
 ### Updates
 
 - OpenBeats updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.
