@@ -10,6 +10,11 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 - Stem export keeps sidechain ducking. Each stem used to derive its ducks from its own muted copy of the song, where the key strip is silent, so a ducked stem lost the pump and no longer summed to the mix. The schedule now comes from the whole song, and a frozen key strip leaves stems un-ducked exactly as it leaves the mix. Soloing a channel no longer removes the pump either, since stems ignore solos.
 - Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.
 
+### Tutorial
+
+- The guided tour is rewritten for today's OpenBeats: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.
+- The tour is translated into every interface language, highlights the Record button, Session view, master meter and Settings button it talks about, and renders keys as keycaps.
+
 ### Changelog tab
 
 - The Changelog tab now opens with **In this build**: everything that arrived through automatic updates since the last numbered release, generated from the same notes as `CHANGELOG.md` so the two cannot drift.

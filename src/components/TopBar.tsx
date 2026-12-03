@@ -306,6 +306,7 @@ export function TopBar() {
         </button>
         <button
           className={`tbtn rec ${transport.record ? 'active' : ''}`}
+          data-tour="record"
           onClick={toggleRecord}
           title={t('Record arm (R)')}
           aria-label={t('Record arm')}
@@ -456,6 +457,7 @@ export function TopBar() {
       <div className="tb-group master-group">
         <button
           className="meter-button"
+          data-tour="analyzer"
           onClick={() => setUI({ analyzerOpen: !ui.analyzerOpen })}
           title={t('Master analyzer')}
           aria-label={t('Master analyzer')}
@@ -518,7 +520,7 @@ export function TopBar() {
         <button className="tbtn" onClick={() => setUI({ pluginsOpen: true })} data-tour="plugins" title={t('Browse VST3/CLAP plugins')} aria-label={t('Open plugin library')}>
           Plugins
         </button>
-        <button className="tbtn" onClick={() => setUI({ settingsOpen: true })} title={t('Settings (F11)')} aria-label={t('Open settings')} data-tour="settings">
+        <button className="tbtn" data-tour="settings" onClick={() => setUI({ settingsOpen: true })} title={t('Settings (F11)')} aria-label={t('Open settings')} data-tour="settings">
           <IconGear size={13} />
         </button>
         <button className="tbtn" onClick={() => setUI({ aboutOpen: true })} data-tour="help" title={t('Manual, shortcuts and credits (F1)')} aria-label={t('Open manual and shortcuts')}>

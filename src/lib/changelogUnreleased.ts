@@ -10,6 +10,13 @@ export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
     ],
   },
   {
+    title: "Tutorial",
+    items: [
+      "The guided tour is rewritten for today's OpenBeats: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.",
+      "The tour is translated into every interface language, highlights the Record button, Session view, master meter and Settings button it talks about, and renders keys as keycaps.",
+    ],
+  },
+  {
     title: "Changelog tab",
     items: [
       "The Changelog tab now opens with **In this build**: everything that arrived through automatic updates since the last numbered release, generated from the same notes as `CHANGELOG.md` so the two cannot drift.",

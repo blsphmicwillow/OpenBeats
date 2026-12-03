@@ -1,282 +1,171 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useApp } from '../store';
 import { APP_VERSION } from '../lib/version';
 import type { WorkspaceTab } from '../model/types';
+import { useT } from '../i18n/useT';
+import { richText } from '../ui/richText';
 
 interface Step {
   title: string;
-  body: React.ReactNode;
+  /** Paragraphs; **bold**, `code` and [[Key]] marks are rendered. */
+  body: string[];
+  bullets?: string[];
   target?: string;
   tab?: WorkspaceTab;
   needsBrowser?: boolean;
 }
 
-const STEPS: Step[] = [
-  {
-    title: `Welcome to OpenBeats ${APP_VERSION}`,
-    body: (
-      <>
-        <p>
-          This is an open-source beatmaking studio with a pattern-based workflow: channels feed a rack, patterns hold the
-          notes, and the playlist arranges them into a song.
-        </p>
-        <p>
-          A demo called <b>Neon Drift</b> is already loaded. Press <span className="kbd">Space</span> to hear it, then take
-          this tour — Help ▸ Tutorial replays it any time.
-        </p>
-        <ul>
-          <li>The desktop build runs its own Rust audio engine and plays a short chime on startup.</li>
-          <li>Everything you change is autosaved, so a crash never loses the song.</li>
-          <li>Nothing here is a copy of another studio: it is original GPL software.</li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    title: 'Transport, tempo and mix',
-    body: (
-      <>
-        <p>
-          <b>PAT / SONG</b> switches between looping the current pattern and playing the playlist arrangement. Drag the
-          tempo display (or scroll it) to change BPM, and use the swing knob for a shuffled feel.
-        </p>
-        <p>
-          <b>Loop</b> follows the orange bar in the playlist, <b>Metro</b> adds a click, and the master knob sets the final
-          level. <b>Bounce</b> opens the export dialog and renders faster than real time; <b>R</b> arms QWERTY recording.
-        </p>
-      </>
-    ),
-    target: '[data-tour="transport"]',
-  },
-  {
-    title: 'The browser',
-    body: (
-      <>
-        <p>
-          <b>Packs</b> holds imported samples above the built-in instruments. Single-click auditions on a preview stream
-          that never interrupts playback, and double-click adds an instrument or loads a sample.
-        </p>
-        <p>
-          The <b>Projects</b> tab saves and opens <span className="code">.obeats</span> songs; <b>Samples</b> lists your
-          one-shots and drops. Search filters every tab at once.
-        </p>
-      </>
-    ),
-    target: '[data-tour="browser"]',
-    needsBrowser: true,
-  },
-  {
-    title: 'Packs and previews',
-    body: (
-      <>
-        <p>
-          <b>Import pack</b> takes a folder or a <span className="code">.zip</span>. OpenBeats scans it recursively and
-          tags each sample from its name and folder — kick, snare, hat, 808, bass and more.
-        </p>
-        <p>
-          Click a sample to hear it, double-click to load it as a channel. The ■ button stops the preview without touching
-          the song.
-        </p>
-        <ul>
-          <li>Previews decode wav, mp3, ogg, flac and m4a on every platform.</li>
-          <li>The pack index is kept locally, so packs survive a restart.</li>
-        </ul>
-      </>
-    ),
-    target: '[data-tour="pack-import"]',
-    needsBrowser: true,
-  },
-  {
-    title: 'The Channel Rack',
-    body: (
-      <>
-        <p>
-          Every row is an instrument. Click the name to hear it, use <b>M</b> and <b>S</b> to mute or solo, and watch the
-          thin meter for its level. The gear opens the instrument: preset, tone, envelope, transposition and routing.
-        </p>
-        <p>Right-click a row for clone, relink, unload, transpose and delete. <b>+ Channel</b> adds another one.</p>
-      </>
-    ),
-    target: '[data-tour="rack"]',
-  },
-  {
-    title: 'Ten new instruments',
-    body: (
-      <>
-        <p>
-          Beyond the classic drums and synths, the rack now ships ten original engines: <b>Anvil</b> (modelled drum),
-          <b>Prism</b> (additive), <b>Sundial</b> (analog poly), <b>Cordwood</b> (physical string), <b>Vector Nine</b> (FM),
-          <b>Acid Well</b> (resonant bass), <b>Dice</b> (generative), <b>Dust Devil</b> (granular), <b>Chatter</b>
-          (formant voice) and <b>Hammer Felt</b> (felted piano).
-        </p>
-        <p>
-          Audition them in the browser or pick one from the channel's Instrument menu. Tone, Decay, Attack and Release
-          shape each engine. ENGINE: Web Audio only — the desktop build plays the closest native voice for these ten.
-        </p>
-      </>
-    ),
-    target: '[data-tour="rack"]',
-  },
-  {
-    title: 'Step sequencing',
-    body: (
-      <>
-        <p>
-          These squares are the selected pattern. Click to place a note, right-click to clear the channel. Each step
-          writes a real note, so it appears in the piano roll too — the two are the same data.
-        </p>
-        <p>
-          Change the pattern length next to the pattern name, and switch patterns to build sections. The top bar’s pattern
-          menu clones or deletes them.
-        </p>
-      </>
-    ),
-    target: '[data-tour="steps"]',
-  },
-  {
-    title: 'The Playlist',
-    body: (
-      <>
-        <p>
-          Double-click an empty lane to paint the selected pattern as a clip. Drag clips to arrange, drag their right edge
-          to lengthen, right-click for clone and track moves.
-        </p>
-        <ul>
-          <li>Drag the orange loop bar to set the loop; drag the playhead to scrub.</li>
-          <li>Dragging near the left or right edge scrolls the timeline — clips, loop and playhead stay under the pointer.</li>
-          <li>Tracks have mute, solo and a collapse switch; song mode plays the arrangement.</li>
-        </ul>
-      </>
-    ),
-    target: '[data-tour="playlist"]',
-    tab: 'playlist',
-  },
-  {
-    title: 'The Piano Roll',
-    body: (
-      <>
-        <p>
-          Click the grid to draw notes with the current length, drag a note to move it, drag its right edge to resize, and
-          double-click to delete. The velocity lane at the bottom shapes how hard each note hits.
-        </p>
-        <p>
-          Choose a key and scale to shade safe notes, then use <b>Quantise</b> to tidy timing. The chips show the detected
-          song key and the chord under the playhead. Dragging near an edge auto-scrolls the grid in both directions.
-        </p>
-      </>
-    ),
-    target: '[data-tour="pianoroll"]',
-    tab: 'pianoroll',
-  },
-  {
-    title: 'The Mixer',
-    body: (
-      <>
-        <p>
-          Each channel feeds an insert strip with a fader, pan, mute/solo and an insert chain. The demo routes drums to a
-          <b> Drums Bus</b> and the music to a <b>Music Bus</b>; both then feed the master.
-        </p>
-        <p>
-          Click a strip to edit its chain below: EQ, compressor, delay, reverb, drive and filter. Add a send to share one
-          reverb across several strips. Routing is free-form — OpenBeats refuses routes that would feed back.
-        </p>
-      </>
-    ),
-    target: '[data-tour="mixer"]',
-    tab: 'mixer',
-  },
-  {
-    title: 'Linked channels, chains and layouts',
-    body: (
-      <>
-        <p>
-          <b>Linked</b> in the rack creates a channel with its own playlist track and mixer strip. Right-click a channel
-          and choose <b>Relink</b> to move it onto a fresh track and strip while its inserts, sends, gain, pan and group
-          come along.
-        </p>
-        <p>
-          On a mixer strip, <b>Chains</b> saves the insert chain as a template and recalls it on any other strip,
-          including the master. In Settings ▸ Appearance, save panel sizes, browser state, the active view and collapsed
-          groups as a named workspace layout; the View menu lists saved layouts and ticks the one in effect.
-        </p>
-      </>
-    ),
-    target: '[data-tour="mixer"]',
-  },
-  {
-    title: 'Bounce, save and interchange',
-    body: (
-      <>
-        <p>
-          <b>Bounce</b> opens the export dialog: WAV 16/24-bit and FLAC render in the app, while MP3, OGG and M4A use
-          ffmpeg, each with optional mastering. <b>Save</b> writes a portable{' '}
-          <span className="code">.obeats</span> project with channels, patterns, clips and mixer state.
-        </p>
-        <p>
-          File ▸ Import / export song… moves music through MIDI, and imports Live Set (.als) and REAPER (.rpp) projects.
-          Projects autosave, and the Projects dialog reopens old songs.
-        </p>
-      </>
-    ),
-    target: '[data-tour="bounce"]',
-  },
-  {
-    title: 'Audio, input and Dev Mode',
-    body: (
-      <>
-        <p>
-          Settings ▸ Audio picks the output device, low-latency mode, cue gain and a test tone. Below that, the input panel
-          monitors a microphone, records a take to WAV and shows a tuner while you play.
-        </p>
-        <p>
-          <b>Dev Mode</b> reveals raw device strings, host APIs, channel counts and sample rates. The other tabs hold
-          appearance, accessibility, workflow and keyboard shortcuts.
-        </p>
-      </>
-    ),
-    target: '[data-tour="settings"]',
-  },
-  {
-    title: 'Plugins, help and feedback',
-    body: (
-      <>
-        <p>
-          <b>Plugins</b> opens the VST3/CLAP library. <b>F1</b> opens the full manual and every shortcut; the same dialog
-          hosts <b>Suggestions &amp; Fixes</b>, which sends a report with your OS and version.
-        </p>
-        <p>
-          Help ▸ Check for updates compares your build with the newest GitHub release, and the Changelog tab keeps the
-          notes offline.
-        </p>
-      </>
-    ),
-    target: '[data-tour="help"]',
-  },
-  {
-    title: 'You are ready',
-    body: (
-      <>
-        <p>
-          Start from the demo or File ▸ New project. Save an <span className="code">.obeats</span> file to keep a song, and
-          export audio when it is done.
-        </p>
-        <p>
-          Try <span className="kbd">Ctrl</span>+<span className="kbd">K</span> for the command palette, and{' '}
-          <span className="kbd">F11</span> for settings. The studio is GPL-3.0: read it, change it, share it. Have fun —
-          and make something loud.
-        </p>
-      </>
-    ),
-  },
-];
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+/** The tour, in order. Every string is a literal t() call so the translation coverage test sees it. */
+export function tutorialSteps(t: T): Step[] {
+  return [
+    {
+      title: t('Welcome to OpenBeats {version}', { version: APP_VERSION }),
+      body: [
+        t('OpenBeats is an open-source studio built around patterns: channels play in the rack, patterns hold the notes, the Playlist arranges them into a song and the Session view launches them live.'),
+        t('A demo song is loaded. Press [[Space]] to hear it, then follow this tour. Help ▸ Tutorial replays it any time, and [[←]] / [[→]] move between steps.'),
+      ],
+      bullets: [
+        t('Everything autosaves, and History keeps snapshots you can compare and restore.'),
+        t('The desktop app plays through its own Rust audio engine and updates itself in the background.'),
+      ],
+    },
+    {
+      title: t('Transport, tempo and groove'),
+      body: [
+        t('**PAT / SONG** switches between looping the current pattern and playing the whole arrangement. Drag or scroll the tempo to change BPM, and turn **Swing** for a shuffled feel.'),
+        t('**Loop** follows the loop bar in the Playlist, the metronome adds a click, and the master knob sets the final level.'),
+      ],
+      target: '[data-tour="transport"]',
+    },
+    {
+      title: t('Recording'),
+      body: [
+        t('**Record** (or [[R]]) arms note recording from a MIDI keyboard or your computer keys; the 🎙 button next to it records audio from your input onto the Playlist.'),
+        t('Press Play with either armed to start a take. Settings ▸ Audio adds a one or two bar **count-in** with a countdown beside Play. Every take is one undo step.'),
+      ],
+      target: '[data-tour="record"]',
+    },
+    {
+      title: t('Browser and sample packs'),
+      body: [
+        t('The browser holds your imported packs above the built-in instruments. Click to audition without stopping the song, double-click to load a sample or add an instrument.'),
+        t('**Import pack** takes a folder or a `.zip`, scans it and tags each sample (kick, snare, 808, vocal…). **Projects** opens your saved songs.'),
+      ],
+      target: '[data-tour="browser"]',
+      needsBrowser: true,
+    },
+    {
+      title: t('The Channel Rack'),
+      body: [
+        t('Each row is an instrument: almost thirty original synths and drum engines, or any sample. Click a name to hear it, **M** / **S** mute and solo, and the panel below edits the sound and its mixer route.'),
+        t('Right-click a row to clone, transpose, relink or delete it. **+ Ch** adds a channel, and **Linked** adds one with its own Playlist track and mixer strip.'),
+      ],
+      target: '[data-tour="rack"]',
+    },
+    {
+      title: t('Steps and velocity'),
+      body: [
+        t('Click a step to place a note and right-click to clear it. Steps and the piano roll are the same notes, so edits show up in both.'),
+        t('**Graph** opens a velocity lane under the selected channel: drag across it to draw accents, Alt+click to reset a step.'),
+      ],
+      target: '[data-tour="steps"]',
+    },
+    {
+      title: t('The Piano Roll'),
+      body: [
+        t('Click to draw, drag to move, drag an edge to resize. Shift+drag selects a box of notes; [[Ctrl]]+[[C]] / [[V]] / [[D]] copy, paste and duplicate, and arrows nudge or transpose.'),
+        t('Pick a key and scale to shade its notes. **Tools** quantizes, humanizes, strums and arpeggiates; **stamp** turns each click into a chord, in key if you like; **Ghosts** shows the other channels.'),
+      ],
+      target: '[data-tour="pianoroll"]',
+      tab: 'pianoroll',
+    },
+    {
+      title: t('The Playlist'),
+      body: [
+        t('Double-click a lane to paint the selected pattern as a clip, then drag clips to arrange the song. Drop audio files here too.'),
+        t('Right-click an audio clip to **Slice…** it at its transients, stretch or pitch it, clean it up, open the spectral editor or separate it into drums, bass, vocals and other.'),
+      ],
+      target: '[data-tour="playlist"]',
+      tab: 'playlist',
+    },
+    {
+      title: t('Session view'),
+      body: [
+        t('Session is a clip launcher: columns are Playlist tracks, rows are scenes. Put a pattern in a slot, click it, and it starts on the next bar, beat or 1/16.'),
+        t('**▶** on a row launches a whole scene, ■ stops a track, and **Stop all clips** ends everything on the boundary. Use it to jam ideas before you arrange them.'),
+      ],
+      target: '[data-tour="session"]',
+      tab: 'session',
+    },
+    {
+      title: t('The Mixer'),
+      body: [
+        t('Every channel feeds an insert strip with fader, pan, mute, solo and an effect chain. Sends share one reverb across many strips, and routing refuses anything that would feed back.'),
+        t('Set **duck from** to pump a strip from another one (kick → bass), group strips in folders, and freeze heavy strips to audio to save CPU.'),
+      ],
+      target: '[data-tour="mixer"]',
+      tab: 'mixer',
+    },
+    {
+      title: t('MIDI keyboards and controllers'),
+      body: [
+        t('Plug in a MIDI keyboard and it plays the selected channel with velocity and sustain. Settings ▸ Audio ▸ MIDI keyboard picks the device.'),
+        t('Right-click a fader or knob and choose **Link to MIDI controller**, then move a hardware knob: that control follows it from then on.'),
+      ],
+      target: '[data-tour="mixer"]',
+      tab: 'mixer',
+    },
+    {
+      title: t('Master analyzer and reference'),
+      body: [
+        t('Click the master meter for a floating analyzer: spectrum, stereo field, LUFS loudness, peaks and phase correlation.'),
+        t('Load a finished song as a **Reference**, match its loudness and flip **A / B** while the song plays to compare your mix honestly.'),
+      ],
+      target: '[data-tour="analyzer"]',
+    },
+    {
+      title: t('Export, stems and interchange'),
+      body: [
+        t('**Bounce** renders WAV and FLAC in the app, or MP3, OGG and M4A with optional mastering. **Export stems** saves one WAV per mixer strip in a `.zip`.'),
+        t('File ▸ Import / export moves songs through MIDI and imports Ableton Live and REAPER projects. **Save** writes a readable `.obeats` project.'),
+      ],
+      target: '[data-tour="bounce"]',
+    },
+    {
+      title: t('Settings and updates'),
+      body: [
+        t('Settings holds audio devices, input, MIDI, appearance, themes, language, accessibility and every keyboard shortcut.'),
+        t('Updates install themselves and never restart mid-session. The **Changelog** tab lists what arrived in this build.'),
+      ],
+      target: '[data-tour="settings"]',
+    },
+    {
+      title: t('Plugins and help'),
+      body: [
+        t('**Plugins** opens the VST3 / CLAP library. [[F1]] opens the manual with every shortcut, and Help links to Discord and the bug tracker.'),
+      ],
+      target: '[data-tour="help"]',
+    },
+    {
+      title: t('You are ready'),
+      body: [
+        t('Start from the demo or File ▸ New project. [[Ctrl]]+[[K]] opens the command palette, which finds any action by name.'),
+        t('OpenBeats is GPL-3.0: read it, change it, share it. Now make something loud.'),
+      ],
+    },
+  ];
+}
 
 export function Tutorial() {
+  const t = useT();
   const stepIndex = useApp((s) => s.ui.tutorialStep);
   const browserOpen = useApp((s) => s.ui.browserOpen);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   // The browser panel is hidden on narrow screens, so drop its tour stops there.
-  const steps = STEPS.filter((s) => !s.needsBrowser || window.innerWidth > 1020);
+  const steps = useMemo(() => tutorialSteps(t).filter((s) => !s.needsBrowser || window.innerWidth > 1020), [t]);
   const step = stepIndex === null ? null : steps[Math.min(stepIndex, steps.length - 1)];
 
   useEffect(() => {
@@ -310,7 +199,7 @@ export function Tutorial() {
   const finish = () => {
     useApp.getState().patchSettings({ tutorialDone: true });
     useApp.getState().setUI({ tutorialStep: null, tab: 'playlist' });
-    useApp.getState().hint('Tour finished — Help ▸ Tutorial replays it any time.');
+    useApp.getState().hint(t('Tour finished — Help ▸ Tutorial replays it any time.'));
   };
 
   const go = (delta: number) => {
@@ -382,7 +271,16 @@ export function Tutorial() {
             {stepIndex + 1}/{steps.length}
           </span>
         </h3>
-        {step.body}
+        {step.body.map((text) => (
+          <p key={text}>{richText(text)}</p>
+        ))}
+        {step.bullets && (
+          <ul>
+            {step.bullets.map((text) => (
+              <li key={text}>{richText(text)}</li>
+            ))}
+          </ul>
+        )}
         <div className="tour-actions">
           <div className="tour-dots">
             {steps.map((_, i) => (
@@ -390,15 +288,15 @@ export function Tutorial() {
             ))}
           </div>
           {stepIndex > 0 && (
-            <button className="btn ghost" onClick={() => go(-1)} title="Previous (←)">
-              Back
+            <button className="btn ghost" onClick={() => go(-1)} title={t('Previous (←)')}>
+              {t('Back')}
             </button>
           )}
-          <button className="btn ghost" onClick={finish} title="Skip (Esc)">
-            Skip
+          <button className="btn ghost" onClick={finish} title={t('Skip (Esc)')}>
+            {t('Skip')}
           </button>
-          <button className="btn primary" onClick={() => go(1)} title="Next (→ or Enter)">
-            {stepIndex === steps.length - 1 ? 'Start making beats' : 'Next'}
+          <button className="btn primary" onClick={() => go(1)} title={t('Next (→ or Enter)')}>
+            {stepIndex === steps.length - 1 ? t('Start making beats') : t('Next')}
           </button>
         </div>
       </div>
