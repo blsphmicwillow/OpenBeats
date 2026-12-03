@@ -12,6 +12,12 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### MIDI keyboard
+
+- Play the selected channel from any MIDI keyboard, at the played velocity, held until you let go. The sustain pedal works too. The desktop app reads MIDI natively on Windows, macOS and Linux; the web build uses Web MIDI.
+- With Record armed and the transport running, played notes are written to the current pattern with their real length and velocity, snapped to the grid if you like. Each take is one undo step.
+- **Settings → Audio → MIDI keyboard** turns input on or off, picks a device (or all of them) and sets snapping.
+
 ### Mixer
 
 - Mixer folders: group strips under collapsible headers, then rename, recolour, mute, solo or freeze the whole folder in one action. Collapsed folders are saved with layouts.

@@ -184,6 +184,8 @@ pub struct Voice {
     variant: u32,
     sample_rate: f32,
     active: bool,
+    /// MIDI pitch, so a held audition can be released by note-off.
+    pitch: u8,
 }
 
 impl Voice {
@@ -211,6 +213,7 @@ impl Voice {
             variant: 0,
             sample_rate: 48_000.0,
             active: false,
+            pitch: 0,
         }
     }
 
@@ -399,6 +402,19 @@ impl VoicePool {
         }
     }
 
+    /// Releases held voices of `pitch` (MIDI note-off). The attack and decay
+    /// finish first so the envelope never jumps; then the release runs.
+    pub fn release_pitch(&mut self, pitch: u8) {
+        for voice in &mut self.voices {
+            if voice.active && voice.pitch == pitch {
+                let adsr = &mut voice.adsr;
+                adsr.held_for = adsr
+                    .held_for
+                    .min(adsr.elapsed.max(adsr.attack_sec + adsr.decay_sec));
+            }
+        }
+    }
+
     /// Starts a voice for a channel. `duration` is the note length in seconds.
     pub fn trigger(
         &mut self,
@@ -456,6 +472,7 @@ impl VoicePool {
 
         let mut voice = Voice::silent();
         voice.preset = preset;
+        voice.pitch = pitch;
         voice.frequency = match preset {
             Preset::Kick => frequency * 3.0,
             Preset::Anvil => frequency * 2.2,
@@ -526,6 +543,25 @@ pub fn midi_to_freq(pitch: u8) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn released_held_voice_ends_after_its_release() {
+        let sample_rate = 8_000.0;
+        let mut pool = VoicePool::new(sample_rate, 4);
+        let ch = channel("lead");
+        pool.trigger(&ch, 60, 1.0, 30.0, 1.0);
+        pool.trigger(&ch, 64, 1.0, 30.0, 1.0);
+        for _ in 0..800 {
+            pool.next_frame();
+        }
+        assert_eq!(pool.active_voices(), 2);
+        pool.release_pitch(60);
+        // The release time comes from the channel; give it a generous margin.
+        for _ in 0..(sample_rate as usize * 3) {
+            pool.next_frame();
+        }
+        assert_eq!(pool.active_voices(), 1, "only the released pitch ends");
+    }
 
     fn channel(preset: &str) -> PlaybackChannel {
         PlaybackChannel {

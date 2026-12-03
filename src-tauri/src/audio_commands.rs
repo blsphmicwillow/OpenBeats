@@ -543,6 +543,7 @@ pub fn play_test_note(
     decay: Option<f32>,
     release: Option<f32>,
     tone: Option<f32>,
+    hold: Option<bool>,
 ) -> Result<(), String> {
     let mut guard = state
         .engine
@@ -570,7 +571,26 @@ pub fn play_test_note(
     guard
         .as_ref()
         .ok_or_else(|| "the audio engine did not start".to_string())?
-        .preview_note(channel, pitch, velocity.unwrap_or(0.85), 0.6);
+        // A held note (MIDI keyboard) sounds until `release_test_note`, at most 30 s.
+        .preview_note(
+            channel,
+            pitch,
+            velocity.unwrap_or(0.85),
+            if hold.unwrap_or(false) { 30.0 } else { 0.6 },
+        );
+    Ok(())
+}
+
+/// Releases held audition notes of one pitch (MIDI note-off).
+#[tauri::command]
+pub fn release_test_note(state: State<'_, AudioState>, pitch: u8) -> Result<(), String> {
+    let guard = state
+        .engine
+        .lock()
+        .map_err(|_| "the audio state is unavailable".to_string())?;
+    if let Some(engine) = guard.as_ref() {
+        engine.release_preview(pitch);
+    }
     Ok(())
 }
 

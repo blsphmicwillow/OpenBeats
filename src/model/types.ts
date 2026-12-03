@@ -354,6 +354,15 @@ export interface WorkspaceLayout {
   collapsedGroups: string[];
 }
 
+/** MIDI keyboard input. */
+export interface MidiPreferences {
+  enabled: boolean;
+  /** Port name, or '' for every connected input. */
+  device: string;
+  /** Snap recorded note starts and lengths to the piano roll grid. */
+  snapRecording: boolean;
+}
+
 export interface AudioPreferences {
   /** Host-qualified output id, including synthetic PipeWire/Pulse sink ids. */
   outputId: string | null;
@@ -404,6 +413,7 @@ export interface Settings {
   startupChime: boolean;
   /** Native output/input choice and per-device levels. */
   audio: AudioPreferences;
+  midi: MidiPreferences;
   reduceMotion: boolean;
   /** Stronger borders and text for low-vision use. */
   highContrast: boolean;

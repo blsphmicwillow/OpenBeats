@@ -32,6 +32,8 @@ hound = "3.5"
 discord-rich-presence = "1.1.0"
 # Suggestions webhook and GitHub release checks.
 reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
+# MIDI keyboard input (WebKitGTK and WKWebView have no Web MIDI).
+midir = "0.10"
 # Sample-pack import (.zip).
 zip = { version = "2", default-features = false, features = ["deflate"] }
 

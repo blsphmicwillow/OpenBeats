@@ -195,6 +195,11 @@ export function normalizeSettings(raw: Partial<Settings> | null): Settings {
         : null,
     autosaveMinutes: minutes,
     audio,
+    midi: {
+      enabled: raw.midi?.enabled !== false,
+      device: typeof raw.midi?.device === 'string' ? raw.midi.device : '',
+      snapRecording: raw.midi?.snapRecording !== false,
+    },
     keymap: { ...DEFAULT_KEYMAP, ...(raw.keymap ?? {}) },
     customTheme: { ...base.customTheme, ...(raw.customTheme ?? {}) },
     fxChains: Array.isArray(raw.fxChains) ? raw.fxChains : [],
@@ -778,6 +783,7 @@ export const useApp = create<AppState>((set, get) => ({
       nativeActive = false;
       void import('./lib/nativeAudio').then((mod) => mod.stopNativePlayback());
     }
+    finishMidiTake();
     stopAudioClips();
     stopFrozen();
     frozenFallback.clear();
@@ -2586,6 +2592,7 @@ export function transportNow(): number {
 }
 
 import { createsWebAudio, resolveAudioInit } from './lib/audioInit';
+import { MidiTake, type MidiEvent, type RecordedNote } from './lib/midi';
 import * as folders from './model/mixerFolders';
 import { captureIfDue as captureSnapshotIfDue } from './lib/snapshots';
 
@@ -2692,6 +2699,7 @@ async function pollNativeTransport() {
     return;
   }
   if (state.step !== store.transport.step) {
+    lastNativeStepAt = performance.now();
     useApp.setState((s) => ({ transport: { ...s.transport, step: state.step } }));
   }
 }
@@ -2728,6 +2736,128 @@ function startWebAudioPlayback(
     }
     playTimer = setInterval(() => tick(), 20);
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * MIDI keyboard
+ * ------------------------------------------------------------------ */
+
+/** Releases for held MIDI auditions, by pitch. */
+const heldMidi = new Map<number, () => void>();
+let midiTake: MidiTake | null = null;
+let midiTakeChannel: string | null = null;
+let midiTakeWrote = false;
+let lastNativeStepAt = 0;
+
+/** The playhead as a fractional 16th step, for recording played notes. */
+export function transportPositionSteps(): number {
+  const { transport, project } = useApp.getState();
+  const stepSec = stepsToSeconds(1, project.bpm);
+  if (nativeActive) {
+    const since = lastNativeStepAt ? (performance.now() - lastNativeStepAt) / 1000 : 0;
+    return transport.step + Math.min(0.999, since / stepSec);
+  }
+  if (!engine.ctx || !transport.playing) return transport.step;
+  return transport.anchorStep + Math.max(0, engine.now - transport.anchorTime) / stepSec;
+}
+
+function holdPitch(channel: Channel, pitch: number, velocity: number) {
+  heldMidi.get(pitch)?.();
+  if (nativeShell()) {
+    void import('./lib/nativeAudio')
+      .then(({ nativePlayTestNote }) =>
+        nativePlayTestNote({
+          preset: channel.preset,
+          pitch,
+          velocity,
+          gain: channel.gain,
+          pan: channel.pan,
+          root: channel.root,
+          attack: channel.attack,
+          decay: channel.decay,
+          release: channel.release,
+          tone: channel.tone,
+          hold: true,
+        }),
+      )
+      .catch(() => {});
+    heldMidi.set(pitch, () => {
+      void import('./lib/nativeAudio')
+        .then(({ nativeReleaseTestNote }) => nativeReleaseTestNote(pitch))
+        .catch(() => {});
+    });
+    return;
+  }
+  if (!engine.ctx) {
+    // The first key press starts Web Audio; that note itself stays silent.
+    void useApp
+      .getState()
+      .initAudio()
+      .catch(() => false);
+    return;
+  }
+  heldMidi.set(pitch, engine.previewHold(channel, pitch, velocity));
+}
+
+function releasePitch(pitch: number) {
+  heldMidi.get(pitch)?.();
+  heldMidi.delete(pitch);
+}
+
+/** Writes finished take notes into the current pattern; the take's first write is its undo step. */
+function writeTakeNotes(notes: RecordedNote[]) {
+  const channelId = midiTakeChannel;
+  if (!notes.length || !channelId) return;
+  const first = !midiTakeWrote;
+  midiTakeWrote = true;
+  useApp.getState().patchProject(
+    (p) => {
+      const pat = currentPattern(p);
+      if (!pat) return;
+      const length = patternSteps(p, pat.id);
+      const list = pat.notes[channelId] ?? [];
+      for (const n of notes) {
+        const start = ((n.start % length) + length) % length;
+        list.push({ id: uid('n'), pitch: n.pitch, start, len: n.len, vel: n.vel });
+      }
+      pat.notes[channelId] = list;
+    },
+    { history: first },
+  );
+}
+
+/** Ends the current take: notes still held are written at the playhead. */
+export function finishMidiTake() {
+  if (midiTake) writeTakeNotes(midiTake.finish(transportPositionSteps()));
+  midiTake = null;
+  midiTakeChannel = null;
+  midiTakeWrote = false;
+}
+
+/** One parsed MIDI message: audition the selected channel, and record while armed and playing. */
+export function handleMidiEvent(event: MidiEvent, at: number = transportPositionSteps()) {
+  const { project, transport, settings } = useApp.getState();
+  const channel = project.channels.find((c) => c.id === project.selectedChannel) ?? project.channels[0];
+  if (!channel) return;
+  if (event.type === 'on') holdPitch(channel, event.pitch, event.velocity);
+  else if (event.type === 'off') releasePitch(event.pitch);
+
+  if (!(transport.record && transport.playing)) {
+    if (midiTake) finishMidiTake();
+    return;
+  }
+  if (!midiTake) {
+    midiTake = new MidiTake({ snap: settings.midi.snapRecording ? settings.snap || 1 : 0 });
+    midiTakeChannel = channel.id;
+    midiTakeWrote = false;
+  }
+  const done =
+    event.type === 'on'
+      ? midiTake.noteOn(event.pitch, event.velocity, at)
+      : event.type === 'off'
+        ? midiTake.noteOff(event.pitch, at)
+        : midiTake.pedal(event.down, at);
+  writeTakeNotes(done);
 }
 
 export function previewPitch(channel: Channel, pitch: number) {
