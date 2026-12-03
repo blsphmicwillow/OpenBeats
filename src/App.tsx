@@ -1,6 +1,6 @@
 import { useT } from './i18n/useT';
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
-import { finishMidiTake, handleMidiEvent, previewPitch, useApp, watchAudioTakes } from './store';
+import { finishMidiTake, handleMidiEvent, previewPitch, useApp, watchAudioTakes, watchReference } from './store';
 import { parseMidi } from './lib/midi';
 import { midiSupported, openMidi, type MidiConnection } from './lib/midiInput';
 import { themeById, themeVars } from './themes';
@@ -116,6 +116,8 @@ export default function App() {
 
   // Record + the audio arm + a rolling transport capture the input onto the Playlist.
   useEffect(() => watchAudioTakes(), []);
+  // Reference A/B follows the transport.
+  useEffect(() => watchReference(), []);
 
   useEffect(() => {
     // A MIDI keyboard plays the selected channel, and records while armed.

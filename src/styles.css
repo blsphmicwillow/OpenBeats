@@ -4163,3 +4163,39 @@ html, body { overflow: auto; }
   background: var(--chan-color, var(--accent));
   pointer-events: none;
 }
+
+/* Reference track A/B, inside the master analyzer. */
+.reference-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.reference-panel .tiny-note {
+  flex: 1 1 180px;
+}
+.reference-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.reference-info b {
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reference-info small,
+.reference-match small {
+  color: var(--dim);
+  font-size: 10.5px;
+}
+.reference-match {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}

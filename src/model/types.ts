@@ -513,6 +513,10 @@ export interface UIState {
   midiLearn: MidiTarget | null;
   /** Shows the velocity graph under the selected channel's steps. */
   stepGraph: boolean;
+  /** Reference A/B: which side you hear. */
+  referenceAB: 'mix' | 'ref';
+  /** Play the reference at the mix's loudness. */
+  referenceMatch: boolean;
   toast: string | null;
 }
 
@@ -534,4 +538,15 @@ export interface TransportSnapshot {
   bar: number;
   beat: number;
   startedAt: number;
+}
+
+/** A reference song loaded for A/B (runtime only). */
+export interface ReferenceTrack {
+  name: string;
+  /** Integrated loudness of the reference, LUFS. */
+  lufs: number;
+  duration: number;
+  /** Integrated loudness of the mix, or null before it is measured or when silent. */
+  mixLufs: number | null;
+  measuring: boolean;
 }

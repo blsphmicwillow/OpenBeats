@@ -16,6 +16,12 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Reference track
+
+- The master analyzer has a **Reference** row. **Load reference…** takes a finished song (WAV, MP3, OGG, FLAC), measures its integrated loudness, and renders your mix offline to measure it too.
+- **A · Mix / B · Reference** flips between them while the transport plays: B silences the mix and plays the reference from the song position, and A brings the mix back. **Match loudness** turns the reference up or down to your mix (shown in dB, up to ±24 dB), so you compare the balance instead of the volume. **Re-measure mix** updates the match after you change the mix.
+- The reference is not saved with the project. It plays through the system's default output, which can differ from the native engine's device, and the analyzer keeps measuring the mix, so it reads silence while B is on.
+
 ### Step graph
 
 - **Graph** in the channel rack header opens a velocity lane under the selected channel's steps. Drag across it to draw velocities. A fast sweep fills every step it passes, Alt+click resets a step to 85%, and ↑/↓ nudge a focused bar.

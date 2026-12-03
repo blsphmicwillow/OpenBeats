@@ -123,6 +123,34 @@ export class LoudnessMeter {
   }
 }
 
+/**
+ * Gated integrated loudness of a whole file (400 ms blocks, 100 ms hop, the
+ * same gates as LoudnessMeter). Filters each channel once, so it is linear in
+ * the file length.
+ */
+export function integratedLoudness(left: Float32Array, right: Float32Array, sr: number): number {
+  const [shelf, highpass] = kWeightingStages(sr);
+  const l = runBiquad(runBiquad(left, shelf), highpass);
+  const r = runBiquad(runBiquad(right, shelf), highpass);
+  const block = Math.max(1, Math.round(sr * 0.4));
+  const hop = Math.max(1, Math.round(sr * 0.1));
+  const n = Math.min(l.length, r.length);
+  // Prefix sums of squares make each block O(1).
+  const sums = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) sums[i + 1] = sums[i] + l[i] * l[i] + r[i] * r[i];
+  const powers: number[] = [];
+  for (let end = Math.min(block, n); end <= n; end += hop) {
+    const start = Math.max(0, end - block);
+    powers.push((sums[end] - sums[start]) / (end - start));
+    if (end === n) break;
+  }
+  const audible = powers.filter((p) => toLufs(p) > ABSOLUTE_GATE);
+  if (!audible.length) return -Infinity;
+  const gate = toLufs(audible.reduce((a, b) => a + b, 0) / audible.length) - RELATIVE_GATE;
+  const kept = audible.filter((p) => toLufs(p) > gate);
+  return kept.length ? toLufs(kept.reduce((a, b) => a + b, 0) / kept.length) : -Infinity;
+}
+
 /** Sample peak in dBFS. */
 export function peakDb(samples: Float32Array): number {
   let peak = 0;
