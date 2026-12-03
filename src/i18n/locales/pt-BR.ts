@@ -866,4 +866,13 @@ export const ptBR: Record<string, string> = {
   "Take out of folder": "Tirar da pasta",
   "Ungroup": "Desagrupar",
   "{count} tracks": "{count} faixas",
+  "Collect & save with media…": "Reunir e salvar com mídia…",
+  "Opened “{name}” with {count} media files": "“{name}” aberto com {count} arquivos de mídia",
+  "Relink missing media ({count})…": "Revincular mídia ausente ({count})…",
+  "Relink missing media…": "Revincular mídia ausente…",
+  "Relinked {count} media files": "{count} arquivos de mídia revinculados",
+  "Relinked {count}; {left} still missing": "{count} revinculados; ainda faltam {left}",
+  "Saved with {count} media files": "Salvo com {count} arquivos de mídia",
+  "Saved with {count} media files; {missing} could not be found": "Salvo com {count} arquivos de mídia; {missing} não foram encontrados",
+  "{count} media files are missing. File → Relink missing media… finds them.": "Faltam {count} arquivos de mídia. Arquivo → Revincular mídia ausente… os encontra.",
 };

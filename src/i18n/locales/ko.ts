@@ -863,4 +863,13 @@ export const ko: Record<string, string> = {
   "Take out of folder": "폴더에서 빼기",
   "Ungroup": "그룹 해제",
   "{count} tracks": "트랙 {count}개",
+  "Collect & save with media…": "미디어와 함께 모아서 저장…",
+  "Opened “{name}” with {count} media files": "“{name}”을(를) 미디어 파일 {count}개와 함께 열었습니다",
+  "Relink missing media ({count})…": "없는 미디어 다시 연결({count})…",
+  "Relink missing media…": "없는 미디어 다시 연결…",
+  "Relinked {count} media files": "미디어 파일 {count}개를 다시 연결했습니다",
+  "Relinked {count}; {left} still missing": "{count}개 다시 연결, {left}개는 아직 없음",
+  "Saved with {count} media files": "미디어 파일 {count}개와 함께 저장했습니다",
+  "Saved with {count} media files; {missing} could not be found": "미디어 파일 {count}개와 함께 저장했습니다. {missing}개는 찾지 못했습니다",
+  "{count} media files are missing. File → Relink missing media… finds them.": "미디어 파일 {count}개가 없습니다. 파일 → 없는 미디어 다시 연결…로 찾을 수 있습니다.",
 };

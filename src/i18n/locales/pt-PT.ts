@@ -863,4 +863,13 @@ export const ptPT: Record<string, string> = {
   "Take out of folder": "Tirar da pasta",
   "Ungroup": "Desagrupar",
   "{count} tracks": "{count} faixas",
+  "Collect & save with media…": "Reunir e guardar com multimédia…",
+  "Opened “{name}” with {count} media files": "“{name}” aberto com {count} ficheiros multimédia",
+  "Relink missing media ({count})…": "Voltar a ligar multimédia em falta ({count})…",
+  "Relink missing media…": "Voltar a ligar multimédia em falta…",
+  "Relinked {count} media files": "{count} ficheiros multimédia ligados de novo",
+  "Relinked {count}; {left} still missing": "{count} ligados; ainda faltam {left}",
+  "Saved with {count} media files": "Guardado com {count} ficheiros multimédia",
+  "Saved with {count} media files; {missing} could not be found": "Guardado com {count} ficheiros multimédia; {missing} não foram encontrados",
+  "{count} media files are missing. File → Relink missing media… finds them.": "Faltam {count} ficheiros multimédia. Ficheiro → Voltar a ligar multimédia em falta… encontra-os.",
 };

@@ -11,6 +11,12 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 - Stem export keeps sidechain ducking. Each stem used to derive its ducks from its own muted copy of the song, where the key strip is silent, so a ducked stem lost the pump and no longer summed to the mix. The schedule now comes from the whole song, and a frozen key strip leaves stems un-ducked exactly as it leaves the mix. Soloing a channel no longer removes the pump either, since stems ignore solos.
 - Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.
 
+### Portable projects
+
+- **File → Collect & save with media…** writes one `.obeatspack` file holding the project, every audio clip and frozen-strip recording, and the one-shot samples loaded on channels. Open it on another computer (File → Open project…) and everything plays straight away.
+- Reopened projects now decode their audio clips at once, so they draw and play without re-importing anything. Before this, only export reloaded them.
+- When a project points at audio this computer does not have, a notice says how many files are missing, and **File → Relink missing media…** lets you pick files: they are matched by name, stored, and every clip that used them is updated in one undo step.
+
 ### Playlist folders
 
 - Group Playlist tracks into **folders**: right-click a track → **Folder** → **New folder with this track**, then add others the same way. Members sit together under a header row with their own colour stripe.

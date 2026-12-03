@@ -11,6 +11,14 @@ export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
     ],
   },
   {
+    title: "Portable projects",
+    items: [
+      "**File → Collect & save with media…** writes one `.obeatspack` file holding the project, every audio clip and frozen-strip recording, and the one-shot samples loaded on channels. Open it on another computer (File → Open project…) and everything plays straight away.",
+      "Reopened projects now decode their audio clips at once, so they draw and play without re-importing anything. Before this, only export reloaded them.",
+      "When a project points at audio this computer does not have, a notice says how many files are missing, and **File → Relink missing media…** lets you pick files: they are matched by name, stored, and every clip that used them is updated in one undo step.",
+    ],
+  },
+  {
     title: "Playlist folders",
     items: [
       "Group Playlist tracks into **folders**: right-click a track → **Folder** → **New folder with this track**, then add others the same way. Members sit together under a header row with their own colour stripe.",

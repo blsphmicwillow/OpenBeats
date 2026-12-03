@@ -866,4 +866,13 @@ export const de: Record<string, string> = {
   "Take out of folder": "Aus dem Ordner nehmen",
   "Ungroup": "Gruppierung aufheben",
   "{count} tracks": "{count} Spuren",
+  "Collect & save with media…": "Sammeln & mit Medien speichern…",
+  "Opened “{name}” with {count} media files": "„{name}“ mit {count} Mediendateien geöffnet",
+  "Relink missing media ({count})…": "Fehlende Medien neu verknüpfen ({count})…",
+  "Relink missing media…": "Fehlende Medien neu verknüpfen…",
+  "Relinked {count} media files": "{count} Mediendateien neu verknüpft",
+  "Relinked {count}; {left} still missing": "{count} neu verknüpft; {left} fehlen noch",
+  "Saved with {count} media files": "Mit {count} Mediendateien gespeichert",
+  "Saved with {count} media files; {missing} could not be found": "Mit {count} Mediendateien gespeichert; {missing} wurden nicht gefunden",
+  "{count} media files are missing. File → Relink missing media… finds them.": "{count} Mediendateien fehlen. Datei → Fehlende Medien neu verknüpfen… findet sie.",
 };

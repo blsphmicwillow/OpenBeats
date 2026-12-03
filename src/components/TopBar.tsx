@@ -67,6 +67,16 @@ export function TopBar() {
 
   const [openName, setOpenName] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const relinkRef = useRef<HTMLInputElement>(null);
+  const missingMedia = useApp((s) => s.missingMedia);
+  const bundleItems: MenuItem[] = [
+    { label: t('Collect & save with media…'), onClick: () => void useApp.getState().saveProjectBundle() },
+    {
+      label: missingMedia.length ? t('Relink missing media ({count})…', { count: missingMedia.length }) : t('Relink missing media…'),
+      disabled: !missingMedia.length,
+      onClick: () => relinkRef.current?.click(),
+    },
+  ];
   const bpmDrag = useRef<{ y: number; bpm: number } | null>(null);
 
   const show = (e: React.MouseEvent<HTMLButtonElement>, name: string, items: MenuItem[]) => {
@@ -90,6 +100,7 @@ export function TopBar() {
     { separator: true },
     { label: t('Open project…'), shortcut: 'Ctrl+O', onClick: () => fileRef.current?.click() },
     { label: t('Save project as…'), shortcut: 'Ctrl+S', onClick: saveProjectFile },
+    ...bundleItems,
     { label: t('Import / export song…'), onClick: () => setUI({ exchangeOpen: true }) },
     { label: t('Import pack folder…'), onClick: () => importPack('folder') },
     { label: t('Import pack .zip…'), onClick: () => importPack('zip') },
@@ -217,6 +228,7 @@ export function TopBar() {
     { label: t('Load demo song'), onClick: () => newProject('demo') },
     { label: t('Open project…'), onClick: () => fileRef.current?.click() },
     { label: t('Save project as…'), onClick: saveProjectFile },
+    ...bundleItems,
     { label: t('Import / export song…'), onClick: () => setUI({ exchangeOpen: true }) },
     { label: t('Import pack folder…'), onClick: () => importPack('folder') },
     { label: t('Import pack .zip…'), onClick: () => importPack('zip') },
@@ -533,11 +545,24 @@ export function TopBar() {
       <input
         ref={fileRef}
         type="file"
-        accept=".obeats,.json,application/json"
+        accept=".obeats,.obeatspack,.json,application/json,application/zip"
         style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void openProjectFile(file);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={relinkRef}
+        type="file"
+        multiple
+        accept="audio/*,.wav,.mp3,.ogg,.flac,.aif,.aiff,.m4a"
+        style={{ display: 'none' }}
+        aria-label={t('Relink missing media…')}
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          if (files.length) void useApp.getState().relinkMedia(files);
           e.target.value = '';
         }}
       />
