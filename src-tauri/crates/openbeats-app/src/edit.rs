@@ -608,3 +608,116 @@ impl Project {
         }
     }
 }
+
+/// A playlist marker: an arrangement landmark in 16th steps.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Marker {
+    pub id: String,
+    pub name: String,
+    pub start: f64,
+}
+
+impl Project {
+    /// Markers sorted by position; malformed entries are skipped.
+    pub fn marker_list(&self) -> Vec<Marker> {
+        let mut out: Vec<Marker> = self
+            .markers
+            .iter()
+            .filter_map(|m| {
+                Some(Marker {
+                    id: m["id"].as_str()?.to_string(),
+                    name: m["name"].as_str().unwrap_or("Marker").to_string(),
+                    start: m["start"].as_f64().unwrap_or(0.0).max(0.0),
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.name.cmp(&b.name)));
+        out
+    }
+
+    fn sort_markers(&mut self) {
+        self.markers.sort_by(|a, b| {
+            a["start"]
+                .as_f64()
+                .unwrap_or(0.0)
+                .total_cmp(&b["start"].as_f64().unwrap_or(0.0))
+        });
+    }
+
+    pub fn add_marker(&mut self, step: f64) -> String {
+        let id = uid("mk");
+        let name = format!("Marker {}", self.markers.len() + 1);
+        self.markers
+            .push(serde_json::json!({ "id": id, "name": name, "start": step.max(0.0).round() }));
+        self.sort_markers();
+        id
+    }
+
+    fn marker_mut(&mut self, id: &str) -> Option<&mut Map<String, Value>> {
+        self.markers
+            .iter_mut()
+            .filter_map(Value::as_object_mut)
+            .find(|m| m.get("id").and_then(Value::as_str) == Some(id))
+    }
+
+    pub fn move_marker(&mut self, id: &str, step: f64) {
+        if let Some(m) = self.marker_mut(id) {
+            m.insert("start".into(), step.max(0.0).round().into());
+        }
+        self.sort_markers();
+    }
+
+    pub fn rename_marker(&mut self, id: &str, name: &str) {
+        let name: String = name.trim().chars().take(64).collect();
+        if let Some(m) = self.marker_mut(id) {
+            m.insert(
+                "name".into(),
+                if name.is_empty() {
+                    "Marker".into()
+                } else {
+                    name
+                }
+                .into(),
+            );
+        }
+    }
+
+    pub fn remove_marker(&mut self, id: &str) {
+        self.markers.retain(|m| m["id"].as_str() != Some(id));
+    }
+
+    /// The nearest marker after (`dir > 0`) or before the step.
+    pub fn neighbour_marker(&self, step: f64, dir: i32) -> Option<Marker> {
+        let list = self.marker_list();
+        if dir > 0 {
+            list.into_iter().find(|m| m.start > step + 0.001)
+        } else {
+            list.into_iter().rev().find(|m| m.start < step - 0.001)
+        }
+    }
+
+    /// Loops from a marker to the next one (at least a bar), or to the song end.
+    pub fn loop_from_marker(&mut self, id: &str) -> bool {
+        let list = self.marker_list();
+        let Some(i) = list.iter().position(|m| m.id == id) else {
+            return false;
+        };
+        let start = list[i].start;
+        let fallback = crate::playback::song_steps(self) as f64;
+        let end = (start + 16.0).max(list.get(i + 1).map_or(fallback, |m| m.start));
+        self.set_loop(start, end);
+        self.loop_enabled = true;
+        true
+    }
+
+    /// Sets the loop window; the end is kept at least one step after the start.
+    pub fn set_loop(&mut self, start: f64, end: f64) {
+        let (a, b) = if end < start {
+            (end, start)
+        } else {
+            (start, end)
+        };
+        self.loop_start = a.max(0.0).round();
+        self.loop_end = b.round().max(self.loop_start + 1.0);
+    }
+}

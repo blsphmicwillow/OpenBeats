@@ -50,5 +50,8 @@
   "Connect all": "Alle verbinden",
   "Disconnect": "Trennen",
   "MIDI learn": "MIDI-Learn",
-  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Bewege einen Regler oder Fader an deinem MIDI-Controller … (Umschalt+Klick entfernt eine Verknüpfung)"
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Bewege einen Regler oder Fader an deinem MIDI-Controller … (Umschalt+Klick entfernt eine Verknüpfung)",
+  "Marker": "Marker",
+  "Add marker": "Marker hinzufügen",
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Umschalt+Ziehen im Lineal setzt die Schleife, ihre Enden ziehen passt sie an. M setzt einen Marker; Alt+←/→ springt zwischen Markern."
 }

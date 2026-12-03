@@ -50,5 +50,8 @@
   "Connect all": "Połącz wszystkie",
   "Disconnect": "Rozłącz",
   "MIDI learn": "MIDI learn",
-  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Porusz pokrętłem lub suwakiem kontrolera MIDI… (Shift+klik usuwa powiązanie)"
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Porusz pokrętłem lub suwakiem kontrolera MIDI… (Shift+klik usuwa powiązanie)",
+  "Marker": "Znacznik",
+  "Add marker": "Dodaj znacznik",
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+przeciągnij po linijce, aby ustawić pętlę; przeciągnij jej końce, aby ją dopasować. M dodaje znacznik; Alt+←/→ przeskakuje między znacznikami."
 }

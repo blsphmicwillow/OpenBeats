@@ -180,3 +180,33 @@ fn snapshots_and_diff() {
         .unwrap();
     assert_eq!(tempo.vars[1], ("to", "128".to_string()));
 }
+
+#[test]
+fn markers_and_loop_ranges() {
+    let mut p = demo();
+    p.markers.clear();
+    let a = p.add_marker(32.4);
+    let b = p.add_marker(0.0);
+    let list = p.marker_list();
+    assert_eq!(
+        list.iter().map(|m| m.start).collect::<Vec<_>>(),
+        vec![0.0, 32.0]
+    );
+    assert_eq!(list[1].name, "Marker 1");
+    p.rename_marker(&a, "  Chorus  ");
+    p.move_marker(&b, 8.0);
+    assert_eq!(p.neighbour_marker(8.0, 1).unwrap().name, "Chorus");
+    assert_eq!(p.neighbour_marker(32.0, -1).unwrap().id, b);
+    assert!(p.neighbour_marker(32.0, 1).is_none());
+    assert!(p.loop_from_marker(&b));
+    assert_eq!(
+        (p.loop_start, p.loop_end, p.loop_enabled),
+        (8.0, 32.0, true)
+    );
+    p.set_loop(10.0, 4.0);
+    assert_eq!((p.loop_start, p.loop_end), (4.0, 10.0));
+    p.set_loop(5.0, 5.0);
+    assert_eq!(p.loop_end, 6.0);
+    p.remove_marker(&a);
+    assert_eq!(p.marker_list().len(), 1);
+}

@@ -3,7 +3,7 @@
 //! to scroll, click the ruler to move the playhead. Audio clips (Import
 //! audio) move, resize and delete the same way.
 
-use super::app::{Drag, Studio};
+use super::app::{Drag, Studio, TextTarget};
 use super::widgets::{bounds_probe, button, f, hex_color, paint_label, paint_rect, panel, theme};
 use gpui::{
     canvas, div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, ScrollWheelEvent,
@@ -16,7 +16,9 @@ use std::rc::Rc;
 
 pub const STEP_W: f32 = 7.0;
 pub const TRACK_H: f32 = 44.0;
-pub const RULER_H: f32 = 22.0;
+pub const RULER_H: f32 = 34.0;
+/// Height of the marker lane at the top of the ruler.
+pub const MARKER_H: f32 = 14.0;
 const EDGE: f32 = 7.0;
 
 struct ClipBox {
@@ -127,20 +129,110 @@ impl Studio {
         .detach();
     }
 
+    fn ruler_down(&mut self, step: f64, ry: f32, ev: &MouseDownEvent, cx: &mut Context<Self>) {
+        let near = |at: f64| ((at - step) as f32 * STEP_W).abs() <= 6.0;
+        if ry < MARKER_H {
+            let hit = self
+                .project
+                .marker_list()
+                .into_iter()
+                .rev()
+                .find(|m| step >= m.start - 6.0 / STEP_W as f64 && step <= m.start + 10.0);
+            self.selected_marker = hit.as_ref().map(|m| m.id.clone());
+            if let Some(m) = hit {
+                if ev.button == MouseButton::Left {
+                    self.seek_to(m.start as u32, cx);
+                    self.drag = Some(Drag::MarkerMove {
+                        id: m.id,
+                        grab_step: step,
+                        orig: m.start,
+                    });
+                }
+            }
+            cx.notify();
+            return;
+        }
+        if ev.button != MouseButton::Left {
+            return;
+        }
+        let p = &self.project;
+        if ev.modifiers.shift {
+            self.drag = Some(Drag::LoopSet {
+                anchor: step.round(),
+            });
+        } else if p.loop_enabled && near(p.loop_start) {
+            self.drag = Some(Drag::LoopEdge { start: true });
+        } else if p.loop_enabled && near(p.loop_end) {
+            self.drag = Some(Drag::LoopEdge { start: false });
+        } else {
+            self.seek_to(step.floor() as u32, cx);
+        }
+    }
+
+    fn marker_bar(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
+        let id = self.selected_marker.clone()?;
+        let m = self
+            .project
+            .marker_list()
+            .into_iter()
+            .find(|m| m.id == id)?;
+        let target = TextTarget::Marker(id.clone());
+        let name = self.editing_text(&target);
+        let editing = name.is_some();
+        let (rn, lp, mv, del) = (m.name.clone(), id.clone(), id.clone(), id);
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().text_color(rgb(theme::MUTED)).child(self.tr("Marker")))
+                .child(
+                    button(
+                        "marker-name",
+                        name.unwrap_or_else(|| m.name.clone().into()),
+                        editing,
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.begin_text(target.clone(), rn.clone(), cx)
+                    })),
+                )
+                .child(
+                    button("marker-loop", self.tr("Loop to next marker"), false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.edit(None, cx, |p| {
+                                p.loop_from_marker(&lp);
+                            })
+                        }),
+                    ),
+                )
+                .child(
+                    button("marker-here", self.tr("Move to playhead"), false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            let at = this.step as f64;
+                            this.edit(None, cx, |p| p.move_marker(&mv, at))
+                        }),
+                    ),
+                )
+                .child(
+                    button("marker-del", self.tr("Delete marker"), false).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.selected_marker = None;
+                            this.edit(None, cx, |p| p.remove_marker(&del))
+                        },
+                    )),
+                ),
+        )
+    }
+
     fn playlist_mouse_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
         let (x, y) = (f(ev.position.x), f(ev.position.y));
         let b = self.playlist_bounds.get();
         let Some((step, track)) = self.playlist_cell(x, y) else {
             return;
         };
-        if y - f(b.origin.y) < RULER_H {
-            self.step = step.floor() as u32;
-            if self.playing && self.song_mode {
-                if let Some(e) = &self.engine {
-                    let _ = e.seek(self.step);
-                }
-            }
-            cx.notify();
+        let ry = y - f(b.origin.y);
+        if ry < RULER_H {
+            self.ruler_down(step, ry, ev, cx);
             return;
         }
         if let Some((id, start, len)) = self.audio_at(step, track) {
@@ -243,6 +335,15 @@ impl Studio {
             self.project.loop_start as f32,
             self.project.loop_end as f32,
         );
+        let markers: Vec<(f32, String, bool)> = self
+            .project
+            .marker_list()
+            .into_iter()
+            .map(|m| {
+                let sel = self.selected_marker.as_deref() == Some(m.id.as_str());
+                (m.start as f32, m.name, sel)
+            })
+            .collect();
         let headers = self.project.tracks.iter().enumerate().map(|(i, t)| {
             let flag = move |solo: bool| {
                 move |this: &mut Studio,
@@ -337,7 +438,17 @@ impl Studio {
                                 this.edit(None, cx, |p| p.loop_enabled = !p.loop_enabled)
                             },
                         )),
-                    ),
+                    )
+                    .child(button("add-marker", self.tr("Add marker"), false).on_click(
+                        cx.listener(|this, _, w, cx| this.add_marker(&super::app::AddMarker, w, cx)),
+                    ))
+                    .children(self.marker_bar(cx)),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(theme::MUTED))
+                    .child(self.tr("Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.")),
             )
             .child(
                 panel()
@@ -390,6 +501,20 @@ impl Studio {
                                             );
                                         }
                                         paint_rect(window, ox, oy, w, RULER_H, theme::PANEL);
+                                        for (at, name, sel) in &markers {
+                                            let x = x_of(*at);
+                                            let c = if *sel { theme::TEXT } else { theme::ACCENT };
+                                            paint_rect(window, x, oy, 2.0, MARKER_H, c);
+                                            paint_rect(window, x, oy, 1.0, h, theme::GRID_BAR);
+                                            paint_label(
+                                                window,
+                                                cx,
+                                                name,
+                                                gpui::point(px(x + 4.0), px(oy + 1.0)),
+                                                10.0,
+                                                c,
+                                            );
+                                        }
                                         if loop_on && loop_end > loop_start {
                                             paint_rect(
                                                 window,
@@ -417,7 +542,7 @@ impl Studio {
                                                     window,
                                                     cx,
                                                     &(bar + 1).to_string(),
-                                                    gpui::point(px(x + 3.0), px(oy + 3.0)),
+                                                    gpui::point(px(x + 3.0), px(oy + MARKER_H + 3.0)),
                                                     10.0,
                                                     theme::MUTED,
                                                 );

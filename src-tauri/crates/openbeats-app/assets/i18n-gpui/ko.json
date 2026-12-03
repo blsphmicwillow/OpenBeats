@@ -50,5 +50,8 @@
   "Connect all": "모두 연결",
   "Disconnect": "연결 해제",
   "MIDI learn": "MIDI 런",
-  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDI 컨트롤러의 노브나 페이더를 움직이세요… (Shift+클릭하면 연결 해제)"
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDI 컨트롤러의 노브나 페이더를 움직이세요… (Shift+클릭하면 연결 해제)",
+  "Marker": "마커",
+  "Add marker": "마커 추가",
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "눈금자를 Shift+드래그하면 루프가 설정되고, 끝을 드래그해 조정합니다. M은 마커를 추가하고 Alt+←/→는 마커 사이를 이동합니다."
 }

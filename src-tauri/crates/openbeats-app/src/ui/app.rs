@@ -24,6 +24,9 @@ actions!(
     openbeats,
     [
         TogglePlay,
+        AddMarker,
+        NextMarker,
+        PreviousMarker,
         SaveProject,
         SaveProjectAs,
         OpenProject,
@@ -148,6 +151,29 @@ pub enum Drag {
         id: String,
         orig_start: f64,
     },
+    MarkerMove {
+        id: String,
+        grab_step: f64,
+        orig: f64,
+    },
+    /// Shift+drag on the ruler: a new loop window from the anchor.
+    LoopSet {
+        anchor: f64,
+    },
+    LoopEdge {
+        start: bool,
+    },
+}
+
+/// What a text entry writes to when Enter is pressed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TextTarget {
+    Marker(String),
+}
+
+pub struct TextEdit {
+    pub target: TextTarget,
+    pub text: String,
 }
 
 pub struct Studio {
@@ -204,6 +230,8 @@ pub struct Studio {
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
     pub analyzer: super::analyzer::AnalyzerState,
+    pub selected_marker: Option<String>,
+    pub text_edit: Option<TextEdit>,
 }
 
 impl Studio {
@@ -255,6 +283,8 @@ impl Studio {
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
             analyzer: Default::default(),
+            selected_marker: None,
+            text_edit: None,
         }
     }
 
@@ -905,6 +935,38 @@ impl Studio {
                     });
                 }
             }
+            Drag::MarkerMove {
+                id,
+                grab_step,
+                orig,
+            } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let to = (orig + step - grab_step).max(0.0).round();
+                    self.edit(Some(&format!("marker-{id}")), cx, |p| {
+                        p.move_marker(&id, to)
+                    });
+                }
+            }
+            Drag::LoopSet { anchor } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    self.edit(Some("loop"), cx, |p| {
+                        p.set_loop(anchor, step.round());
+                        p.loop_enabled = true;
+                    });
+                }
+            }
+            Drag::LoopEdge { start } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let v = step.round();
+                    self.edit(Some("loop"), cx, |p| {
+                        if start {
+                            p.loop_start = v.clamp(0.0, p.loop_end - 1.0);
+                        } else {
+                            p.loop_end = v.max(p.loop_start + 1.0);
+                        }
+                    });
+                }
+            }
             Drag::AudioResize { id, orig_start } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
                     let len = (step.round() - orig_start).max(1.0);
@@ -1147,8 +1209,18 @@ impl Render for Studio {
         };
         div()
             .track_focus(&self.focus)
-            .key_context("Studio")
+            .key_context(if self.text_edit.is_some() {
+                "Studio editing"
+            } else {
+                "Studio"
+            })
+            .capture_key_down(
+                cx.listener(|this, ev: &gpui::KeyDownEvent, _, cx| this.text_key(ev, cx)),
+            )
             .on_action(cx.listener(Self::toggle_play))
+            .on_action(cx.listener(Self::add_marker))
+            .on_action(cx.listener(|s, _: &NextMarker, _, cx| s.jump_marker(1, cx)))
+            .on_action(cx.listener(|s, _: &PreviousMarker, _, cx| s.jump_marker(-1, cx)))
             .on_action(cx.listener(Self::save_project))
             .on_action(cx.listener(Self::save_project_as))
             .on_action(cx.listener(Self::open_project))
@@ -1221,5 +1293,78 @@ impl Render for Studio {
                     .text_color(hsla(theme::MUTED))
                     .child(status),
             )
+    }
+}
+
+impl Studio {
+    /// Starts a one-line text entry; keys go to it until Enter or Escape.
+    pub fn begin_text(&mut self, target: TextTarget, text: String, cx: &mut Context<Self>) {
+        self.text_edit = Some(TextEdit { target, text });
+        cx.notify();
+    }
+
+    fn text_key(&mut self, ev: &gpui::KeyDownEvent, cx: &mut Context<Self>) {
+        let Some(edit) = self.text_edit.as_mut() else {
+            return;
+        };
+        let k = &ev.keystroke;
+        match k.key.as_str() {
+            "enter" => {
+                if let Some(done) = self.text_edit.take() {
+                    self.commit_text(done, cx);
+                }
+            }
+            "escape" => self.text_edit = None,
+            "backspace" => {
+                edit.text.pop();
+            }
+            _ if !k.modifiers.control && !k.modifiers.platform => {
+                if let Some(c) = &k.key_char {
+                    if edit.text.chars().count() < 64 {
+                        edit.text.push_str(c);
+                    }
+                }
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn commit_text(&mut self, done: TextEdit, cx: &mut Context<Self>) {
+        match done.target {
+            TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
+        }
+    }
+
+    /// The text being typed for `target`, with a caret, if it is being edited.
+    pub fn editing_text(&self, target: &TextTarget) -> Option<SharedString> {
+        self.text_edit
+            .as_ref()
+            .filter(|e| &e.target == target)
+            .map(|e| format!("{}▏", e.text).into())
+    }
+
+    pub fn add_marker(&mut self, _: &AddMarker, _: &mut Window, cx: &mut Context<Self>) {
+        let at = self.step as f64;
+        let mut id = String::new();
+        self.edit(None, cx, |p| id = p.add_marker(at));
+        self.selected_marker = Some(id);
+    }
+
+    pub fn jump_marker(&mut self, dir: i32, cx: &mut Context<Self>) {
+        if let Some(m) = self.project.neighbour_marker(self.step as f64, dir) {
+            self.seek_to(m.start as u32, cx);
+        }
+    }
+
+    pub fn seek_to(&mut self, step: u32, cx: &mut Context<Self>) {
+        self.step = step;
+        if self.playing && self.song_mode {
+            if let Some(e) = &self.engine {
+                let _ = e.seek(step);
+            }
+        }
+        cx.notify();
     }
 }

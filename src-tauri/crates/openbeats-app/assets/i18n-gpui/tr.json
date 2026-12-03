@@ -50,5 +50,8 @@
   "Connect all": "Tümünü bağla",
   "Disconnect": "Bağlantıyı kes",
   "MIDI learn": "MIDI öğrenme",
-  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDI denetleyicinizde bir düğme veya fader oynatın… (Shift+tık bağlantıyı kaldırır)"
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDI denetleyicinizde bir düğme veya fader oynatın… (Shift+tık bağlantıyı kaldırır)",
+  "Marker": "İşaretçi",
+  "Add marker": "İşaretçi ekle",
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Döngüyü ayarlamak için cetvelde Shift+sürükleyin, uçlarını sürükleyerek düzenleyin. M işaretçi ekler; Alt+←/→ işaretçiler arasında atlar."
 }

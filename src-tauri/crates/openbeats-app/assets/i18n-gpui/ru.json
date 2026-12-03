@@ -50,5 +50,8 @@
   "Connect all": "Подключить все",
   "Disconnect": "Отключить",
   "MIDI learn": "MIDI-обучение",
-  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Покрутите ручку или фейдер на MIDI-контроллере… (Shift+щелчок удаляет привязку)"
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Покрутите ручку или фейдер на MIDI-контроллере… (Shift+щелчок удаляет привязку)",
+  "Marker": "Маркер",
+  "Add marker": "Добавить маркер",
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+перетаскивание по линейке задаёт цикл, перетаскивайте его края для настройки. M добавляет маркер; Alt+←/→ переходит между маркерами."
 }
