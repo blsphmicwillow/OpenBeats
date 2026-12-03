@@ -1,6 +1,6 @@
 import { encodeFloatWav } from './clipDsp';
 import { renderSongToBuffer, renderSongToBufferWithPlugins, type OfflinePluginProcessor } from './export';
-import { stemFileName, stemProjects } from '../model/stemExport';
+import { stemDuckSource, stemFileName, stemProjects } from '../model/stemExport';
 import { zipStore } from '../lib/zipStore';
 import type { Project } from '../model/types';
 
@@ -27,7 +27,7 @@ export async function renderStemsZip(
   const rendered: { name: string; channels: Float32Array[] }[] = [];
   // A stem mutes the other strips, including the sidechain key, so its duck
   // schedule has to come from the whole song.
-  const renderOpts = { sampleRate: opts.sampleRate, duckSource: project };
+  const renderOpts = { sampleRate: opts.sampleRate, duckSource: stemDuckSource(project) };
   for (const [index, plan] of plans.entries()) {
     opts.onProgress?.(index, plans.length);
     const buffer =
