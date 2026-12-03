@@ -8,6 +8,7 @@ Ordered by impact, not by promise. Nothing here has a date.
 - **Model-based stem separation** — 1.1.1 ships on-device DSP separation (drums/bass/vocals/other); a small bundled source-separation model would separate dense acoustic mixes more cleanly.
 - **WASM wavetable synth** — replace the oscillator engine with a wavetable oscillator behind the same `Instrument` interface, with user wavetable import.
 ## Done
+- **Session view (clip launcher)** — a scenes × tracks grid of pattern slots with bar-, beat- or 1/16-quantized launching, scene launch and per-track stop.
 - **Mixer folders and strip freeze** — group strips under collapsible folders; freeze a channel-fed strip in Song mode so its instruments and inserts stop running while its fader, pan, mute, solo, sends, routing and automation stay live.
 
 ## Later
@@ -15,7 +16,6 @@ Ordered by impact, not by promise. Nothing here has a date.
 - Plugin delay compensation and a latency budget readout.
 - Side-by-side project comparison (1.1.1 lists the changes between a snapshot and the current project).
 - Dockable panels and a second window for the mixer.
-- Live performance mode (clip launcher, scene triggering).
 - MIDI 2.0 input and MPE.
 - ARA-style integration is **not** planned: it depends on closed host APIs.
 - Native-speaker review of the translations (Spanish, French, German, Italian, Brazilian Portuguese, Dutch, Polish, Japanese, Simplified Chinese).
