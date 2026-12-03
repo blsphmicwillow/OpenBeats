@@ -32,6 +32,7 @@
     "qa:analyzer": "node scripts/qa-analyzer.mjs",
     "qa:slicer": "node scripts/qa-slicer.mjs",
     "qa:session": "node scripts/qa-session.mjs",
+    "qa:countin": "node scripts/qa-countin.mjs",
     "qa:stems": "node scripts/qa-stems.mjs",
     "qa:midilearn": "node scripts/qa-midilearn.mjs",
     "qa:stepgraph": "node scripts/qa-stepgraph.mjs",

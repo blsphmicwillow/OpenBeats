@@ -216,6 +216,8 @@ async function renderMixerStrip(
   processPlugin: OfflinePluginProcessor,
   anySolo: boolean,
   frozenChannels: Set<string>,
+  duckProject: Project = project,
+  duckEvents: ReturnType<typeof songEvents> = events,
 ): Promise<AudioBuffer> {
   const OfflineCtor = offlineContextConstructor();
   const frozen = activeFrozenStrips(project, true).has(strip.id);
@@ -243,7 +245,7 @@ async function renderMixerStrip(
   }
 
   if (!needsSeparateFaderStage) {
-    connectFaderStage(effectsContext, node, strip, anySolo, stepSec, duckTimes(project, strip, events, stepSec));
+    connectFaderStage(effectsContext, node, strip, anySolo, stepSec, duckTimes(duckProject, strip, duckEvents, stepSec));
     return effectsContext.startRendering();
   }
 
@@ -273,7 +275,7 @@ async function renderMixerStrip(
   const faderContext = new OfflineCtor(2, frameCount, sampleRate);
   const source = faderContext.createBufferSource();
   source.buffer = audioBufferFromInterleaved(faderContext, interleaved);
-  connectFaderStage(faderContext, source, strip, anySolo, stepSec, duckTimes(project, strip, events, stepSec));
+  connectFaderStage(faderContext, source, strip, anySolo, stepSec, duckTimes(duckProject, strip, duckEvents, stepSec));
   source.start(0);
   return faderContext.startRendering();
 }
@@ -303,7 +305,7 @@ function addStripOutput(
  */
 export async function renderSongToBufferWithPlugins(
   project: Project,
-  opts: { sampleRate?: number; tailSeconds?: number } = {},
+  opts: { sampleRate?: number; tailSeconds?: number; duckSource?: Project } = {},
   processPlugin: OfflinePluginProcessor,
 ): Promise<AudioBuffer> {
   const sampleRate = opts.sampleRate ?? 44100;
@@ -356,6 +358,10 @@ export async function renderSongToBufferWithPlugins(
   const outputFrames = Math.ceil(songDuration * sampleRate);
   const frameCount = outputFrames + maxPluginLatency;
   const stepEvents = songEvents(project);
+  // Duck triggers come from the song as heard. A stem mutes the key strip's
+  // channels, so deriving them from the stem would lose every pump.
+  const duckProject = opts.duckSource ?? project;
+  const duckEvents = duckProject === project ? stepEvents : songEvents(duckProject);
   const anySolo = project.strips.some((strip) => strip.solo);
   const incoming = new Map<number, Float32Array>();
   const channelMixers = new Set(project.channels.map((channel) => channel.mixer));
@@ -392,6 +398,8 @@ export async function renderSongToBufferWithPlugins(
       processPlugin,
       anySolo,
       frozenChannels,
+      duckProject,
+      duckEvents,
     );
     if (strip.id === 0) {
       masterOutput = output;
@@ -619,7 +627,7 @@ function scheduleAudioClipWindows(
  */
 export async function renderSongToBuffer(
   project: Project,
-  opts: { sampleRate?: number; tailSeconds?: number } = {},
+  opts: { sampleRate?: number; tailSeconds?: number; duckSource?: Project } = {},
 ): Promise<AudioBuffer> {
   const sampleRate = opts.sampleRate ?? 44100;
   const audioEndSteps = Math.max(
@@ -655,7 +663,18 @@ export async function renderSongToBuffer(
     if (!input) continue;
     const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
     playVoice(ctx as unknown as BaseAudioContext, input, channel, event.pitch, event.vel, when, event.lenSteps * stepSec * 0.96);
-    scheduleDucks(graph, project, channel.mixer, when);
+    if (!opts.duckSource) scheduleDucks(graph, project, channel.mixer, when);
+  }
+
+  if (opts.duckSource) {
+    // Schedule the pump from the song as heard, not from this stem, where the
+    // key strip's channels are muted.
+    for (const event of songEvents(opts.duckSource)) {
+      const channel = opts.duckSource.channels.find((c) => c.id === event.channelId);
+      if (!channel || !isChannelAudible(opts.duckSource, channel.id)) continue;
+      const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
+      scheduleDucks(graph, project, channel.mixer, when);
+    }
   }
 
   for (const [stripId, buffer] of frozenBuffers) {
