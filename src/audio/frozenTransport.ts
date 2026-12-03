@@ -54,7 +54,11 @@ export function advanceFrozen(
     return;
   }
 
-  stopFrozen();
+  // A loop wrap is scheduled one lookahead window before the boundary. Stop
+  // the old buffer at the new start time, not now, so the last step of the
+  // loop is not cut short.
+  if (sources.length && plan === 'restart') stopFrozenAt(when);
+  else stopFrozen();
   lastStep = step;
   signature = nextSignature;
   if (!entries.length) return;
@@ -75,6 +79,27 @@ export function advanceFrozen(
     }
     sources.push({ stripId: entry.stripId, sampleId: entry.sampleId, source });
   }
+}
+
+/** Stops the current frozen sources at a future context time. */
+function stopFrozenAt(when: number): void {
+  for (const entry of sources) {
+    try {
+      entry.source.stop(when);
+    } catch {
+      /* already stopped */
+    }
+    entry.source.onended = () => {
+      try {
+        entry.source.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    };
+  }
+  sources = [];
+  signature = '';
+  lastStep = null;
 }
 
 /** Stops every frozen source; safe to call when nothing is playing. */
