@@ -1,3 +1,4 @@
+import type { SessionGrid } from './session';
 /**
  * OpenBeats — core data model.
  *
@@ -275,6 +276,8 @@ export interface Project {
    * no such key and load with an empty list.
    */
   audioClips: AudioClip[];
+  /** Session view clip-launcher grid; missing on projects saved before it existed. */
+  session?: SessionGrid;
   strips: Strip[];
   /** Mixer folders; missing on projects saved before 1.1.2. */
   mixerFolders?: MixerFolder[];
@@ -434,7 +437,7 @@ export interface Settings {
   layouts: WorkspaceLayout[];
 }
 
-export type WorkspaceTab = 'playlist' | 'pianoroll' | 'mixer' | 'changelog' | 'history';
+export type WorkspaceTab = 'playlist' | 'pianoroll' | 'mixer' | 'session' | 'changelog' | 'history';
 
 export interface SavedProject {
   id: string;

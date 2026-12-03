@@ -36,6 +36,7 @@ export function CommandPalette() {
       { id: 'tab-playlist', section: 'View', label: t('Go to Playlist'), hint: 'F5', run: () => s.setUI({ tab: 'playlist' }) },
       { id: 'tab-piano', section: 'View', label: t('Go to Piano roll'), hint: 'F7', run: () => s.setUI({ tab: 'pianoroll' }) },
       { id: 'tab-mixer', section: 'View', label: t('Go to Mixer'), hint: 'F9', run: () => s.setUI({ tab: 'mixer' }) },
+      { id: 'tab-session', section: 'View', label: t('Session view (clip launcher)'), run: () => s.setUI({ tab: 'session' }) },
       { id: 'tab-changelog', section: 'View', label: t('What’s new (Changelog)'), run: () => s.setUI({ tab: 'changelog' }) },
       { id: 'mode', section: 'View', label: s.settings.uiMode === 'classic' ? 'Switch to Modern interface' : 'Switch to Classic interface', run: () => s.patchSettings({ uiMode: s.settings.uiMode === 'classic' ? 'modern' : 'classic' }) },
       { id: 'settings', section: 'View', label: t('Open Settings'), hint: 'F11', run: () => s.setUI({ settingsOpen: true }) },

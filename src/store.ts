@@ -43,6 +43,18 @@ import {
 import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
 import { freeRecordingTrack } from './model/recordTake';
 import { quantizeSlices, sliceAudioClip } from './model/slicer';
+import {
+  advanceSession,
+  emptyLive,
+  eventsAtSessionStep,
+  normalizeSession,
+  queueScene,
+  queueSlot,
+  queueStop,
+  queueStopAll,
+  setSlot,
+  type SessionLive,
+} from './model/session';
 import { splitAudioClip, splitPatternClip } from './model/clipSplit';
 import {
   pasteAudioClip,
@@ -235,6 +247,7 @@ export function normalizeProject(raw: unknown): Project {
     markers: normalizeMarkers(p.markers),
     // Projects written before 1.0.5 have no audioClips key; they load unchanged.
     audioClips: normalizeAudioClips(p.audioClips),
+    session: normalizeSession(p.session, (Array.isArray(p.tracks) && p.tracks.length ? p.tracks : base.tracks).length),
     currentPattern: patterns.some((x) => x.id === p.currentPattern) ? (p.currentPattern as string) : patterns[0].id,
     selectedChannel: channels.some((c) => c.id === p.selectedChannel) ? (p.selectedChannel as string) : channels[0].id,
     selectedStrip: typeof p.selectedStrip === 'number' ? p.selectedStrip : 0,
@@ -258,11 +271,15 @@ export interface AppState {
     record: boolean;
     /** Record also captures the audio input onto the Playlist. */
     recordAudio: boolean;
+    /** Session view is driving playback (clip launcher). */
+    sessionMode: boolean;
     step: number;
     anchorStep: number;
     anchorTime: number;
   };
   history: History;
+  /** What the Session view is playing and has queued (runtime only). */
+  session: SessionLive;
   audioReady: boolean;
   audioError: string | null;
   lastSaved: number | null;
@@ -287,6 +304,15 @@ export interface AppState {
   updatePlayhead(): void;
   toggleSongMode(): void;
   toggleRecord(): void;
+  /** Session view: put a pattern in a slot (null clears it). One undo step. */
+  assignSessionSlot(track: number, scene: number, pattern: string | null): void;
+  addSessionScene(): void;
+  setSessionQuantize(steps: number): void;
+  /** Launches a slot: queued to the next boundary while the session plays, otherwise starts now. */
+  launchSessionSlot(track: number, scene: number): void;
+  launchSessionScene(scene: number): void;
+  stopSessionTrack(track: number): void;
+  stopSession(): void;
   /** Arms audio-input recording alongside Record. */
   toggleRecordAudio(): void;
   rewind(): void;
@@ -602,7 +628,17 @@ export const useApp = create<AppState>((set, get) => ({
     exporting: null,
     toast: null,
   },
-  transport: { playing: false, songMode: false, record: false, recordAudio: false, step: 0, anchorStep: 0, anchorTime: 0 },
+  transport: {
+    playing: false,
+    songMode: false,
+    record: false,
+    recordAudio: false,
+    sessionMode: false,
+    step: 0,
+    anchorStep: 0,
+    anchorTime: 0,
+  },
+  session: emptyLive(0),
   history: { past: [], future: [] },
   audioReady: false,
   audioError: null,
@@ -747,7 +783,7 @@ export const useApp = create<AppState>((set, get) => ({
     const start = Math.max(0, fromStep ?? get().transport.step);
     const { project, transport } = get();
     const launch = (prepared: Project) => {
-      if (nativeShell() && !projectHasAutomation(prepared)) {
+      if (nativeShell() && !projectHasAutomation(prepared) && !get().transport.sessionMode) {
         void startNativeFromSnapshot(start, prepared).then((ok) => {
           if (!ok) startWebAudioPlayback(start, prepared);
         });
@@ -805,16 +841,22 @@ export const useApp = create<AppState>((set, get) => ({
     stopFrozen();
     frozenFallback.clear();
     engine.clearAutomation(get().project);
-    set((s) => ({ transport: { ...s.transport, playing: false } }));
+    set((s) => ({
+      transport: { ...s.transport, playing: false, sessionMode: false },
+      session: emptyLive(s.project.tracks.length),
+    }));
   },
 
   updatePlayhead() {
     const { transport, project } = get();
     if (!transport.playing || nativeActive || !engine.ctx) return;
     const stepSec = stepsToSeconds(1, project.bpm);
-    const total = transport.songMode
-      ? songLengthSteps(project)
-      : patternSteps(project, project.currentPattern);
+    // Session loops never wrap the global step; each slot loops on its own.
+    const total = transport.sessionMode
+      ? Number.MAX_SAFE_INTEGER
+      : transport.songMode
+        ? songLengthSteps(project)
+        : patternSteps(project, project.currentPattern);
     const elapsed = Math.max(0, engine.now - transport.anchorTime);
     const step = Math.floor(transport.anchorStep + elapsed / stepSec) % Math.max(1, total);
     if (step !== transport.step) {
@@ -835,6 +877,46 @@ export const useApp = create<AppState>((set, get) => ({
     );
   },
 
+  assignSessionSlot(track, scene, pattern) {
+    get().patchProject((p) => {
+      p.session = setSlot(sessionGrid(p), track, scene, pattern);
+    });
+  },
+
+  addSessionScene() {
+    get().patchProject((p) => {
+      const grid = sessionGrid(p);
+      p.session = setSlot(grid, 0, grid.scenes, grid.slots[0]?.[grid.scenes] ?? null);
+    });
+  },
+
+  setSessionQuantize(steps) {
+    get().patchProject((p) => {
+      p.session = { ...sessionGrid(p), quantize: steps };
+    });
+  },
+
+  launchSessionSlot(track, scene) {
+    const pattern = sessionGrid(get().project).slots[track]?.[scene];
+    if (!pattern) return;
+    startOrQueueSession((live) => queueSlot(live, track, pattern));
+  },
+
+  launchSessionScene(scene) {
+    const grid = sessionGrid(get().project);
+    startOrQueueSession((live) => queueScene(live, grid, scene));
+  },
+
+  stopSessionTrack(track) {
+    if (!get().transport.sessionMode) return;
+    set((s) => ({ session: queueStop(s.session, track) }));
+  },
+
+  stopSession() {
+    if (!get().transport.sessionMode) return;
+    set((s) => ({ session: queueStopAll(s.session) }));
+  },
+
   toggleRecordAudio() {
     const recordAudio = !get().transport.recordAudio;
     set((s) => ({ transport: { ...s.transport, recordAudio } }));
@@ -848,7 +930,7 @@ export const useApp = create<AppState>((set, get) => ({
   toggleSongMode() {
     const songMode = !get().transport.songMode;
     set((s) => ({
-      transport: { ...s.transport, songMode, step: 0 },
+      transport: { ...s.transport, songMode, sessionMode: false, step: 0 },
       ui: { ...s.ui, hint: songMode ? 'Song mode — the playlist arrangement plays.' : 'Pattern mode — the current pattern loops.' },
     }));
     if (get().transport.playing) {
@@ -2573,24 +2655,36 @@ function tick() {
       }
     : state.project;
   const stepSec = stepsToSeconds(1, project.bpm);
-  const total = transport.songMode ? songLengthSteps(project) : patternSteps(project, project.currentPattern);
-  const frozenChannels = frozenChannelIds(project, transport.songMode);
+  const session = transport.sessionMode;
+  const total = session
+    ? Number.MAX_SAFE_INTEGER
+    : transport.songMode
+      ? songLengthSteps(project)
+      : patternSteps(project, project.currentPattern);
+  const frozenChannels = session ? new Set<string>() : frozenChannelIds(project, transport.songMode);
   let guard = 0;
   while (nextTime < ctx.currentTime + 0.15 && guard < 128) {
     const local = ((nextStep % total) + total) % total;
+    if (session) {
+      const live = useApp.getState().session;
+      const next = advanceSession(live, nextStep, sessionGrid(project).quantize);
+      if (next !== live) useApp.setState({ session: next });
+    }
     // The Web Audio transport extends clip windows on loop wraps. Native
     // playback renders clips directly from the CPAL callback.
     if (transport.songMode) {
       advanceAudioClips(project, local);
       advanceFrozen(ctx, project, local, nextTime, stepSec);
     }
-    if (!project.loop && nextStep >= total) {
+    if (!session && !project.loop && nextStep >= total) {
       state.stop();
       return;
     }
-    const events = transport.songMode
-      ? eventsAtSongStep(project, local)
-      : eventsAtPatternStep(project, project.currentPattern, local);
+    const events = session
+      ? eventsAtSessionStep(project, useApp.getState().session, nextStep)
+      : transport.songMode
+        ? eventsAtSongStep(project, local)
+        : eventsAtPatternStep(project, project.currentPattern, local);
     for (const event of events) {
       if (frozenChannels.has(event.channelId)) continue;
       if (!isChannelAudible(project, event.channelId)) continue;
@@ -2753,7 +2847,14 @@ function startWebAudioPlayback(
   start: number,
   playbackProject: Project = useApp.getState().project,
 ) {
-  void useApp.getState().initAudio().then((ok) => {
+  void (async () => {
+    let ok = await useApp.getState().initAudio();
+    // On the desktop the native stream may own the output, so initAudio leaves
+    // Web Audio alone; features that only run on Web Audio (automation and the
+    // Session view) create it on demand here.
+    if (ok && !engine.ctx) ok = await engine.ensure(useApp.getState().project, useApp.getState().transport.songMode);
+    return ok;
+  })().then((ok) => {
     if (!ok || !engine.ctx) {
       useApp.getState().toast(engine.error ?? 'Audio could not start — click the studio and try again');
       return;
@@ -2991,4 +3092,33 @@ export function previewPitch(channel: Channel, pitch: number) {
   void state.initAudio().then(() => {
     if (engine.ctx) engine.preview(channel, pitch);
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * Session view
+ * ------------------------------------------------------------------ */
+
+/** The project's slot grid, sized to its tracks. */
+export function sessionGrid(project: Project) {
+  return normalizeSession(project.session, project.tracks.length);
+}
+
+/**
+ * Queues a change while the session plays; otherwise starts session playback
+ * at step 0 with the change applied at once. Session playback always uses the
+ * Web Audio scheduler, because launches change what plays while it runs.
+ */
+function startOrQueueSession(change: (live: SessionLive) => SessionLive) {
+  const state = useApp.getState();
+  if (state.transport.playing && state.transport.sessionMode) {
+    useApp.setState((s) => ({ session: change(s.session) }));
+    return;
+  }
+  if (state.transport.playing) state.stop();
+  const live = advanceSession(change(emptyLive(state.project.tracks.length)), 0, 1);
+  useApp.setState((s) => ({
+    session: live,
+    transport: { ...s.transport, sessionMode: true, songMode: false, step: 0, anchorStep: 0 },
+  }));
+  useApp.getState().play(0);
 }
