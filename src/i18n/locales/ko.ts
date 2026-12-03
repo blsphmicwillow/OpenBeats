@@ -895,4 +895,7 @@ export const ko: Record<string, string> = {
   "Swing 16 (heavy)": "스윙 16 (강하게)",
   "Laid back": "레이드백",
   "Pushed": "앞당김",
+  "DSP": "DSP",
+  "Audio engine load": "오디오 엔진 부하",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "오디오 엔진 부하 {pct}% (최대 {peak}%). 100%를 넘으면 소리가 끊깁니다. 버퍼 크기를 늘리거나 트랙을 프리즈하세요.",
 };

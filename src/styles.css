@@ -4395,3 +4395,12 @@ html, body { overflow: auto; }
   from { transform: scale(1.25); }
   to { transform: scale(1); }
 }
+
+/* Audio-engine load meter in the top bar (desktop app only). */
+.cpu-meter { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted, #9aa); flex-shrink: 0; }
+.cpu-meter-bar { position: relative; width: 28px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.cpu-meter-bar > span { position: absolute; inset: 0 auto 0 0; background: #4caf7a; transition: width 0.2s; }
+.cpu-warn .cpu-meter-bar > span { background: #e0a83a; }
+.cpu-hot .cpu-meter-bar > span { background: #e05252; }
+.cpu-hot .cpu-meter-value { color: #e05252; }
+.cpu-meter-value { min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }

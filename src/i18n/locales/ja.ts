@@ -898,4 +898,7 @@ export const ja: Record<string, string> = {
   "Swing 16 (heavy)": "スウィング 16 (強め)",
   "Laid back": "レイドバック",
   "Pushed": "前ノリ",
+  "DSP": "DSP",
+  "Audio engine load": "オーディオエンジン負荷",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "オーディオエンジン負荷 {pct}%(ピーク {peak}%)。100% を超えると音が途切れます。バッファサイズを上げるかトラックをフリーズしてください。",
 };

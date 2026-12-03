@@ -895,4 +895,7 @@ export const ru: Record<string, string> = {
   "Swing 16 (heavy)": "Свинг 16 (сильный)",
   "Laid back": "С оттяжкой",
   "Pushed": "С подачей",
+  "DSP": "DSP",
+  "Audio engine load": "Нагрузка аудиодвижка",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "Нагрузка аудиодвижка {pct}% (пик {peak}%). Выше 100% звук прерывается: увеличьте буфер или заморозьте дорожки.",
 };

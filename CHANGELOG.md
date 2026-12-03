@@ -5,6 +5,10 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+### Audio engine load meter
+
+- The desktop app's top bar shows how hard the audio engine is working: the share of each buffer period spent rendering, with the worst block in the tooltip. It turns amber at 60% and red at 90%; above 100% the sound glitches, so raise the buffer size or freeze tracks.
+
 ### Groove extraction
 
 - Take the feel of something played by hand: select notes in the Piano roll and choose **Tools → Groove → Extract groove from selected notes**, or right-click a Playlist audio clip → **Extract groove** to take it from the clip's hits. The groove keeps how late or early each 16th lands and how hard it hits, and is saved with the project.

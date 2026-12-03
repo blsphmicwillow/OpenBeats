@@ -104,6 +104,10 @@ struct Shared {
     interval_max_us: AtomicU32,
     /// Callbacks whose interval exceeded 1.5x nominal.
     deadline_misses: AtomicU32,
+    /// Smoothed render time as a share of the callback period, in permille.
+    dsp_load_pm: AtomicU32,
+    /// Worst single-block render share since the last snapshot, in permille.
+    dsp_peak_pm: AtomicU32,
     /// Sound-server node the stream is connected to, filled at open time.
     sink: Mutex<String>,
     /// CPAL host the stream was opened on.
@@ -143,6 +147,8 @@ impl Default for Shared {
             nominal_us: AtomicU32::new(0),
             interval_max_us: AtomicU32::new(0),
             deadline_misses: AtomicU32::new(0),
+            dsp_load_pm: AtomicU32::new(0),
+            dsp_peak_pm: AtomicU32::new(0),
             sink: Mutex::new(String::new()),
             host: Mutex::new(String::new()),
             log_tick: AtomicU32::new(0),
@@ -220,6 +226,11 @@ pub struct EngineSnapshot {
     pub interval_max_ms: f32,
     /// Callbacks that arrived later than 1.5x their nominal period.
     pub deadline_misses: u32,
+    /// Share of each callback period spent rendering, 0..1 (smoothed). Above
+    /// 1 the engine cannot keep up and the output glitches.
+    pub dsp_load: f32,
+    /// Worst single block since the previous snapshot, same scale.
+    pub dsp_peak: f32,
     /// Output peak in dBFS; -120 when the graph is silent.
     pub peak_db: f32,
     /// Linux sound-server node the stream is routed to, empty elsewhere.
@@ -232,6 +243,22 @@ pub struct EngineSnapshot {
     pub last_reopen: String,
     /// Mixer strip IDs whose supervised CLAP helper has stopped.
     pub failed_plugin_strips: Vec<usize>,
+}
+
+/// Render time as a share of the callback period, capped at 4 (a stalled
+/// block should not freeze the meter at an absurd value).
+fn dsp_share(render_us: f32, period_us: f32) -> f32 {
+    if period_us <= 0.0 {
+        return 0.0;
+    }
+    (render_us / period_us).clamp(0.0, 4.0)
+}
+
+/// One-pole smoothing: rises quickly, falls over roughly half a second at
+/// typical buffer sizes, so the meter is readable without hiding spikes.
+fn smooth_load(previous: f32, share: f32) -> f32 {
+    let k = if share > previous { 0.3 } else { 0.05 };
+    previous + (share - previous) * k
 }
 
 struct CallbackState {
@@ -258,6 +285,8 @@ struct CallbackState {
     /// Timestamp of the previous callback and its nominal period, used to count
     /// deadline misses without allocating or locking.
     last_callback: Option<std::time::Instant>,
+    /// Smoothed render share, see `EngineSnapshot::dsp_load`.
+    dsp_load: f32,
     nominal_us: f32,
 }
 
@@ -295,6 +324,7 @@ impl CallbackState {
             chime_step: 1.0,
             callbacks: 0,
             last_callback: None,
+            dsp_load: 0.0,
             nominal_us: 0.0,
         }
     }
@@ -705,6 +735,8 @@ impl NativeEngine {
             buffer_frames: self.shared.buffer_frames.load(Ordering::Relaxed),
             interval_max_ms: self.shared.interval_max_us.load(Ordering::Relaxed) as f32 / 1_000.0,
             deadline_misses: self.shared.deadline_misses.load(Ordering::Relaxed),
+            dsp_load: self.shared.dsp_load_pm.load(Ordering::Relaxed) as f32 / 1_000.0,
+            dsp_peak: self.shared.dsp_peak_pm.swap(0, Ordering::Relaxed) as f32 / 1_000.0,
             sink: self
                 .shared
                 .sink
@@ -1740,6 +1772,14 @@ fn render<T>(
     store_f32(&shared.meter_left, peak_left);
     store_f32(&shared.meter_right, peak_right);
     store_f32(&shared.transient, peak_transient);
+    let share = dsp_share(now.elapsed().as_micros() as f32, nominal);
+    guard.dsp_load = smooth_load(guard.dsp_load, share);
+    shared
+        .dsp_load_pm
+        .store((guard.dsp_load * 1_000.0) as u32, Ordering::Relaxed);
+    shared
+        .dsp_peak_pm
+        .fetch_max((share * 1_000.0) as u32, Ordering::Relaxed);
     let strip_voices = guard
         .graph
         .as_ref()
@@ -1782,4 +1822,32 @@ pub const FALLBACK_SAMPLE_RATE: f32 = DEFAULT_SAMPLE_RATE;
 /// Recovers the logger ring by asking a running engine; exposed through Tauri.
 pub fn recover_recent(logger: &AudioLogger, seconds: f32) -> Vec<f32> {
     logger.recent(seconds)
+}
+
+#[cfg(test)]
+mod dsp_load_tests {
+    use super::{dsp_share, smooth_load};
+
+    #[test]
+    fn share_is_render_time_over_the_period() {
+        assert!((dsp_share(2_500.0, 10_000.0) - 0.25).abs() < 1e-6);
+        assert_eq!(dsp_share(1.0, 0.0), 0.0);
+        assert_eq!(dsp_share(1e9, 10.0), 4.0);
+    }
+
+    #[test]
+    fn smoothing_rises_fast_and_falls_slowly() {
+        let up = smooth_load(0.0, 1.0);
+        let down = smooth_load(1.0, 0.0);
+        assert!(
+            up > 1.0 - down,
+            "rise {up} should outpace fall {}",
+            1.0 - down
+        );
+        let mut load = 0.0;
+        for _ in 0..200 {
+            load = smooth_load(load, 0.4);
+        }
+        assert!((load - 0.4).abs() < 1e-3);
+    }
 }

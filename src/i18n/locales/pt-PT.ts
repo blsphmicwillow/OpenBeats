@@ -895,4 +895,7 @@ export const ptPT: Record<string, string> = {
   "Swing 16 (heavy)": "Swing 16 (forte)",
   "Laid back": "Descontraído",
   "Pushed": "Adiantado",
+  "DSP": "DSP",
+  "Audio engine load": "Carga do motor de áudio",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "Carga do motor de áudio {pct}% (pico {peak}%). Acima de 100% o som falha: aumente o buffer ou congele pistas.",
 };

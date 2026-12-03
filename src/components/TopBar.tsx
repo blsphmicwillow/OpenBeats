@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useApp } from '../store';
 import { Knob } from '../ui/Knob';
 import { MasterMeter } from '../ui/Meter';
+import { CpuMeter } from '../ui/CpuMeter';
 import { setNativeMasterGain } from '../lib/nativeAudio';
 import { openExternal } from '../lib/native';
 import { DISCORD_URL } from '../lib/version';
@@ -490,6 +491,7 @@ export function TopBar() {
         >
           <MasterMeter />
         </button>
+        <CpuMeter />
         <Knob
           value={project.masterGain}
           min={0}

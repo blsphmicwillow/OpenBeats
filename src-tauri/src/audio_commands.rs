@@ -86,6 +86,8 @@ fn stopped_snapshot() -> EngineSnapshot {
         buffer_frames: 0,
         interval_max_ms: 0.0,
         deadline_misses: 0,
+        dsp_load: 0.0,
+        dsp_peak: 0.0,
         peak_db: -120.0,
         sink: String::new(),
         host: String::new(),

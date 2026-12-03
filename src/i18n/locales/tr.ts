@@ -895,4 +895,7 @@ export const tr: Record<string, string> = {
   "Swing 16 (heavy)": "Swing 16 (yoğun)",
   "Laid back": "Geride",
   "Pushed": "İleride",
+  "DSP": "DSP",
+  "Audio engine load": "Ses motoru yükü",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "Ses motoru yükü %{pct} (tepe %{peak}). %100'ün üzerinde ses takılır: arabellek boyutunu artırın veya izleri dondurun.",
 };
