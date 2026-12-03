@@ -719,4 +719,6 @@ export const ptBR: Record<string, string> = {
   "Beat": "Tempo",
   "1 bar": "1 compasso",
   "session mode": "modo sessão",
+  "Export stems": "Exportar stems",
+  "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Um WAV de 32 bits por insert do mixer, sem efeitos do master, em um .zip",
 };

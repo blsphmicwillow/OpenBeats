@@ -719,4 +719,6 @@ export const ja: Record<string, string> = {
   "Beat": "拍",
   "1 bar": "1 小節",
   "session mode": "セッションモード",
+  "Export stems": "ステムを書き出す",
+  "One 32-bit WAV per mixer insert, without master effects, in a .zip": "ミキサーのインサートごとに 32 ビット WAV を 1 つ、マスターエフェクトなしで .zip に",
 };

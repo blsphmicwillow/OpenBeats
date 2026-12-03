@@ -719,4 +719,6 @@ export const nl: Record<string, string> = {
   "Beat": "Tel",
   "1 bar": "1 maat",
   "session mode": "sessiemodus",
+  "Export stems": "Stems exporteren",
+  "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Eén 32-bit WAV per mixerinsert, zonder mastereffecten, in een .zip",
 };

@@ -31,7 +31,8 @@
     "qa:audiotake": "node scripts/qa-audiotake.mjs",
     "qa:analyzer": "node scripts/qa-analyzer.mjs",
     "qa:slicer": "node scripts/qa-slicer.mjs",
-    "qa:session": "node scripts/qa-session.mjs"
+    "qa:session": "node scripts/qa-session.mjs",
+    "qa:stems": "node scripts/qa-stems.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",
