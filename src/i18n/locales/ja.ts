@@ -859,4 +859,11 @@ export const ja: Record<string, string> = {
   "Reset step": "ステップをリセット",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "ステップ {step}：クリックで切り替え、右クリックで確率・ラチェット・条件。",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "ステップ {step}：{logic}。右クリックで確率・ラチェット・条件。",
+  "Folder name": "フォルダー名",
+  "Folder {n}": "フォルダー {n}",
+  "Move down": "下へ移動",
+  "New folder with this track": "このトラックで新しいフォルダー",
+  "Take out of folder": "フォルダーから出す",
+  "Ungroup": "グループ解除",
+  "{count} tracks": "{count} トラック",
 };

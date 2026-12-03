@@ -5,6 +5,12 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+### Playlist folders
+
+- Group Playlist tracks into **folders**: right-click a track → **Folder** → **New folder with this track**, then add others the same way. Members sit together under a header row with their own colour stripe.
+- Collapse a folder to hide its tracks; the header keeps a mini overview of every member's clips. The folder's **M** and **S** mute or solo all members, and **Ungroup** puts the tracks back as they were. Every change is one undo step.
+- Tracks can now move down as well as up. Moving or deleting a track now carries its audio clips and its Session view column along. Before this, only pattern clips followed.
+
 ### Step chance, ratchets and conditions
 
 - Right-click a lit step in the Channel rack for **Chance** (100/75/50/25/10%), **Ratchet** (×2 to ×8 retriggers inside the step) and **Condition** (play only on loop 1 of 2, 2 of 4, 8 of 8 …). The step's lit part shows its chance and a corner tag shows a ratchet or condition.

@@ -856,4 +856,11 @@ export const ko: Record<string, string> = {
   "Reset step": "스텝 초기화",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "스텝 {step}: 클릭해 켜고 끄고, 오른쪽 클릭으로 확률·래칫·조건을 설정합니다.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "스텝 {step}: {logic}. 오른쪽 클릭으로 확률·래칫·조건을 설정합니다.",
+  "Folder name": "폴더 이름",
+  "Folder {n}": "폴더 {n}",
+  "Move down": "아래로 이동",
+  "New folder with this track": "이 트랙으로 새 폴더",
+  "Take out of folder": "폴더에서 빼기",
+  "Ungroup": "그룹 해제",
+  "{count} tracks": "트랙 {count}개",
 };

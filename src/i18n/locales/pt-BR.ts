@@ -859,4 +859,11 @@ export const ptBR: Record<string, string> = {
   "Reset step": "Redefinir passo",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "Passo {step}: clique para alternar, clique direito para probabilidade, ratchet e condição.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "Passo {step}: {logic}. Clique direito para probabilidade, ratchet e condição.",
+  "Folder name": "Nome da pasta",
+  "Folder {n}": "Pasta {n}",
+  "Move down": "Mover para baixo",
+  "New folder with this track": "Nova pasta com esta faixa",
+  "Take out of folder": "Tirar da pasta",
+  "Ungroup": "Desagrupar",
+  "{count} tracks": "{count} faixas",
 };

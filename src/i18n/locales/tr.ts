@@ -856,4 +856,11 @@ export const tr: Record<string, string> = {
   "Reset step": "Adımı sıfırla",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "Adım {step}: açıp kapatmak için tıklayın; olasılık, ratchet ve koşul için sağ tıklayın.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "Adım {step}: {logic}. Olasılık, ratchet ve koşul için sağ tıklayın.",
+  "Folder name": "Klasör adı",
+  "Folder {n}": "Klasör {n}",
+  "Move down": "Aşağı taşı",
+  "New folder with this track": "Bu parçayla yeni klasör",
+  "Take out of folder": "Klasörden çıkar",
+  "Ungroup": "Grubu çöz",
+  "{count} tracks": "{count} parça",
 };

@@ -859,4 +859,11 @@ export const zhCN: Record<string, string> = {
   "Reset step": "重置步",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "第 {step} 步：单击切换，右键设置概率、连击和条件。",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "第 {step} 步：{logic}。右键设置概率、连击和条件。",
+  "Folder name": "文件夹名称",
+  "Folder {n}": "文件夹 {n}",
+  "Move down": "下移",
+  "New folder with this track": "用此轨道新建文件夹",
+  "Take out of folder": "移出文件夹",
+  "Ungroup": "取消编组",
+  "{count} tracks": "{count} 条轨道",
 };
