@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use crate::audio_clips::PlaybackAudioClip;
 use crate::automation::AutomationLane;
 use crate::clips::{expand_clip, PlaybackClip, PlaybackPattern};
+use crate::freeze::FrozenStrip;
 use crate::mixer::MixerGraph;
 use crate::strip::Insert;
 
@@ -120,6 +121,9 @@ pub struct PlaybackProject {
     /// Playlist audio clips, with decoded PCM attached before the stream starts.
     #[serde(default)]
     pub audio_clips: Vec<PlaybackAudioClip>,
+    /// Strips whose channels and inserts are replaced by rendered audio.
+    #[serde(default)]
+    pub frozen_strips: Vec<FrozenStrip>,
     /// Routing, send and gain data for the native callback.
     #[serde(default)]
     pub mixer: MixerGraph,
@@ -410,6 +414,7 @@ mod tests {
             clips: Vec::new(),
             patterns: Vec::new(),
             audio_clips: Vec::new(),
+            frozen_strips: Vec::new(),
             mixer: MixerGraph::default(),
             plugin_helper: None,
         }
