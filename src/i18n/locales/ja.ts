@@ -743,4 +743,11 @@ export const ja: Record<string, string> = {
   "Render the mix again and re-measure its loudness": "ミックスを再レンダリングしてラウドネスを測り直します",
   "Re-measure mix": "ミックスを再測定",
   "Remove reference": "リファレンスを削除",
+  "duck from": "ダッキング元",
+  "Sidechain key strip": "サイドチェインのキー",
+  "Duck this strip whenever the chosen strip plays (sidechain)": "選んだチャンネルが鳴るたびにこのチャンネルを下げます（サイドチェイン）",
+  "off": "オフ",
+  "Duck": "ダック",
+  "How far this strip dips when its sidechain key plays.": "サイドチェインのキーが鳴ったときにこのチャンネルが下がる量。",
+  "Ducked by {strip}": "{strip} でダッキング",
 };

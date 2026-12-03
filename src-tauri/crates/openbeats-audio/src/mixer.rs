@@ -57,6 +57,9 @@ pub struct MixerStrip {
     /// Strip whose signal ducks this one (sidechain input).
     #[serde(default)]
     pub sidechain: Option<usize>,
+    /// How hard the sidechain ducks, 0 (off) to 1 (deepest).
+    #[serde(default = "default_duck_amount")]
+    pub sidechain_amount: f32,
     #[serde(default)]
     pub clap_plugin: Option<ClapPluginInsert>,
 }
@@ -78,6 +81,10 @@ fn unity() -> f32 {
     1.0
 }
 
+fn default_duck_amount() -> f32 {
+    0.6
+}
+
 impl MixerStrip {
     pub fn new(id: usize) -> Self {
         Self {
@@ -88,6 +95,7 @@ impl MixerStrip {
             route: None,
             sends: Vec::new(),
             sidechain: None,
+            sidechain_amount: default_duck_amount(),
             clap_plugin: None,
         }
     }
@@ -297,6 +305,13 @@ impl Sidechain {
         let coef = |seconds: f32| (-1.0 / (self.sample_rate * seconds.max(1e-4))).exp();
         self.attack_coef = coef(attack);
         self.release_coef = coef(release);
+    }
+
+    /// Sets ducking depth from one 0..1 amount: a -30 dB threshold, a ratio
+    /// from 1:1 (off) to 20:1, 3 ms attack and 120 ms release.
+    pub fn set_amount(&mut self, amount: f32) {
+        let amount = amount.clamp(0.0, 1.0);
+        self.set_params(-30.0, 1.0 + amount * 19.0, 0.003, 0.12);
     }
 
     /// Applies ducking to `input`, driven by the `key` signal's level.

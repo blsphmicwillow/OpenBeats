@@ -2,6 +2,7 @@ import { useT } from '../i18n/useT';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { Knob } from '../ui/Knob';
+import { sidechainCandidates } from '../model/sidechain';
 import { Fader } from '../ui/Fader';
 import { Meter } from '../ui/Meter';
 import { EFFECT_DEFS, effectLabel, uid } from '../model/defaults';
@@ -709,6 +710,14 @@ export function Mixer() {
             ❄
           </span>
         )}
+        {strip.sidechain && (
+          <span
+            className="strip-duck"
+            title={t('Ducked by {strip}', { strip: project.strips.find((s) => s.id === strip.sidechain!.from)?.name ?? String(strip.sidechain.from) })}
+          >
+            ⇣
+          </span>
+        )}
         {renaming === strip.id ? (
           <input
             autoFocus
@@ -992,6 +1001,29 @@ export function Mixer() {
                   ))}
                 </select>
               </span>
+              <span className="tb-group">
+                <span className="lbl">{t('duck from')}</span>
+                <select
+                  className="mini-select"
+                  aria-label={t('Sidechain key strip')}
+                  title={t('Duck this strip whenever the chosen strip plays (sidechain)')}
+                  value={selected.sidechain?.from ?? ''}
+                  onChange={(e) => {
+                    const from = e.target.value === '' ? null : Number(e.target.value);
+                    updateStrip(selected.id, {
+                      sidechain: from === null ? null : { from, amount: selected.sidechain?.amount ?? 0.6 },
+                    });
+                    if (from !== null) hint('Sidechain on — set the depth with the Duck knob.');
+                  }}
+                >
+                  <option value="">{t('off')}</option>
+                  {sidechainCandidates(project, selected.id).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {`${s.id}. ${s.name}`}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </>
           )}
           <div className="spacer" />
@@ -1001,6 +1033,28 @@ export function Mixer() {
               : 'no direct channel input — route a channel here from the channel rack'}
           </span>
         </div>
+
+        {selected.sidechain && (
+          <div className="duck-row">
+            <Knob
+              value={selected.sidechain.amount}
+              min={0}
+              max={1}
+              onChange={(v) => updateStrip(selected.id, { sidechain: { ...selected.sidechain!, amount: v } }, `duck:${selected.id}`)}
+              onGestureStart={() => pushHistory(`duck:${selected.id}`)}
+              size={26}
+              label={t('Duck')}
+              defaultValue={0.6}
+              format={(v) => `${Math.round(v * 100)}%`}
+              hintText={t('How far this strip dips when its sidechain key plays.')}
+            />
+            <span className="tiny-note">
+              {t('Ducked by {strip}', {
+                strip: project.strips.find((s) => s.id === selected.sidechain!.from)?.name ?? String(selected.sidechain.from),
+              })}
+            </span>
+          </div>
+        )}
 
         {selected.sends.length > 0 && (
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>

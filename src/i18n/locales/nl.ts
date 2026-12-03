@@ -743,4 +743,11 @@ export const nl: Record<string, string> = {
   "Render the mix again and re-measure its loudness": "Render de mix opnieuw en meet de luidheid opnieuw",
   "Re-measure mix": "Mix opnieuw meten",
   "Remove reference": "Referentie verwijderen",
+  "duck from": "ducken door",
+  "Sidechain key strip": "Sidechain-sleutelkanaal",
+  "Duck this strip whenever the chosen strip plays (sidechain)": "Dit kanaal dempen telkens als het gekozen kanaal speelt (sidechain)",
+  "off": "uit",
+  "Duck": "Ducken",
+  "How far this strip dips when its sidechain key plays.": "Hoeveel dit kanaal zakt als de sidechain-sleutel speelt.",
+  "Ducked by {strip}": "Geduckt door {strip}",
 };

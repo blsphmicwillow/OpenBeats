@@ -6,10 +6,13 @@ import { scheduleMixerAutomation } from './automation';
 import { laneFor } from '../model/automation';
 import { activeFrozenStrips } from '../model/freeze';
 import { stepsToSeconds } from './sequencer';
+import { DUCK_ATTACK, DUCK_HOLD, DUCK_RELEASE, duckLevel, duckTargets } from '../model/sidechain';
 
 export interface StripNodes {
   id: number;
   input: GainNode;
+  /** Sidechain dip, before the fader; 1 when not ducking. */
+  duck: GainNode;
   fader: GainNode;
   panner: StereoPannerNode;
   mute: GainNode;
@@ -55,6 +58,7 @@ export function buildGraph(
 
   for (const strip of project.strips) {
     const input = ctx.createGain();
+    const duck = ctx.createGain();
     const fader = ctx.createGain();
     const panner = ctx.createStereoPanner();
     const mute = ctx.createGain();
@@ -73,7 +77,8 @@ export function buildGraph(
       node = built.output;
       effects.set(fx.id, built);
     }
-    node.connect(fader);
+    node.connect(duck);
+    duck.connect(fader);
     fader.connect(panner);
     panner.connect(mute);
     mute.connect(analyser);
@@ -82,6 +87,7 @@ export function buildGraph(
     strips.set(strip.id, {
       id: strip.id,
       input,
+      duck,
       fader,
       panner,
       mute,
@@ -117,6 +123,20 @@ export function buildGraph(
   master.connect(ctx.destination);
   const masterStrip = strips.get(0)!;
   return { ctx, master, strips, masterStrip };
+}
+
+/** One sidechain dip on `param` at `when`: fast down, short hold, smooth release. */
+export function duckParam(param: AudioParam, when: number, amount: number) {
+  param.setTargetAtTime(duckLevel(amount), when, DUCK_ATTACK / 3);
+  param.setTargetAtTime(1, when + DUCK_HOLD, DUCK_RELEASE / 3);
+}
+
+/** Dips every strip keyed from `keyStrip` for a note at `when`. */
+export function scheduleDucks(graph: Graph, project: Pick<Project, 'strips'>, keyStrip: number, when: number) {
+  for (const target of duckTargets(project, keyStrip)) {
+    const node = graph.strips.get(target.id);
+    if (node) duckParam(node.duck.gain, when, target.sidechain!.amount);
+  }
 }
 
 function topologyKey(project: Project, frozen: Set<number> = new Set()): string {
@@ -314,6 +334,7 @@ export class AudioEngine {
     const target = this.stripInput(stripId ?? channel.mixer);
     if (!target) return;
     playVoice(this.ctx, target, channel, pitch, vel, when, durSec);
+    if (this.project) scheduleDucks(this.graph, this.project, stripId ?? channel.mixer, when);
   }
 
   preview(channel: Channel, pitch?: number) {

@@ -12,6 +12,8 @@ import { getSample } from './mediaStore';
 import { activeFrozenStrips, freezeRenderProject, frozenChannelIds } from '../model/freeze';
 import { scheduleMixerAutomation, scheduleStripAutomation } from './automation';
 import { createEffectNode } from './effects';
+import { duckParam, scheduleDucks } from './engine';
+import { duckTargets } from '../model/sidechain';
 
 export interface OfflinePluginProcessResult {
   pcm: Float32Array;
@@ -151,13 +153,39 @@ function scheduleStripInput(
   }
 }
 
+/** Song times of the key strip's notes, for a strip that is sidechain-ducked. */
+export function duckTimes(
+  project: Project,
+  strip: Strip,
+  events: ReturnType<typeof songEvents>,
+  stepSec: number,
+): number[] {
+  const key = strip.sidechain;
+  if (!key || key.amount <= 0 || !duckTargets(project, key.from).some((s) => s.id === strip.id)) return [];
+  const times: number[] = [];
+  for (const event of events) {
+    const channel = project.channels.find((candidate) => candidate.id === event.channelId);
+    if (!channel || channel.mixer !== key.from || !isChannelAudible(project, channel.id)) continue;
+    times.push(event.step * stepSec + swingOffset(event.step, project.swing, stepSec));
+  }
+  return times.sort((a, b) => a - b);
+}
+
 function connectFaderStage(
   ctx: OfflineAudioContext,
-  source: AudioNode,
+  input: AudioNode,
   strip: Strip,
   anySolo: boolean,
   stepSec: number,
+  ducks: number[] = [],
 ): void {
+  let source = input;
+  if (ducks.length && strip.sidechain) {
+    const duck = ctx.createGain();
+    for (const when of ducks) duckParam(duck.gain, when, strip.sidechain.amount);
+    input.connect(duck);
+    source = duck;
+  }
   const fader = ctx.createGain();
   fader.gain.value = Math.pow(strip.gain, 1.5);
   const panner = ctx.createStereoPanner();
@@ -215,7 +243,7 @@ async function renderMixerStrip(
   }
 
   if (!needsSeparateFaderStage) {
-    connectFaderStage(effectsContext, node, strip, anySolo, stepSec);
+    connectFaderStage(effectsContext, node, strip, anySolo, stepSec, duckTimes(project, strip, events, stepSec));
     return effectsContext.startRendering();
   }
 
@@ -245,7 +273,7 @@ async function renderMixerStrip(
   const faderContext = new OfflineCtor(2, frameCount, sampleRate);
   const source = faderContext.createBufferSource();
   source.buffer = audioBufferFromInterleaved(faderContext, interleaved);
-  connectFaderStage(faderContext, source, strip, anySolo, stepSec);
+  connectFaderStage(faderContext, source, strip, anySolo, stepSec, duckTimes(project, strip, events, stepSec));
   source.start(0);
   return faderContext.startRendering();
 }
@@ -627,6 +655,7 @@ export async function renderSongToBuffer(
     if (!input) continue;
     const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
     playVoice(ctx as unknown as BaseAudioContext, input, channel, event.pitch, event.vel, when, event.lenSteps * stepSec * 0.96);
+    scheduleDucks(graph, project, channel.mixer, when);
   }
 
   for (const [stripId, buffer] of frozenBuffers) {

@@ -743,4 +743,11 @@ export const ptBR: Record<string, string> = {
   "Render the mix again and re-measure its loudness": "Renderize a mixagem de novo e meça a loudness outra vez",
   "Re-measure mix": "Medir mixagem de novo",
   "Remove reference": "Remover referência",
+  "duck from": "ducking de",
+  "Sidechain key strip": "Canal-chave do sidechain",
+  "Duck this strip whenever the chosen strip plays (sidechain)": "Abaixa este canal sempre que o canal escolhido toca (sidechain)",
+  "off": "desligado",
+  "Duck": "Ducking",
+  "How far this strip dips when its sidechain key plays.": "Quanto este canal abaixa quando a chave do sidechain toca.",
+  "Ducked by {strip}": "Abaixado por {strip}",
 };

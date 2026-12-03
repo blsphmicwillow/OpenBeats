@@ -743,4 +743,11 @@ export const zhCN: Record<string, string> = {
   "Render the mix again and re-measure its loudness": "重新渲染混音并重新测量响度",
   "Re-measure mix": "重新测量混音",
   "Remove reference": "移除参考",
+  "duck from": "闪避来源",
+  "Sidechain key strip": "侧链触发通道",
+  "Duck this strip whenever the chosen strip plays (sidechain)": "所选通道发声时压低此通道（侧链）",
+  "off": "关",
+  "Duck": "闪避",
+  "How far this strip dips when its sidechain key plays.": "侧链触发发声时此通道压低的程度。",
+  "Ducked by {strip}": "由 {strip} 闪避",
 };
