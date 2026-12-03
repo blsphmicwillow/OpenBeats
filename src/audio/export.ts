@@ -7,8 +7,9 @@ import type { Project, Strip } from '../model/types';
 import { ticksToSteps, TICKS_PER_BEAT, type AudioClip } from '../model/audioClip';
 import { applyClipGain, scheduleWindows } from './audioClipScheduler';
 import { audioClipLevel, playbackBuffer, sourceOffsetForWindow } from './audioClipProcessing';
-import { buffersForClips, registerSample } from './sampleLibrary';
+import { buffersForClips, getSampleBuffer, registerSample } from './sampleLibrary';
 import { getSample } from './mediaStore';
+import { activeFrozenStrips, freezeRenderProject, frozenChannelIds } from '../model/freeze';
 import { scheduleMixerAutomation, scheduleStripAutomation } from './automation';
 import { createEffectNode } from './effects';
 
@@ -121,17 +122,20 @@ function scheduleStripInput(
   input: AudioNode,
   strip: Strip,
   project: Project,
-  incoming: Float32Array | undefined,
+  incoming: Float32Array | AudioBuffer | undefined,
   events: ReturnType<typeof songEvents>,
   stepSec: number,
+  frozenChannels: Set<string> = new Set(),
 ): void {
   if (incoming) {
     const source = ctx.createBufferSource();
-    source.buffer = audioBufferFromInterleaved(ctx, incoming);
+    source.buffer =
+      incoming instanceof Float32Array ? audioBufferFromInterleaved(ctx, incoming) : incoming;
     source.connect(input);
     source.start(0);
   }
   for (const event of events) {
+    if (frozenChannels.has(event.channelId)) continue;
     const channel = project.channels.find((candidate) => candidate.id === event.channelId);
     if (!channel || channel.mixer !== strip.id || !isChannelAudible(project, channel.id)) continue;
     const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
@@ -174,7 +178,7 @@ function connectFaderStage(
 async function renderMixerStrip(
   project: Project,
   strip: Strip,
-  incoming: Float32Array | undefined,
+  incoming: Float32Array | AudioBuffer | undefined,
   events: ReturnType<typeof songEvents>,
   sampleRate: number,
   frameCount: number,
@@ -183,16 +187,27 @@ async function renderMixerStrip(
   pluginLatency: number | undefined,
   processPlugin: OfflinePluginProcessor,
   anySolo: boolean,
+  frozenChannels: Set<string>,
 ): Promise<AudioBuffer> {
   const OfflineCtor = offlineContextConstructor();
-  const plugin = strip.clapPlugin ?? null;
+  const frozen = activeFrozenStrips(project, true).has(strip.id);
+  const plugin = frozen ? null : strip.clapPlugin ?? null;
   const needsSeparateFaderStage = plugin !== null || delayFrames > 0;
   const effectsContext = new OfflineCtor(2, frameCount, sampleRate);
   const input = effectsContext.createGain();
-  scheduleStripInput(effectsContext, input, strip, project, incoming, events, stepSec);
+  scheduleStripInput(
+    effectsContext,
+    input,
+    strip,
+    project,
+    incoming,
+    events,
+    stepSec,
+    frozenChannels,
+  );
 
   let node: AudioNode = input;
-  const activeEffects = strip.effects.filter((effect) => !effect.bypass);
+  const activeEffects = frozen ? [] : strip.effects.filter((effect) => !effect.bypass);
   const effectNodes = activeEffects.map((effect) => createEffectNode(effectsContext, effect));
   for (const effect of effectNodes) {
     node.connect(effect.input);
@@ -263,10 +278,23 @@ export async function renderSongToBufferWithPlugins(
   opts: { sampleRate?: number; tailSeconds?: number } = {},
   processPlugin: OfflinePluginProcessor,
 ): Promise<AudioBuffer> {
-  const pluginStrips = project.strips.filter((strip) => strip.clapPlugin);
+  const sampleRate = opts.sampleRate ?? 44100;
+  const OfflineCtor = offlineContextConstructor();
+  const decodeCtx = new OfflineCtor(1, 1, sampleRate);
+  const frozenBuffers = await hydrateFrozenBuffers(
+    decodeCtx,
+    project,
+    activeFrozenStrips(project, true),
+  );
+  const frozen = new Set(frozenBuffers.keys());
+  const frozenChannels = new Set(
+    project.channels.filter((channel) => frozen.has(channel.mixer)).map((channel) => channel.id),
+  );
+  const pluginStrips = project.strips.filter(
+    (strip) => strip.clapPlugin && !frozen.has(strip.id),
+  );
   if (!pluginStrips.length) return renderSongToBuffer(project, opts);
 
-  const sampleRate = opts.sampleRate ?? 44100;
   const stepSec = stepsToSeconds(1, project.bpm);
   const audioEndSteps = Math.max(
     0,
@@ -308,8 +336,15 @@ export async function renderSongToBufferWithPlugins(
   for (const strip of mixerRenderOrder(project)) {
     const stripInput = incoming.get(strip.id);
     incoming.delete(strip.id);
+    const frozenBuffer = frozenBuffers.get(strip.id);
     const pluginLatency = pluginLatencies.get(strip.id);
-    if (strip.id !== 0 && !channelMixers.has(strip.id) && !stripInput && pluginLatency === undefined) {
+    if (
+      strip.id !== 0 &&
+      !channelMixers.has(strip.id) &&
+      !stripInput &&
+      !frozenBuffer &&
+      pluginLatency === undefined
+    ) {
       continue;
     }
     const delayFrames =
@@ -319,7 +354,7 @@ export async function renderSongToBufferWithPlugins(
     const output = await renderMixerStrip(
       project,
       strip,
-      stripInput,
+      frozenBuffer ?? stripInput,
       stepEvents,
       sampleRate,
       frameCount,
@@ -328,6 +363,7 @@ export async function renderSongToBufferWithPlugins(
       pluginLatency,
       processPlugin,
       anySolo,
+      frozenChannels,
     );
     if (strip.id === 0) {
       masterOutput = output;
@@ -345,7 +381,6 @@ export async function renderSongToBufferWithPlugins(
   }
 
   if (!masterOutput) throw new Error('Mixer master strip is missing');
-  const OfflineCtor = offlineContextConstructor();
   const ctx = new OfflineCtor(2, outputFrames, sampleRate);
   const masterGain = ctx.createGain();
   masterGain.gain.value = project.masterGain;
@@ -419,6 +454,68 @@ async function hydrateAudioClipBuffers(
     }
   }
   return buffers;
+}
+
+/**
+ * Decodes frozen-strip audio that is not in the session library yet. Missing
+ * media is left out so the caller can fall back to the live strip.
+ */
+async function hydrateFrozenBuffers(
+  ctx: BaseAudioContext,
+  project: Project,
+  frozen: Set<number>,
+): Promise<Map<number, AudioBuffer>> {
+  const out = new Map<number, AudioBuffer>();
+  for (const stripId of frozen) {
+    const strip = project.strips.find((candidate) => candidate.id === stripId);
+    if (!strip?.frozen) continue;
+    let buffer = getSampleBuffer(strip.frozen.sample_id);
+    if (!buffer) {
+      try {
+        const bytes = await getSample(strip.frozen.media_ref);
+        if (!bytes) continue;
+        buffer = await ctx.decodeAudioData(bytes);
+        registerSample(strip.frozen.sample_id, buffer, strip.frozen.media_ref);
+      } catch {
+        continue;
+      }
+    }
+    out.set(stripId, buffer);
+  }
+  return out;
+}
+
+/**
+ * Renders one strip's post-insert, pre-fader signal with Web Audio. The result
+ * is stored as the strip's freeze, so the fader, pan, mute, solo and sends stay
+ * live on playback.
+ */
+export async function renderStripPreFader(
+  project: Project,
+  stripId: number,
+  opts: { sampleRate?: number; tailSeconds: number },
+): Promise<AudioBuffer> {
+  const derived = freezeRenderProject(project, stripId);
+  const strip = derived.strips.find((candidate) => candidate.id === stripId);
+  if (!strip) throw new Error(`Mixer strip ${stripId} does not exist`);
+  if (strip.clapPlugin) {
+    throw new Error('A strip with a CLAP insert cannot be frozen by Web Audio');
+  }
+  const sampleRate = opts.sampleRate ?? 44100;
+  const stepSec = stepsToSeconds(1, derived.bpm);
+  const duration = songLengthSteps(derived) * stepSec + Math.max(0, opts.tailSeconds);
+  const OfflineCtor = offlineContextConstructor();
+  const ctx = new OfflineCtor(2, Math.ceil(duration * sampleRate), sampleRate);
+  const input = ctx.createGain();
+  scheduleStripInput(ctx, input, strip, derived, undefined, songEvents(derived), stepSec);
+  let node: AudioNode = input;
+  for (const effect of strip.effects.filter((candidate) => !candidate.bypass)) {
+    const built = createEffectNode(ctx, effect);
+    node.connect(built.input);
+    node = built.output;
+  }
+  node.connect(ctx.destination);
+  return ctx.startRendering();
 }
 
 /** Schedules playlist audio clips into the same offline destination as notes. */
@@ -508,18 +605,37 @@ export async function renderSongToBuffer(
     window.OfflineAudioContext ??
     (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
   const ctx = new OfflineCtor(2, Math.ceil(duration * sampleRate), sampleRate);
-  const graph = buildGraph(ctx as unknown as BaseAudioContext, project);
+  const frozenBuffers = await hydrateFrozenBuffers(
+    ctx as unknown as BaseAudioContext,
+    project,
+    activeFrozenStrips(project, true),
+  );
+  const frozen = new Set(frozenBuffers.keys());
+  const frozenChannels = new Set(
+    project.channels.filter((channel) => frozen.has(channel.mixer)).map((channel) => channel.id),
+  );
+  const graph = buildGraph(ctx as unknown as BaseAudioContext, project, frozen);
   // ENGINE: Web Audio only — the same automation used by live playback is
   // scheduled into the offline graph, so fader/pan moves are bounced.
   scheduleMixerAutomation(graph, project, { fromStep: 0, startAtSec: 0, stepSec });
 
   for (const event of songEvents(project)) {
+    if (frozenChannels.has(event.channelId)) continue;
     const channel = project.channels.find((c) => c.id === event.channelId);
     if (!channel || !isChannelAudible(project, channel.id)) continue;
     const input = graph.strips.get(channel.mixer)?.input;
     if (!input) continue;
     const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
     playVoice(ctx as unknown as BaseAudioContext, input, channel, event.pitch, event.vel, when, event.lenSteps * stepSec * 0.96);
+  }
+
+  for (const [stripId, buffer] of frozenBuffers) {
+    const input = graph.strips.get(stripId)?.input;
+    if (!input) continue;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(input);
+    source.start(0);
   }
 
   if (project.audioClips.length) {

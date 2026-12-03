@@ -25,14 +25,12 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, SupportedBufferSize};
 
 use crate::audio_clips::render_audio_clips;
-use crate::automation::AutomationLane;
 use crate::devices::{self, AudioDevices, Candidate, DeviceInfo};
 use crate::dsp::{Compressor, Eq3, Transmitter, TruePeakLimiter};
 use crate::logger::AudioLogger;
-use crate::mixer_runtime::MixerRuntime;
 use crate::plugin::{PluginControl, PluginProcessor, DEFAULT_PLUGIN_QUANTUM};
-use crate::sequencer::{PlaybackChannel, PlaybackProject, Sequencer, Trigger};
-use crate::strip::{gain_at, StripProcessor};
+use crate::project_graph::ProjectGraph;
+use crate::sequencer::{PlaybackChannel, PlaybackProject, Trigger};
 use crate::synth::VoicePool;
 use crate::DEFAULT_SAMPLE_RATE;
 
@@ -236,13 +234,8 @@ pub struct EngineSnapshot {
 
 struct CallbackState {
     sample_rate: f32,
-    sequencer: Option<Sequencer>,
+    graph: Option<ProjectGraph>,
     voice_pool: VoicePool,
-    strip_pools: Vec<VoicePool>,
-    strip_processors: Vec<StripProcessor>,
-    strip_automation: Vec<Vec<AutomationLane>>,
-    strip_frames: Vec<(f32, f32)>,
-    mixer_runtime: Option<MixerRuntime>,
     eq: [Eq3; 2],
     compressor: [Compressor; 2],
     limiter: TruePeakLimiter,
@@ -280,13 +273,8 @@ impl CallbackState {
         limiter.set_params(-1.0, 1.0, 80.0);
         Self {
             sample_rate,
-            sequencer: None,
+            graph: None,
             voice_pool: VoicePool::new(sample_rate, 64),
-            strip_pools: Vec::new(),
-            strip_processors: Vec::new(),
-            strip_automation: Vec::new(),
-            strip_frames: Vec::new(),
-            mixer_runtime: None,
             eq,
             compressor,
             limiter,
@@ -324,94 +312,37 @@ impl CallbackState {
         let mut right = 0.0f32;
         let mut audio_clip_frame = (0.0, 0.0);
 
-        // Disjoint field borrows so the sequencer can be read while the voice
-        // pool is written.
+        // Disjoint field borrows so the graph can own the sequencer while the
+        // fallback pool stays available for audition notes.
         let mut click = None;
-        {
-            let Self {
-                sequencer,
-                voice_pool,
-                strip_pools,
-                triggers,
-                ..
-            } = self;
-            if let Some(seq) = sequencer.as_mut() {
-                seq.tick_into(triggers);
-                for trigger in triggers.iter() {
-                    if let Some(channel) = seq.project().channels.get(trigger.channel_index) {
-                        if let Some(pool) = strip_pools.get_mut(trigger.channel_index) {
-                            pool.trigger_panned(
-                                channel,
-                                trigger.pitch,
-                                trigger.velocity,
-                                trigger.duration_sec,
-                                trigger.gain,
-                                trigger.pan,
-                            );
-                        } else {
-                            voice_pool.trigger_panned(
-                                channel,
-                                trigger.pitch,
-                                trigger.velocity,
-                                trigger.duration_sec,
-                                trigger.gain,
-                                trigger.pan,
-                            );
-                        }
+        let Self {
+            graph,
+            voice_pool,
+            triggers,
+            ..
+        } = self;
+        let (voice_l, voice_r) = if let Some(graph) = graph.as_mut() {
+            let output = graph.next_frame(triggers, voice_pool);
+            let sequencer = graph.sequencer();
+            if sequencer.project().metronome {
+                if let Some(step) = sequencer.last_emitted_step() {
+                    if step % 4 == 0 {
+                        click = Some(step % 16 == 0);
                     }
                 }
-                if seq.project().metronome {
-                    if let Some(step) = seq.last_emitted_step() {
-                        if step % 4 == 0 {
-                            click = Some(step % 16 == 0);
-                        }
-                    }
-                }
-                audio_clip_frame = render_audio_clips(
-                    &seq.project().audio_clips,
-                    seq.position_steps(),
-                    seq.project().bpm,
-                );
             }
-        }
+            audio_clip_frame = render_audio_clips(
+                &sequencer.project().audio_clips,
+                sequencer.position_steps(),
+                sequencer.project().bpm,
+            );
+            output
+        } else {
+            (0.0, 0.0)
+        };
         if let Some(accent) = click {
             self.trigger_click(accent);
         }
-        let (voice_l, voice_r) = if self.strip_pools.is_empty() {
-            self.voice_pool.next_frame()
-        } else {
-            let Self {
-                strip_pools,
-                strip_processors,
-                strip_automation,
-                sequencer,
-                ..
-            } = self;
-            let time = sequencer
-                .as_ref()
-                .map(|seq| seq.position_steps())
-                .unwrap_or(0.0);
-            let frames = &mut self.strip_frames;
-            frames.resize(strip_pools.len(), (0.0, 0.0));
-            for (index, pool) in strip_pools.iter_mut().enumerate() {
-                let (l, r) = pool.next_frame();
-                let gain = strip_automation
-                    .get(index)
-                    .map(|lanes| gain_at(lanes, time))
-                    .unwrap_or(1.0);
-                frames[index] = match strip_processors.get_mut(index) {
-                    Some(processor) => processor.process(l * gain, r * gain),
-                    None => (l * gain, r * gain),
-                };
-            }
-            if let Some(mixer) = self.mixer_runtime.as_mut() {
-                mixer.process(frames)
-            } else {
-                frames
-                    .iter()
-                    .fold((0.0, 0.0), |(l, r), (sl, sr)| (l + sl, r + sr))
-            }
-        };
         left += voice_l;
         right += voice_r;
         left += audio_clip_frame.0;
@@ -1267,43 +1198,21 @@ fn apply_command(state: &mut CallbackState, shared: &Arc<Shared>, command: Engin
         } => {
             state.master_gain = project.master_gain.clamp(0.0, 2.0);
             state.voice_pool.all_notes_off();
-            state.strip_pools = project
-                .channels
-                .iter()
-                .map(|_| VoicePool::new(state.sample_rate, 64))
-                .collect();
-            state.strip_processors = project
-                .channels
-                .iter()
-                .map(|channel| StripProcessor::new(state.sample_rate, &channel.inserts))
-                .collect();
-            state.strip_automation = project
-                .channels
-                .iter()
-                .map(|channel| channel.automation.clone())
-                .collect();
-            state.strip_frames = vec![(0.0, 0.0); project.channels.len()];
-            let channel_mixers: Vec<usize> = project.channels.iter().map(|ch| ch.mixer).collect();
             if let Ok(mut statuses) = shared.plugin_status.lock() {
                 *statuses = plugin_inserts
                     .iter()
                     .map(|(strip, processor)| (*strip, processor.failure_status()))
                     .collect();
             }
-            state.mixer_runtime =
-                MixerRuntime::new_with_plugins(&project.mixer, &channel_mixers, plugin_inserts);
-            state.sequencer = Some(Sequencer::new(project, state.sample_rate));
+            state.graph = Some(ProjectGraph::new(project, state.sample_rate, plugin_inserts));
             shared.playing.store(1, Ordering::Relaxed);
         }
 
         EngineCommand::Stop => {
-            if let Some(seq) = state.sequencer.as_mut() {
-                seq.stop();
+            if let Some(graph) = state.graph.as_mut() {
+                graph.stop();
             }
             state.voice_pool.all_notes_off();
-            for pool in &mut state.strip_pools {
-                pool.all_notes_off();
-            }
             shared.playing.store(0, Ordering::Relaxed);
         }
         EngineCommand::SetMasterGain(gain) => state.master_gain = gain.clamp(0.0, 2.0),
@@ -1330,11 +1239,8 @@ fn apply_command(state: &mut CallbackState, shared: &Arc<Shared>, command: Engin
         EngineCommand::Click(accent) => state.trigger_click(accent),
         EngineCommand::Seek(step) => {
             state.voice_pool.all_notes_off();
-            for pool in &mut state.strip_pools {
-                pool.all_notes_off();
-            }
-            if let Some(seq) = state.sequencer.as_mut() {
-                seq.seek(step);
+            if let Some(graph) = state.graph.as_mut() {
+                graph.seek(step);
             }
             shared.step.store(step, Ordering::Relaxed);
         }
@@ -1818,17 +1724,25 @@ fn render<T>(
     store_f32(&shared.meter_left, peak_left);
     store_f32(&shared.meter_right, peak_right);
     store_f32(&shared.transient, peak_transient);
-    let strip_voices: usize = guard.strip_pools.iter().map(VoicePool::active_voices).sum();
+    let strip_voices = guard
+        .graph
+        .as_ref()
+        .map(ProjectGraph::active_voices)
+        .unwrap_or(0);
     shared.voices.store(
         (guard.voice_pool.active_voices() + strip_voices) as u32,
         Ordering::Relaxed,
     );
-    let step = guard.sequencer.as_ref().map(|s| s.step()).unwrap_or(0);
+    let step = guard
+        .graph
+        .as_ref()
+        .map(|graph| graph.sequencer().step())
+        .unwrap_or(0);
     shared.step.store(step, Ordering::Relaxed);
     let playing = guard
-        .sequencer
+        .graph
         .as_ref()
-        .map(|s| s.is_playing())
+        .map(|graph| graph.sequencer().is_playing())
         .unwrap_or(false);
     shared.playing.store(u32::from(playing), Ordering::Relaxed);
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { interleavePreview } from './nativeAudio';
+import { buildPlaybackSnapshot, interleavePreview } from './nativeAudio';
+import { blankProject, note } from '../model/defaults';
 
 function fakeBuffer(channels: Float32Array[], sampleRate = 48_000): AudioBuffer {
   return {
@@ -29,5 +30,51 @@ describe('native sample preview', () => {
 
     expect(preview.frames).toBe(48_000);
     expect(preview.pcm).toHaveLength(48_000);
+  });
+});
+
+describe('native playback snapshot freezes', () => {
+  function frozenSong() {
+    const project = blankProject();
+    const kick = project.channels.find((channel) => channel.mixer === 1)!;
+    project.patterns[0].notes = { [kick.id]: [note(36, 0, 1, 1)] };
+    project.clips = [{ id: 'clip-1', pattern: project.patterns[0].id, track: 0, start: 0, len: 16 }];
+    project.strips[1].frozen = {
+      media_ref: {
+        path: 'idb://openbeats-media/abc',
+        hash: 'a'.repeat(64),
+        mime: 'audio/wav',
+        bytes: 1024,
+        name: 'Kick (frozen).wav',
+      },
+      sample_id: 'frozen-sample',
+      engine: 'native',
+      fingerprint: '0123456789abcdef',
+      frozen_at: 1,
+    };
+    return { project, kick };
+  }
+
+  it('lists frozen media, drops inserts and notes, and keeps the mixer route', () => {
+    const { project, kick } = frozenSong();
+    const snapshot = buildPlaybackSnapshot(project, true, 0);
+
+    expect(snapshot.frozen_strips).toEqual([
+      { strip_id: 1, media_hash: 'a'.repeat(64), media_ext: 'wav' },
+    ]);
+    const channel = snapshot.channels.find((candidate) => candidate.id === kick.id)!;
+    expect(channel.inserts).toEqual([]);
+    expect(channel.automation).toEqual([]);
+    expect(snapshot.patterns[0].notes.some((event) => event.channel === kick.id)).toBe(false);
+  });
+
+  it('plays frozen strips live in Pattern mode', () => {
+    const { project, kick } = frozenSong();
+    const snapshot = buildPlaybackSnapshot(project, false, 0);
+
+    expect(snapshot.frozen_strips).toEqual([]);
+    expect(snapshot.notes.some((event) => event.channel === kick.id)).toBe(true);
+    const channel = snapshot.channels.find((candidate) => candidate.id === kick.id)!;
+    expect(channel.inserts).toEqual([]);
   });
 });

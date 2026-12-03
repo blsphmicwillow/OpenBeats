@@ -4,6 +4,7 @@ import { createEffectNode, type EffectNode } from './effects';
 import { playClick, playVoice } from './instruments';
 import { scheduleMixerAutomation } from './automation';
 import { laneFor } from '../model/automation';
+import { activeFrozenStrips } from '../model/freeze';
 import { stepsToSeconds } from './sequencer';
 
 export interface StripNodes {
@@ -43,7 +44,11 @@ export function routeIsSafe(project: Project, stripId: number, target: number): 
   return true;
 }
 
-export function buildGraph(ctx: BaseAudioContext, project: Project): Graph {
+export function buildGraph(
+  ctx: BaseAudioContext,
+  project: Project,
+  frozen: Set<number> = new Set(),
+): Graph {
   const strips = new Map<number, StripNodes>();
   const master = ctx.createGain();
   master.gain.value = project.masterGain;
@@ -60,7 +65,8 @@ export function buildGraph(ctx: BaseAudioContext, project: Project): Graph {
 
     const effects = new Map<string, EffectNode>();
     let node: AudioNode = input;
-    for (const fx of strip.effects) {
+    // A frozen strip plays post-insert audio, so it builds no insert chain.
+    for (const fx of frozen.has(strip.id) ? [] : strip.effects) {
       if (fx.bypass) continue;
       const built = createEffectNode(ctx, fx);
       node.connect(built.input);
@@ -113,8 +119,9 @@ export function buildGraph(ctx: BaseAudioContext, project: Project): Graph {
   return { ctx, master, strips, masterStrip };
 }
 
-function topologyKey(project: Project): string {
-  return project.strips
+function topologyKey(project: Project, frozen: Set<number> = new Set()): string {
+  const frozenKey = [...frozen].sort((a, b) => a - b).join(',');
+  return `${frozenKey}::${project.strips
     .map(
       (s) =>
         `${s.id}>${s.route}:${s.effects
@@ -122,7 +129,7 @@ function topologyKey(project: Project): string {
           .map((e) => `${e.id}/${e.type}`)
           .join('+')}:${s.sends.map((x) => x.to).join(',')}`,
     )
-    .join('|');
+    .join('|')}`;
 }
 
 export class AudioEngine {
@@ -130,6 +137,7 @@ export class AudioEngine {
   graph: Graph | null = null;
   private project: Project | null = null;
   private key = '';
+  private songMode = true;
   private automationActive = false;
   error: string | null = null;
 
@@ -167,8 +175,9 @@ export class AudioEngine {
     return running;
   }
 
-  async ensure(project: Project): Promise<boolean> {
+  async ensure(project: Project, songMode = this.songMode): Promise<boolean> {
     this.project = project;
+    this.songMode = songMode;
     if (!this.ctx) {
       try {
         const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -178,20 +187,21 @@ export class AudioEngine {
         return false;
       }
     }
-    if (!this.graph) this.rebuild(project);
-    else this.sync(project);
+    if (!this.graph) this.rebuild(project, songMode);
+    else this.sync(project, songMode);
     const running = await this.unlock();
     if (!running) return false;
     this.error = null;
     return true;
   }
 
-  private rebuild(project: Project) {
+  private rebuild(project: Project, songMode = this.songMode) {
     if (!this.ctx) return;
     this.disposeGraph();
-    this.graph = buildGraph(this.ctx, project);
-    this.key = topologyKey(project);
-    this.sync(project);
+    const frozen = activeFrozenStrips(project, songMode);
+    this.graph = buildGraph(this.ctx, project, frozen);
+    this.key = topologyKey(project, frozen);
+    this.sync(project, songMode);
   }
 
   private disposeGraph() {
@@ -211,12 +221,14 @@ export class AudioEngine {
   }
 
   /** Applies mixer state; rebuilds only when routing/insert topology changed. */
-  sync(project: Project) {
+  sync(project: Project, songMode = this.songMode) {
     this.project = project;
+    this.songMode = songMode;
+    const frozen = activeFrozenStrips(project, songMode);
     if (!this.ctx || !this.graph) return;
-    const key = topologyKey(project);
+    const key = topologyKey(project, frozen);
     if (key !== this.key) {
-      this.rebuild(project);
+      this.rebuild(project, songMode);
       return;
     }
     const anySolo = project.strips.some((s) => s.solo && s.id !== 0);

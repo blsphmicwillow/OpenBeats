@@ -17,6 +17,12 @@ import {
 } from '../audio/sequencer';
 import { invokeAudio, invokeNative, isNative, nativeInvoke } from './native';
 import { nativeVoiceId } from './nativeVoices';
+import {
+  activeFrozenStrips,
+  freezeRenderProject,
+  freezeTailSeconds,
+  frozenChannelIds,
+} from '../model/freeze';
 
 export type NativeInsertSnapshot =
   | { kind: 'gain'; gain_db: number }
@@ -126,6 +132,12 @@ export interface PlaybackPatternSnapshot {
   notes: { channel: string; pitch: number; start: number; len: number; vel: number }[];
 }
 
+export interface PlaybackFrozenStripSnapshot {
+  strip_id: number;
+  media_hash: string;
+  media_ext: string;
+}
+
 export interface PlaybackSnapshot {
   bpm: number;
   swing: number;
@@ -143,6 +155,8 @@ export interface PlaybackSnapshot {
   clips: PlaybackClipSnapshot[];
   /** Song-mode audio clips; their media is cached separately from this JSON. */
   audio_clips: PlaybackAudioClipSnapshot[];
+  /** Song-mode frozen strips; their rendered audio is cached separately. */
+  frozen_strips: PlaybackFrozenStripSnapshot[];
   patterns: PlaybackPatternSnapshot[];
   mixer: {
     strips: {
@@ -473,6 +487,8 @@ export function buildPlaybackSnapshot(
   const steps = songMode
     ? songLengthSteps(project)
     : patternSteps(project, project.currentPattern);
+  const frozenStrips = activeFrozenStrips(project, songMode);
+  const frozenChannels = frozenChannelIds(project, songMode);
 
   // Song mode sends clips and lets Rust expand them (per-clip pan, pitch,
   // stretch and fades are native logic); pattern mode sends flat notes.
@@ -485,6 +501,7 @@ export function buildPlaybackSnapshot(
         : eventsAtPatternStep(project, project.currentPattern, step);
       for (const event of events) {
         if (!isChannelAudible(project, event.channelId)) continue;
+        if (frozenChannels.has(event.channelId)) continue;
         notes.push({
           channel: event.channelId,
           pitch: event.pitch,
@@ -512,8 +529,8 @@ export function buildPlaybackSnapshot(
       id: channel.id,
       preset: nativeVoiceId(channel.preset),
       mixer: channel.mixer,
-      inserts: nativeInserts(project, channel.mixer),
-      automation: nativeAutomation(project, channel.mixer),
+      inserts: frozenChannels.has(channel.id) ? [] : nativeInserts(project, channel.mixer),
+      automation: frozenChannels.has(channel.id) ? [] : nativeAutomation(project, channel.mixer),
       gain: channel.gain,
       pan: channel.pan,
       mute: channel.mute,
@@ -541,6 +558,19 @@ export function buildPlaybackSnapshot(
           muted: project.tracks[clip.track]?.mute ?? false,
         }))
       : [],
+    frozen_strips: project.strips.flatMap((strip) => {
+      if (!strip.frozen || !frozenStrips.has(strip.id)) return [];
+      return [
+        {
+          strip_id: strip.id,
+          media_hash: strip.frozen.media_ref.hash,
+          media_ext: playlistMediaExtension(
+            strip.frozen.media_ref.name,
+            strip.frozen.media_ref.mime,
+          ),
+        },
+      ];
+    }),
     audio_clips: songMode
         ? project.audioClips.map((clip) => ({
             id: clip.id,
@@ -570,7 +600,7 @@ export function buildPlaybackSnapshot(
         route: strip.route,
         sends: strip.sends.map((send) => ({ ...send, pre_fader: false })),
         sidechain: null,
-        clap_plugin: strip.clapPlugin ?? null,
+        clap_plugin: frozenStrips.has(strip.id) ? null : strip.clapPlugin ?? null,
       })),
     },
     patterns: useClips
@@ -578,13 +608,15 @@ export function buildPlaybackSnapshot(
           id: pattern.id,
           bars: pattern.bars,
           notes: Object.entries(pattern.notes).flatMap(([channel, list]) =>
-            (list ?? []).map((n) => ({
+            frozenChannels.has(channel)
+              ? []
+              : (list ?? []).map((n) => ({
               channel,
               pitch: n.pitch,
-              start: n.start,
-              len: n.len,
-              vel: n.vel,
-            })),
+                  start: n.start,
+                  len: n.len,
+                  vel: n.vel,
+                })),
           ),
         }))
       : [],
@@ -609,6 +641,22 @@ export async function startNativePlayback(
   } catch {
     return null;
   }
+}
+
+/// Renders one strip offline with the native engine and returns float WAV bytes.
+export async function renderNativeFreeze(
+  project: Project,
+  stripId: number,
+): Promise<Uint8Array> {
+  const strip = project.strips.find((candidate) => candidate.id === stripId);
+  if (!strip) throw new Error(`Mixer strip ${stripId} does not exist`);
+  const snapshot = buildPlaybackSnapshot(freezeRenderProject(project, stripId), true, 0);
+  const bytes = await invokeAudio<ArrayBuffer>('render_freeze', {
+    projectData: JSON.stringify(snapshot),
+    stripId,
+    tailSeconds: freezeTailSeconds(strip),
+  });
+  return new Uint8Array(bytes);
 }
 
 export async function nativeHasPlaylistMedia(hash: string, extension: string): Promise<boolean> {

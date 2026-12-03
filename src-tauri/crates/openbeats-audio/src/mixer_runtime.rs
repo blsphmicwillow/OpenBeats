@@ -26,6 +26,10 @@ pub struct MixerRuntime {
     delays: Vec<DelayLine>,
     sums: Vec<(f32, f32)>,
     outputs: Vec<(f32, f32)>,
+    /// Post-plugin, post-delay, pre-gain signal from the last `process`.
+    drys: Vec<(f32, f32)>,
+    /// One frame of extra input per strip, added on the next `process`.
+    extra: Vec<(f32, f32)>,
     master: Option<usize>,
     soloing: bool,
 }
@@ -114,9 +118,31 @@ impl MixerRuntime {
             delays,
             sums: vec![(0.0, 0.0); graph.strips.len()],
             outputs: vec![(0.0, 0.0); graph.strips.len()],
+            drys: vec![(0.0, 0.0); graph.strips.len()],
+            extra: vec![(0.0, 0.0); graph.strips.len()],
             master: index_of(0),
             soloing: graph.strips.iter().any(|strip| strip.solo),
         })
+    }
+
+    /// Index of a mixer strip by its graph id.
+    pub fn strip_index(&self, id: usize) -> Option<usize> {
+        self.strips.iter().position(|strip| strip.id == id)
+    }
+
+    /// Adds one frame to a strip's source on the next `process`, then clears it.
+    /// Allocation-free, for the audio callback.
+    pub fn add_input(&mut self, index: usize, frame: (f32, f32)) {
+        if let Some(slot) = self.extra.get_mut(index) {
+            slot.0 += frame.0;
+            slot.1 += frame.1;
+        }
+    }
+
+    /// The strip's post-plugin, post-delay, pre-gain signal from the last
+    /// `process`; gain and mute are deliberately not applied.
+    pub fn pre_fader(&self, index: usize) -> (f32, f32) {
+        self.drys.get(index).copied().unwrap_or((0.0, 0.0))
     }
 
     /// Mixes one frame. `channels` is indexed by the channel-strip order used
@@ -132,11 +158,13 @@ impl MixerRuntime {
                 (sum.0 + frame.0, sum.1 + frame.1)
             });
             let sum = self.sums[index];
-            let mut dry = (source.0 + sum.0, source.1 + sum.1);
+            let extra = self.extra[index];
+            let mut dry = (source.0 + sum.0 + extra.0, source.1 + sum.1 + extra.1);
             if let Some(plugin) = self.plugins[index].as_mut() {
                 dry = plugin.process(dry.0, dry.1);
             }
             dry = self.delays[index].process(dry);
+            self.drys[index] = dry;
             let audible = !strip.mute && (!self.soloing || strip.solo || strip.id == 0);
             let gain = if audible { strip.gain.max(0.0) } else { 0.0 };
             let out = (dry.0 * gain, dry.1 * gain);
@@ -153,6 +181,7 @@ impl MixerRuntime {
             }
         }
 
+        self.extra.fill((0.0, 0.0));
         self.master
             .map(|index| self.outputs[index])
             .unwrap_or((0.0, 0.0))
@@ -275,6 +304,28 @@ mod tests {
         let mut bus = MixerStrip::new(2);
         bus.gain = 0.5;
         MixerGraph::new(vec![master, drums, bus])
+    }
+
+    #[test]
+    fn add_input_reaches_master_and_clears() {
+        let mut graph = graph();
+        graph.strips[0].gain = 1.0;
+        let mut runtime = MixerRuntime::new(&graph, &[]).unwrap();
+        runtime.add_input(0, (0.5, -0.25));
+        assert_eq!(runtime.process(&[]), (0.5, -0.25));
+        assert_eq!(runtime.process(&[]), (0.0, 0.0));
+    }
+
+    #[test]
+    fn pre_fader_ignores_gain_and_mute() {
+        let mut graph = graph();
+        graph.strips[1].gain = 0.5;
+        graph.strips[1].mute = true;
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        assert_eq!(runtime.process(&[(0.4, 0.2)]), (0.0, 0.0));
+        assert_eq!(runtime.pre_fader(1), (0.4, 0.2));
+        assert_eq!(runtime.strip_index(1), Some(1));
+        assert_eq!(runtime.strip_index(99), None);
     }
 
     #[test]

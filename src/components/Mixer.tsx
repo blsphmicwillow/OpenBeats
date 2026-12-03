@@ -13,8 +13,11 @@ import type {
   Effect,
   EffectType,
   MenuItem,
+  MixerFolder,
   Strip,
 } from '../model/types';
+import { freezeBlocker, isFreezeStale } from '../model/freeze';
+import { folderMembers, folderOf } from '../model/mixerFolders';
 import {
   automationValueAt,
   buildAutomationPreset,
@@ -345,9 +348,12 @@ function AutomationEditor({
 export function Mixer() {
   const t = useT();
   const project = useApp((s) => s.project);
+  const freezing = useApp((s) => s.ui.freezing);
   const chains = useApp((s) => s.settings.fxChains);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
+  const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
+  const [folderDraft, setFolderDraft] = useState('');
   const [automationTarget, setAutomationTarget] = useState<AutomationTarget>('volume');
   const [fxView, setFxView] = useState<'chain' | 'effects'>('chain');
   const [failedPluginStrips, setFailedPluginStrips] = useState<number[]>([]);
@@ -371,6 +377,19 @@ export function Mixer() {
     pushHistory,
     hint,
     patchProject,
+    freezeEngine,
+    freezeStrip,
+    freezeFolder,
+    unfreezeStrip,
+    convertFreezeToAudio,
+    createMixerFolder,
+    renameMixerFolder,
+    recolorMixerFolder,
+    toggleMixerFolder,
+    deleteMixerFolder,
+    moveStripToFolder,
+    setMixerFolderMute,
+    setMixerFolderSolo,
   } = useApp.getState();
 
   const selected = project.strips.find((s) => s.id === project.selectedStrip) ?? project.strips[0];
@@ -446,16 +465,64 @@ export function Mixer() {
 
   const stripMenu = (e: React.MouseEvent, strip: Strip) => {
     e.preventDefault();
-    openMenu(e.clientX, e.clientY, [
+    const frozen = Boolean(strip.frozen);
+    const stale = frozen && isFreezeStale(project, strip, freezeEngine(project));
+    const items: MenuItem[] = [
       { label: t('Rename strip'), onClick: () => { setRenaming(strip.id); setDraft(strip.name); } },
-      { label: strip.collapsed ? 'Expand strip' : 'Collapse strip', onClick: () => updateStrip(strip.id, { collapsed: !strip.collapsed }) },
-      { label: strip.id === 0 ? 'Master stays on the output' : 'Route to master', disabled: strip.id === 0, onClick: () => setRoute(strip.id, 0) },
+      { label: strip.collapsed ? t('Expand strip') : t('Collapse strip'), onClick: () => updateStrip(strip.id, { collapsed: !strip.collapsed }) },
+      { label: strip.id === 0 ? t('Master stays on the output') : t('Route to master'), disabled: strip.id === 0, onClick: () => setRoute(strip.id, 0) },
+    ];
+    if (strip.id !== 0) {
+      items.push(
+        { separator: true },
+        frozen
+          ? { label: t('Unfreeze strip'), onClick: () => unfreezeStrip(strip.id) }
+          : {
+              label: t('Freeze strip'),
+              disabled: freezeBlocker(project, strip.id) !== null,
+              onClick: () => void freezeStrip(strip.id),
+            },
+      );
+      if (stale) {
+        items.push({ label: t('Refreeze strip'), onClick: () => void freezeStrip(strip.id) });
+      }
+      if (frozen) {
+        items.push({
+          label: t('Convert frozen audio to a Playlist clip'),
+          onClick: () => convertFreezeToAudio(strip.id),
+        });
+      }
+      items.push(
+        { label: t('Move to folder'), disabled: true },
+        {
+          label: t('New folder'),
+          onClick: () => {
+            const name = `Folder ${(project.mixerFolders?.length ?? 0) + 1}`;
+            const id = createMixerFolder(name, '#8ecae6', [strip.id]);
+            setRenamingFolder(id);
+            setFolderDraft(name);
+          },
+        },
+        ...(project.mixerFolders ?? []).map((folder) => ({
+          label: folder.name,
+          checked: strip.group === folder.id,
+          onClick: () => moveStripToFolder(strip.id, folder.id),
+        })),
+        {
+          label: t('No folder'),
+          checked: folderOf(project, strip) === null,
+          onClick: () => moveStripToFolder(strip.id, ''),
+        },
+      );
+    }
+    items.push(
       { separator: true },
       { label: t('Add effect…'), onClick: () => insertMenu(e, strip) },
       { label: t('Reset fader and pan'), onClick: () => updateStrip(strip.id, { gain: 0.8, pan: 0 }) },
       { separator: true },
       { label: t('Delete strip'), danger: true, disabled: strip.id === 0, onClick: () => removeStrip(strip.id) },
-    ]);
+    );
+    openMenu(e.clientX, e.clientY, items);
   };
 
   const fxTargets = project.strips.filter((s) => s.id !== selected.id && !selected.sends.some((x) => x.to === s.id));
@@ -475,6 +542,336 @@ export function Mixer() {
     }
     return chain.join(' · ');
   })();
+
+
+  type MixerRow =
+    | { kind: 'folder'; folder: MixerFolder; members: Strip[] }
+    | { kind: 'strip'; strip: Strip };
+
+  const mixerRows: MixerRow[] = [];
+  const seenFolders = new Set<string>();
+  for (const strip of project.strips) {
+    if (strip.id === 0) {
+      mixerRows.push({ kind: 'strip', strip });
+      continue;
+    }
+    const folder = folderOf(project, strip);
+    if (!folder) {
+      mixerRows.push({ kind: 'strip', strip });
+      continue;
+    }
+    if (seenFolders.has(folder.id)) continue;
+    seenFolders.add(folder.id);
+    mixerRows.push({ kind: 'folder', folder, members: folderMembers(project, folder.id) });
+  }
+  for (const folder of project.mixerFolders ?? []) {
+    if (!seenFolders.has(folder.id)) {
+      seenFolders.add(folder.id);
+      mixerRows.push({ kind: 'folder', folder, members: [] });
+    }
+  }
+
+  const folderHeader = (folder: MixerFolder, members: Strip[]) => {
+    const allMuted = members.length > 0 && members.every((strip) => strip.mute);
+    const allSolo = members.length > 0 && members.every((strip) => strip.solo);
+    const allFrozen = members.length > 0 && members.every((strip) => strip.frozen);
+    const displayName = folder.name.trim() || t('Folder');
+    return (
+      <div
+        className="mx-folder-head"
+        style={{ ['--folder-color' as string]: folder.color }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openMenu(e.clientX, e.clientY, [
+            {
+              label: t('Rename folder'),
+              onClick: () => {
+                setRenamingFolder(folder.id);
+                setFolderDraft(displayName);
+              },
+            },
+            { label: t('Collapse folder'), onClick: () => toggleMixerFolder(folder.id) },
+            { separator: true },
+            {
+              label: t('Delete folder'),
+              danger: true,
+              onClick: () => deleteMixerFolder(folder.id),
+            },
+          ]);
+        }}
+      >
+        <input
+          type="color"
+          className="mx-folder-color"
+          value={folder.color}
+          title={t('Folder colour')}
+          aria-label={t('Folder colour')}
+          onChange={(e) => recolorMixerFolder(folder.id, e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+        />
+        {renamingFolder === folder.id ? (
+          <input
+            autoFocus
+            className="mx-folder-name-input"
+            value={folderDraft}
+            onChange={(e) => setFolderDraft(e.target.value)}
+            onBlur={() => {
+              renameMixerFolder(folder.id, folderDraft.trim() || displayName);
+              setRenamingFolder(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') setRenamingFolder(null);
+              e.stopPropagation();
+            }}
+          />
+        ) : (
+          <span
+            className="mx-folder-name"
+            title={t('Double-click to rename')}
+            onDoubleClick={() => {
+              setRenamingFolder(folder.id);
+              setFolderDraft(displayName);
+            }}
+          >
+            {displayName}
+          </span>
+        )}
+        <button
+          className="mx-folder-btn"
+          title={folder.collapsed ? t('Expand folder') : t('Collapse folder')}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleMixerFolder(folder.id);
+          }}
+        >
+          {folder.collapsed ? '▸' : '▾'}
+        </button>
+        <button
+          className={`mx-folder-btn ${allMuted ? 'on' : ''}`}
+          disabled={!members.length}
+          title={t('Mute folder')}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMixerFolderMute(folder.id, !allMuted);
+          }}
+        >
+          M
+        </button>
+        <button
+          className={`mx-folder-btn ${allSolo ? 'on' : ''}`}
+          disabled={!members.length}
+          title={t('Solo folder')}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMixerFolderSolo(folder.id, !allSolo);
+          }}
+        >
+          S
+        </button>
+        <button
+          className={`mx-folder-btn freeze ${allFrozen ? 'on' : ''}`}
+          disabled={!members.length}
+          title={allFrozen ? t('Unfreeze folder') : t('Freeze folder')}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (allFrozen) {
+              members.forEach((strip) => unfreezeStrip(strip.id));
+            } else {
+              void freezeFolder(folder.id);
+            }
+          }}
+        >
+          ❄
+        </button>
+      </div>
+    );
+  };
+
+  const renderStrip = (strip: Strip, folder?: MixerFolder) => {
+    const feeds = channelsOnStrip(strip.id);
+    const collapsed = strip.collapsed || folder?.collapsed === true;
+    const frozen = Boolean(strip.frozen);
+    const stale = frozen && isFreezeStale(project, strip, freezeEngine(project));
+    return (
+      <div
+        key={strip.id}
+        className={`strip ${collapsed ? 'collapsed' : ''} ${selected.id === strip.id ? 'selected' : ''} ${strip.id === 0 ? 'master' : ''} ${frozen ? 'frozen' : ''} ${stale ? 'stale' : ''}`}
+        style={{ ['--strip-color' as string]: colorFor(strip) }}
+        onClick={() => selectStrip(strip.id)}
+        onContextMenu={(e) => stripMenu(e, strip)}
+        title={feeds.length ? `Fed by ${feeds.map((c) => c.name).join(', ')}` : 'No direct channel input'}
+      >
+        <span className="strip-num">{strip.id === 0 ? 'M' : strip.id}</span>
+        {frozen && (
+          <span className="strip-freeze" title={t('Frozen strip')}>
+            ❄
+          </span>
+        )}
+        {renaming === strip.id ? (
+          <input
+            autoFocus
+            className="strip-name"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              updateStrip(strip.id, { name: draft.trim() || strip.name });
+              setRenaming(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') setRenaming(null);
+              e.stopPropagation();
+            }}
+          />
+        ) : (
+          <span
+            className="strip-name"
+            onDoubleClick={() => {
+              setRenaming(strip.id);
+              setDraft(strip.name);
+            }}
+          >
+            {strip.id === 0 ? 'Master' : strip.name || `Insert ${strip.id}`}
+          </span>
+        )}
+        {stale && (
+          <button
+            className="strip-stale"
+            title={t('Out of date - refreeze')}
+            onClick={(e) => {
+              e.stopPropagation();
+              void freezeStrip(strip.id);
+            }}
+          >
+            {t('Out of date - refreeze')}
+          </button>
+        )}
+        <span
+          className="strip-route"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (strip.id === 0) return;
+            openMenu(e.clientX, e.clientY, [
+              { label: t('Route to'), disabled: true },
+              ...project.strips
+                .filter((s) => s.id !== strip.id)
+                .map((s) => ({ label: s.id === 0 ? 'Master' : `${s.id}. ${s.name}`, checked: strip.route === s.id, onClick: () => setRoute(strip.id, s.id) })),
+            ]);
+          }}
+          title={t('Click to change the output route')}
+        >
+          → {strip.route === 0 ? 'Master' : `Insert ${strip.route}`}
+        </span>
+        {!collapsed && (
+          <div className={`strip-inserts ${frozen ? 'frozen' : ''}`}>
+            {strip.effects.slice(0, 4).map((fx) =>
+              frozen ? (
+                <span key={fx.id} className="insert-slot frozen" title={t('Frozen - unfreeze to edit')}>
+                  {effectLabel(fx.type)}
+                </span>
+              ) : (
+                <button
+                  key={fx.id}
+                  className={`insert-slot ${fx.bypass ? 'bypassed' : ''}`}
+                  title={`${effectLabel(fx.type)} — click to edit, shift-click to bypass`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    selectStrip(strip.id);
+                    if (e.shiftKey) {
+                      patchProject((p) => {
+                        const target = p.strips.find((s) => s.id === strip.id)?.effects.find((f) => f.id === fx.id);
+                        if (target) target.bypass = !target.bypass;
+                      });
+                    }
+                  }}
+                >
+                  {effectLabel(fx.type)}
+                </button>
+              ),
+            )}
+            {strip.effects.length > 4 && <span className="tiny-note">+{strip.effects.length - 4} more</span>}
+            {frozen ? (
+              <span className="tiny-note">{t('Frozen - unfreeze to edit')}</span>
+            ) : (
+              <button className="insert-slot empty" onClick={(e) => { e.stopPropagation(); insertMenu(e, strip); }}>
+                + FX
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="strip-body">
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, height: '100%', justifyContent: 'flex-end' }}>
+            <button
+              className={`led ${strip.mute ? 'on mute' : ''}`}
+              onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { mute: !strip.mute }); }}
+              title={t('Mute strip')}
+            >
+              M
+            </button>
+            <button
+              className={`led ${strip.solo ? 'on solo' : ''}`}
+              onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { solo: !strip.solo }); }}
+              title={t('Solo strip')}
+            >
+              S
+            </button>
+            {!collapsed && (
+              <Knob
+                value={strip.pan}
+                min={-1}
+                max={1}
+                onChange={(v) => updateStrip(strip.id, { pan: v }, `sp:${strip.id}`)}
+                onGestureStart={() => pushHistory(`sp:${strip.id}`)}
+                size={22}
+                format={(v) => (Math.abs(v) < 0.02 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`)}
+                defaultValue={0}
+                label=""
+                color={colorFor(strip)}
+              />
+            )}
+          </div>
+          <Meter stripId={strip.id} active={!frozen && !collapsed} />
+          <Fader
+            value={strip.gain}
+            onChange={(v) => updateStrip(strip.id, { gain: v }, `sg:${strip.id}`)}
+            onGestureStart={() => pushHistory(`sg:${strip.id}`)}
+            color={colorFor(strip)}
+            label={strip.name}
+          />
+        </div>
+        {!collapsed && (
+          <div className="strip-btns">
+            <button
+              className="tbtn small flat"
+              title={t('Collapse strip')}
+              onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { collapsed: true }); }}
+            >
+              ‹
+            </button>
+            <button className="tbtn small flat" title={t('Add effect')} onClick={(e) => { e.stopPropagation(); insertMenu(e, strip); }}>
+              fx
+            </button>
+          </div>
+        )}
+        {collapsed && (
+          <button
+            className="tbtn small flat"
+            title={folder?.collapsed ? t('Expand folder') : t('Expand strip')}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (folder?.collapsed) toggleMixerFolder(folder.id);
+              else updateStrip(strip.id, { collapsed: false });
+            }}
+          >
+            ›
+          </button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="mixer" data-tour="mixer">
@@ -504,155 +901,30 @@ export function Mixer() {
         <span className="tiny-note">
           {project.strips.length - 1} inserts · click a strip to edit its effects below
         </span>
+        {freezing !== null && (
+          <span className="freeze-progress" role="status">
+            {t('Freezing…')} {project.strips.find((strip) => strip.id === freezing)?.name ?? ''}
+          </span>
+        )}
       </div>
 
       <div className="mx-scroll">
         <div className="mx-strips">
-          {project.strips.map((strip) => {
-            const feeds = channelsOnStrip(strip.id);
-            return (
-              <div
-                key={strip.id}
-                className={`strip ${strip.collapsed ? 'collapsed' : ''} ${selected.id === strip.id ? 'selected' : ''} ${strip.id === 0 ? 'master' : ''}`}
-                style={{ ['--strip-color' as string]: colorFor(strip) }}
-                onClick={() => selectStrip(strip.id)}
-                onContextMenu={(e) => stripMenu(e, strip)}
-                title={feeds.length ? `Fed by ${feeds.map((c) => c.name).join(', ')}` : 'No direct channel input'}
-              >
-                <span className="strip-num">{strip.id === 0 ? 'M' : strip.id}</span>
-                {renaming === strip.id ? (
-                  <input
-                    autoFocus
-                    className="strip-name"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onBlur={() => {
-                      updateStrip(strip.id, { name: draft.trim() || strip.name });
-                      setRenaming(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                      if (e.key === 'Escape') setRenaming(null);
-                      e.stopPropagation();
-                    }}
-                  />
-                ) : (
-                  <span
-                    className="strip-name"
-                    onDoubleClick={() => {
-                      setRenaming(strip.id);
-                      setDraft(strip.name);
-                    }}
-                  >
-                    {strip.id === 0 ? 'Master' : strip.name || `Insert ${strip.id}`}
-                  </span>
-                )}
-                <span
-                  className="strip-route"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (strip.id === 0) return;
-                    openMenu(e.clientX, e.clientY, [
-                      { label: t('Route to'), disabled: true },
-                      ...project.strips
-                        .filter((s) => s.id !== strip.id)
-                        .map((s) => ({ label: s.id === 0 ? 'Master' : `${s.id}. ${s.name}`, checked: strip.route === s.id, onClick: () => setRoute(strip.id, s.id) })),
-                    ]);
-                  }}
-                  title={t('Click to change the output route')}
-                >
-                  → {strip.route === 0 ? 'Master' : `Insert ${strip.route}`}
-                </span>
-                {!strip.collapsed && (
-                  <div className="strip-inserts">
-                    {strip.effects.slice(0, 4).map((fx) => (
-                      <button
-                        key={fx.id}
-                        className={`insert-slot ${fx.bypass ? 'bypassed' : ''}`}
-                        title={`${effectLabel(fx.type)} — click to edit, shift-click to bypass`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          selectStrip(strip.id);
-                          if (e.shiftKey) {
-                            patchProject((p) => {
-                              const target = p.strips.find((s) => s.id === strip.id)?.effects.find((f) => f.id === fx.id);
-                              if (target) target.bypass = !target.bypass;
-                            });
-                          }
-                        }}
-                      >
-                        {effectLabel(fx.type)}
-                      </button>
-                    ))}
-                    {strip.effects.length > 4 && <span className="tiny-note">+{strip.effects.length - 4} more</span>}
-                    <button className="insert-slot empty" onClick={(e) => { e.stopPropagation(); insertMenu(e, strip); }}>
-                      + FX
-                    </button>
-                  </div>
-                )}
-
-                <div className="strip-body">
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, height: '100%', justifyContent: 'flex-end' }}>
-                    <button
-                      className={`led ${strip.mute ? 'on mute' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { mute: !strip.mute }); }}
-                      title={t('Mute strip')}
-                    >
-                      M
-                    </button>
-                    <button
-                      className={`led ${strip.solo ? 'on solo' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { solo: !strip.solo }); }}
-                      title={t('Solo strip')}
-                    >
-                      S
-                    </button>
-                    {!strip.collapsed && (
-                      <Knob
-                        value={strip.pan}
-                        min={-1}
-                        max={1}
-                        onChange={(v) => updateStrip(strip.id, { pan: v }, `sp:${strip.id}`)}
-                        onGestureStart={() => pushHistory(`sp:${strip.id}`)}
-                        size={22}
-                        format={(v) => (Math.abs(v) < 0.02 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`)}
-                        defaultValue={0}
-                        label=""
-                        color={colorFor(strip)}
-                      />
-                    )}
-                  </div>
-                  <Meter stripId={strip.id} />
-                  <Fader
-                    value={strip.gain}
-                    onChange={(v) => updateStrip(strip.id, { gain: v }, `sg:${strip.id}`)}
-                    onGestureStart={() => pushHistory(`sg:${strip.id}`)}
-                    color={colorFor(strip)}
-                    label={strip.name}
-                  />
+          {mixerRows.map((row) =>
+            row.kind === 'folder' ? (
+              <div className="mx-folder-group" key={`folder:${row.folder.id}`}>
+                {folderHeader(row.folder, row.members)}
+                <div className="mx-folder-strips">
+                  {row.members.map((strip) => renderStrip(strip, row.folder))}
                 </div>
-                {!strip.collapsed && (
-                  <div className="strip-btns">
-                    <button
-                      className="tbtn small flat"
-                      title={t('Collapse strip')}
-                      onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { collapsed: true }); }}
-                    >
-                      ‹
-                    </button>
-                    <button className="tbtn small flat" title={t('Add effect')} onClick={(e) => { e.stopPropagation(); insertMenu(e, strip); }}>
-                      fx
-                    </button>
-                  </div>
-                )}
-                {strip.collapsed && (
-                  <button className="tbtn small flat" title={t('Expand strip')} onClick={(e) => { e.stopPropagation(); updateStrip(strip.id, { collapsed: false }); }}>
-                    ›
-                  </button>
-                )}
               </div>
-            );
-          })}
+            ) : (
+              <div className="mx-folder-group" key={`strip:${row.strip.id}`}>
+                <div className="mx-folder-head empty" aria-hidden="true" />
+                {renderStrip(row.strip)}
+              </div>
+            ),
+          )}
         </div>
       </div>
 

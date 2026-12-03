@@ -7,7 +7,8 @@ Ordered by impact, not by promise. Nothing here has a date.
 - **Turn on signed updates** — the auto-updater is built (every push to `main` publishes a signed feed; the app installs on launch and reopens). It goes live once the maintainers add the signing key: see [docs/RELEASING.md](docs/RELEASING.md#automatic-updates-signed-feed).
 - **Model-based stem separation** — 1.1.1 ships on-device DSP separation (drums/bass/vocals/other); a small bundled source-separation model would separate dense acoustic mixes more cleanly.
 - **WASM wavetable synth** — replace the oscillator engine with a wavetable oscillator behind the same `Instrument` interface, with user wavetable import.
-- **Mixer folders and track freeze** — group strips under collapsible folders; render a channel to audio and disable its inserts to free CPU.
+## Done
+- **Mixer folders and strip freeze** — group strips under collapsible folders; freeze a channel-fed strip in Song mode so its instruments and inserts stop running while its fader, pan, mute, solo, sends, routing and automation stay live.
 
 ## Later
 - Non-destructive per-clip effects and clip automation (1.1.1 has destructive clip processing with undo: stretch, pitch, noise reduction, spectral edits).

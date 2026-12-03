@@ -139,6 +139,35 @@ pub fn wav_bytes(samples: &[f32], sample_rate: u32, channels: u16, bits: u16) ->
     out
 }
 
+/// Interleaved f32 samples to a 32-bit IEEE-float WAV file (format 3).
+///
+/// Freeze renders use this so a rendered strip keeps full f32 precision until
+/// it is played back or converted to a Playlist audio clip.
+pub fn wav_f32_bytes(samples: &[f32], sample_rate: u32, channels: u16) -> Vec<u8> {
+    let channels = channels.max(1);
+    let data_len = samples.len() * 4;
+    let mut out = Vec::with_capacity(44 + data_len);
+
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&((36 + data_len) as u32).to_le_bytes());
+    out.extend_from_slice(b"WAVE");
+    out.extend_from_slice(b"fmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&3u16.to_le_bytes()); // IEEE float
+    out.extend_from_slice(&channels.to_le_bytes());
+    out.extend_from_slice(&sample_rate.to_le_bytes());
+    let block_align = channels as u32 * 4;
+    out.extend_from_slice(&(sample_rate * block_align).to_le_bytes());
+    out.extend_from_slice(&(block_align as u16).to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&(data_len as u32).to_le_bytes());
+    for sample in samples {
+        out.extend_from_slice(&sample.to_le_bytes());
+    }
+    out
+}
+
 /// FLAC bytes for interleaved f32 samples.
 fn flac_bytes(samples: &[f32], sample_rate: u32, channels: u16) -> Result<Vec<u8>, String> {
     use flacenc::component::BitRepr;
