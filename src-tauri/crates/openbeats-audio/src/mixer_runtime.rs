@@ -4,7 +4,7 @@
 //! reads the precomputed order, destinations and sends, then reuses its own
 //! sum/output buffers.
 
-use crate::mixer::MixerGraph;
+use crate::mixer::{MixerGraph, Sidechain};
 use crate::plugin::PluginProcessor;
 
 #[derive(Debug, Clone, Copy)]
@@ -32,6 +32,29 @@ pub struct MixerRuntime {
     extra: Vec<(f32, f32)>,
     master: Option<usize>,
     soloing: bool,
+    /// Per strip: the key strip's index and the ducker it drives.
+    ducks: Vec<Option<(usize, Sidechain)>>,
+}
+
+const DEFAULT_RATE: f32 = 48_000.0;
+
+fn build_ducks(
+    strips: &[crate::mixer::MixerStrip],
+    sample_rate: f32,
+) -> Vec<Option<(usize, Sidechain)>> {
+    strips
+        .iter()
+        .enumerate()
+        .map(|(index, strip)| {
+            let key = strips.iter().position(|s| Some(s.id) == strip.sidechain)?;
+            if key == index || strip.sidechain_amount <= 0.0 {
+                return None;
+            }
+            let mut ducker = Sidechain::new(sample_rate);
+            ducker.set_amount(strip.sidechain_amount);
+            Some((key, ducker))
+        })
+        .collect()
 }
 
 impl MixerRuntime {
@@ -122,7 +145,13 @@ impl MixerRuntime {
             extra: vec![(0.0, 0.0); graph.strips.len()],
             master: index_of(0),
             soloing: graph.strips.iter().any(|strip| strip.solo),
+            ducks: build_ducks(&graph.strips, DEFAULT_RATE),
         })
+    }
+
+    /// Rebuilds the sidechain duckers for the output rate. Call before playback.
+    pub fn set_sample_rate(&mut self, sample_rate: f32) {
+        self.ducks = build_ducks(&self.strips, sample_rate);
     }
 
     /// Index of a mixer strip by its graph id.
@@ -164,6 +193,12 @@ impl MixerRuntime {
                 dry = plugin.process(dry.0, dry.1);
             }
             dry = self.delays[index].process(dry);
+            // The key strip's pre-fader signal; from this frame when it was
+            // mixed first, otherwise from the previous frame (one sample late).
+            if let Some((key, ducker)) = self.ducks[index].as_mut() {
+                let key_frame = self.drys[*key];
+                dry = ducker.process(dry, (key_frame.0 + key_frame.1) * 0.5);
+            }
             self.drys[index] = dry;
             let audible = !strip.mute && (!self.soloing || strip.solo || strip.id == 0);
             let gain = if audible { strip.gain.max(0.0) } else { 0.0 };
@@ -326,6 +361,50 @@ mod tests {
         assert_eq!(runtime.pre_fader(1), (0.4, 0.2));
         assert_eq!(runtime.strip_index(1), Some(1));
         assert_eq!(runtime.strip_index(99), None);
+    }
+
+    #[test]
+    fn sidechain_ducks_a_strip_while_its_key_plays() {
+        let mut graph = graph();
+        graph.strips[1].gain = 1.0;
+        graph.strips[2].gain = 1.0;
+        graph.strips[2].sidechain = Some(1);
+        graph.strips[2].sidechain_amount = 1.0;
+        let mut runtime = MixerRuntime::new(&graph, &[1, 2]).unwrap();
+        runtime.set_sample_rate(48_000.0);
+        // Pad alone: untouched.
+        let alone = (0..4_800)
+            .map(|_| runtime.process(&[(0.0, 0.0), (0.2, 0.2)]))
+            .last()
+            .unwrap();
+        assert!(
+            (alone.0 - 0.2).abs() < 1e-3,
+            "pad was ducked without a key: {alone:?}"
+        );
+        // Kick plus pad: the pad dips well below its level.
+        for _ in 0..2_400 {
+            runtime.process(&[(0.9, 0.9), (0.2, 0.2)]);
+        }
+        let pad_only = runtime.pre_fader(2);
+        assert!(pad_only.0 < 0.05, "pad was not ducked: {pad_only:?}");
+        // Amount 0 turns it off.
+        graph.strips[2].sidechain_amount = 0.0;
+        let mut off = MixerRuntime::new(&graph, &[1, 2]).unwrap();
+        for _ in 0..2_400 {
+            off.process(&[(0.9, 0.9), (0.2, 0.2)]);
+        }
+        assert!((off.pre_fader(2).0 - 0.2).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_strip_cannot_duck_itself() {
+        let mut graph = graph();
+        graph.strips[1].sidechain = Some(1);
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        for _ in 0..2_400 {
+            runtime.process(&[(0.9, 0.9)]);
+        }
+        assert!((runtime.pre_fader(1).0 - 0.9).abs() < 1e-3);
     }
 
     #[test]

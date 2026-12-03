@@ -167,6 +167,7 @@ export interface PlaybackSnapshot {
       route: number | null;
       sends: { to: number; amount: number; pre_fader: boolean }[];
       sidechain: number | null;
+      sidechain_amount: number;
       clap_plugin: {
         id: string;
         name: string;
@@ -599,7 +600,8 @@ export function buildPlaybackSnapshot(
         solo: strip.solo,
         route: strip.route,
         sends: strip.sends.map((send) => ({ ...send, pre_fader: false })),
-        sidechain: null,
+        sidechain: strip.sidechain?.from ?? null,
+        sidechain_amount: strip.sidechain?.amount ?? 0,
         clap_plugin: frozenStrips.has(strip.id) ? null : strip.clapPlugin ?? null,
       })),
     },

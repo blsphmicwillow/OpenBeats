@@ -94,6 +94,7 @@ import {
 import { renderStemsZip } from './audio/stemRender';
 import { setStepVelocities as applyStepVelocities } from './model/stepGraph';
 import { matchGain, referenceOffset } from './model/reference';
+import { normalizeSidechain } from './model/sidechain';
 import { integratedLoudness } from './audio/loudness';
 import {
   decodeReference,
@@ -255,6 +256,7 @@ export function normalizeProject(raw: unknown): Project {
       clapPlugin: s.clapPlugin ?? null,
       automation: normalizeAutomation(s.automation),
       frozen: s.frozen ?? null,
+      sidechain: normalizeSidechain(s.sidechain, s.id ?? i, strips.map((x, j) => x.id ?? j)),
     })),
     mixerFolders: Array.isArray(p.mixerFolders) ? p.mixerFolders : [],
     tracks: Array.isArray(p.tracks) && p.tracks.length ? p.tracks : base.tracks,

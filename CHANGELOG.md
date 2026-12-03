@@ -16,6 +16,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Sidechain ducking
+
+- Any mixer insert can **duck from** another one (in the strip inspector, next to sends), the classic kick-pumps-the-bass sound. A **Duck** knob sets the depth (up to -20 dB), and a ⇣ marks ducked strips.
+- The desktop engine follows the key strip's level sample by sample (3 ms attack, 120 ms release, -30 dB threshold). Its sidechain ducker was already in the Rust mixer but never connected; it now runs during playback. Web Audio has no sidechain input, so it dips on every note the key strip's channels play, live and in exports and stems.
+
 ### Reference track
 
 - The master analyzer has a **Reference** row. **Load reference…** takes a finished song (WAV, MP3, OGG, FLAC), measures its integrated loudness, and renders your mix offline to measure it too.

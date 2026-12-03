@@ -68,8 +68,11 @@ impl ProjectGraph {
             .collect();
         let strip_frames = vec![(0.0, 0.0); project.channels.len()];
         let channel_mixers: Vec<usize> = project.channels.iter().map(|ch| ch.mixer).collect();
-        let mixer_runtime =
+        let mut mixer_runtime =
             MixerRuntime::new_with_plugins(&project.mixer, &channel_mixers, plugin_inserts);
+        if let Some(runtime) = mixer_runtime.as_mut() {
+            runtime.set_sample_rate(sample_rate);
+        }
         let frozen_strips = project.frozen_strips.clone();
         let sequencer = Sequencer::new(project, sample_rate);
         Self {
@@ -161,10 +164,7 @@ impl ProjectGraph {
                 let bpm = sequencer.project().bpm;
                 for frozen in frozen_strips.iter() {
                     if let Some(index) = mixer.strip_index(frozen.strip_id) {
-                        mixer.add_input(
-                            index,
-                            frozen_frame(frozen, position, bpm, *sample_rate),
-                        );
+                        mixer.add_input(index, frozen_frame(frozen, position, bpm, *sample_rate));
                     }
                 }
             }
@@ -196,10 +196,7 @@ impl ProjectGraph {
 
     /// Voices active across every channel strip.
     pub fn active_voices(&self) -> usize {
-        self.strip_pools
-            .iter()
-            .map(VoicePool::active_voices)
-            .sum()
+        self.strip_pools.iter().map(VoicePool::active_voices).sum()
     }
 
     #[cfg(test)]
@@ -364,10 +361,7 @@ mod tests {
                 &mut reference_fallback,
                 &mut reference_triggers,
             );
-            assert_eq!(
-                graph_out, reference_out,
-                "output diverged at frame {frame}"
-            );
+            assert_eq!(graph_out, reference_out, "output diverged at frame {frame}");
         }
     }
 

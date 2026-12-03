@@ -743,4 +743,11 @@ export const es: Record<string, string> = {
   "Render the mix again and re-measure its loudness": "Renderiza la mezcla de nuevo y vuelve a medir su sonoridad",
   "Re-measure mix": "Volver a medir",
   "Remove reference": "Quitar referencia",
+  "duck from": "atenuar con",
+  "Sidechain key strip": "Canal clave del sidechain",
+  "Duck this strip whenever the chosen strip plays (sidechain)": "Atenúa este canal cuando suena el canal elegido (sidechain)",
+  "off": "no",
+  "Duck": "Atenuar",
+  "How far this strip dips when its sidechain key plays.": "Cuánto baja este canal cuando suena su clave de sidechain.",
+  "Ducked by {strip}": "Atenuado por {strip}",
 };

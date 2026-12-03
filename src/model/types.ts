@@ -1,3 +1,4 @@
+import type { SidechainSetting } from './sidechain';
 import type { MidiLink, MidiTarget } from './midiLearn';
 import type { SessionGrid } from './session';
 /**
@@ -235,6 +236,8 @@ export interface Strip {
   automation: AutomationLane[];
   /** Rendered audio standing in for this strip's channels and inserts (Song mode). */
   frozen?: StripFreeze | null;
+  /** Sidechain ducking: this strip dips while the `from` strip plays. */
+  sidechain?: SidechainSetting | null;
 }
 
 /** A strip rendered to audio: post-insert, pre-fader, from song step 0. */
