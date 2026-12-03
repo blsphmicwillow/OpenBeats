@@ -89,5 +89,10 @@
   "Processed": "Обработано:",
   "Stretch": "Растяжение",
   "Pitch": "Высота",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "в клипе нет тихого участка, по которому можно изучить шум — нужна пауза или вступление"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "в клипе нет тихого участка, по которому можно изучить шум — нужна пауза или вступление",
+  "Nothing to slice there": "Там нечего нарезать",
+  "At transients": "По транзиентам",
+  "On the grid": "По сетке",
+  "At playhead": "По курсору",
+  "Sliced into {count} clips": "Нарезано на {count} клипов"
 }

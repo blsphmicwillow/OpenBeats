@@ -89,5 +89,10 @@
   "Processed": "Procesado:",
   "Stretch": "Estirar",
   "Pitch": "Tono",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "el clip no tiene una parte silenciosa de la que aprender el ruido: necesita una pausa o una entrada"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "el clip no tiene una parte silenciosa de la que aprender el ruido: necesita una pausa o una entrada",
+  "Nothing to slice there": "No hay nada que cortar ahí",
+  "At transients": "En los transitorios",
+  "On the grid": "En la cuadrícula",
+  "At playhead": "En el cabezal",
+  "Sliced into {count} clips": "Cortado en {count} clips"
 }

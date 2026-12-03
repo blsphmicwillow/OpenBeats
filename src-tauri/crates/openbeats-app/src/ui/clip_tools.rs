@@ -6,8 +6,65 @@ use super::rack::drag_value;
 use super::widgets::{button, panel, theme};
 use gpui::{div, prelude::*, rgb, Context};
 use openbeats_app::clip_dsp::{render_process, ClipProcess};
+use openbeats_app::slicer::{detect_transients, grid_slice_ticks, transient_slice_ticks};
 
 impl Studio {
+    fn slice_selected(&mut self, ticks: Vec<f64>, cx: &mut Context<Self>) {
+        let Some(id) = self.selected_audio.clone() else {
+            return;
+        };
+        let mut made = 0;
+        self.edit(None, cx, |p| {
+            made = p.slice_audio_clip(&id, &ticks, None).len()
+        });
+        if made > 0 {
+            self.selected_audio = None;
+            self.status = self.trf("Sliced into {count} clips", &[("count", made.to_string())]);
+        } else {
+            self.status = self.tr("Nothing to slice there");
+        }
+        cx.notify();
+    }
+
+    fn slice_at_transients(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.selected_audio.clone() else {
+            return;
+        };
+        let project = self.project.clone();
+        let sensitivity = self.ui_value("slice_sens");
+        cx.spawn(async move |this, cx| {
+            let clip = id.clone();
+            let found = cx
+                .background_executor()
+                .spawn(async move {
+                    let audio = openbeats_app::clip_dsp::clip_audio(&project, &clip)?;
+                    let n = audio.channels.len().max(1) as f32;
+                    let mono: Vec<f32> = (0..audio.frames())
+                        .map(|i| audio.channels.iter().map(|c| c[i]).sum::<f32>() / n)
+                        .collect();
+                    let onsets =
+                        detect_transients(&mono, audio.sample_rate as f32, sensitivity, 0.05);
+                    let c = project
+                        .audio_clips
+                        .iter()
+                        .find(|c| c["id"] == clip.as_str())
+                        .cloned()
+                        .unwrap_or_default();
+                    Ok::<_, String>(transient_slice_ticks(&c, &onsets, project.bpm))
+                })
+                .await;
+            this.update(cx, |s, cx| match found {
+                Ok(ticks) => s.slice_selected(ticks, cx),
+                Err(e) => {
+                    s.status = e.into();
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     pub fn process_clip(&mut self, process: ClipProcess, cx: &mut Context<Self>) {
         let Some(id) = self.selected_audio.clone() else {
             return;
@@ -173,6 +230,58 @@ impl Studio {
                             )
                             .on_click(cx.listener(|s, _, _, cx| s.open_spectral(cx))),
                         ),
+                )
+                .child(
+                    group()
+                        .child(dim(self.tr("Slice")))
+                        .child(drag_value(
+                            self,
+                            "sl-sens",
+                            format!("{:.0}%", v("slice_sens") * 100.0),
+                            ValueTarget::Ui("slice_sens"),
+                            0.005,
+                            (0.0, 1.0),
+                            cx,
+                        ))
+                        .child(
+                            button("sl-hits", self.tr("At transients"), false)
+                                .on_click(cx.listener(|s, _, _, cx| s.slice_at_transients(cx))),
+                        )
+                        .child(drag_value(
+                            self,
+                            "sl-grid",
+                            format!("{:.0} st", v("slice_grid")),
+                            ValueTarget::Ui("slice_grid"),
+                            0.05,
+                            (1.0, 64.0),
+                            cx,
+                        ))
+                        .child(
+                            button("sl-grid-go", self.tr("On the grid"), false).on_click(
+                                cx.listener(|s, _, _, cx| {
+                                    let every = s.ui_value("slice_grid").round();
+                                    let clip = s
+                                        .selected_audio
+                                        .as_ref()
+                                        .and_then(|id| {
+                                            s.project
+                                                .audio_clips
+                                                .iter()
+                                                .find(|c| c["id"] == id.as_str())
+                                        })
+                                        .cloned();
+                                    if let Some(c) = clip {
+                                        s.slice_selected(grid_slice_ticks(&c, every), cx);
+                                    }
+                                }),
+                            ),
+                        )
+                        .child(button("sl-here", self.tr("At playhead"), false).on_click(
+                            cx.listener(|s, _, _, cx| {
+                                let at = s.step as f64 * 120.0;
+                                s.slice_selected(vec![at], cx);
+                            }),
+                        )),
                 )
                 .child(div().flex_1())
                 .child(

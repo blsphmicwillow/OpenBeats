@@ -1537,6 +1537,8 @@ impl Studio {
             "reduction" => 18.0,
             "sensitivity" => 6.0,
             "spectral_gain" => -30.0,
+            "slice_sens" => 0.5,
+            "slice_grid" => 4.0,
             _ => 0.0,
         })
     }

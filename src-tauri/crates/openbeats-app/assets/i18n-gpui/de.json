@@ -89,5 +89,10 @@
   "Processed": "Bearbeitet:",
   "Stretch": "Dehnen",
   "Pitch": "Tonhöhe",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "Der Clip hat keine leise Stelle, aus der das Rauschen gelernt werden kann – er braucht eine Pause oder einen Vorlauf"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "Der Clip hat keine leise Stelle, aus der das Rauschen gelernt werden kann – er braucht eine Pause oder einen Vorlauf",
+  "Nothing to slice there": "Dort gibt es nichts zu schneiden",
+  "At transients": "An Transienten",
+  "On the grid": "Im Raster",
+  "At playhead": "Am Abspielkopf",
+  "Sliced into {count} clips": "In {count} Clips geschnitten"
 }

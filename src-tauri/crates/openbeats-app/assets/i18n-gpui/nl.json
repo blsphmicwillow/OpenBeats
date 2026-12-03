@@ -89,5 +89,10 @@
   "Processed": "Bewerkt:",
   "Stretch": "Rekken",
   "Pitch": "Toonhoogte",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "de clip heeft geen stil stuk om de ruis van te leren — er is een pauze of aanloop nodig"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "de clip heeft geen stil stuk om de ruis van te leren — er is een pauze of aanloop nodig",
+  "Nothing to slice there": "Daar valt niets te knippen",
+  "At transients": "Op transiënten",
+  "On the grid": "Op het raster",
+  "At playhead": "Bij de afspeelkop",
+  "Sliced into {count} clips": "In {count} clips geknipt"
 }

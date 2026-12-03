@@ -89,5 +89,10 @@
   "Processed": "処理しました:",
   "Stretch": "ストレッチ",
   "Pitch": "ピッチ",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "ノイズを学習できる静かな部分がクリップにありません。無音部分か前置きが必要です"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "ノイズを学習できる静かな部分がクリップにありません。無音部分か前置きが必要です",
+  "Nothing to slice there": "そこには分割するものがありません",
+  "At transients": "トランジェントで",
+  "On the grid": "グリッドで",
+  "At playhead": "再生位置で",
+  "Sliced into {count} clips": "{count} 個のクリップに分割しました"
 }

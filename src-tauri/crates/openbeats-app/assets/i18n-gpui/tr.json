@@ -89,5 +89,10 @@
   "Processed": "İşlendi:",
   "Stretch": "Esnet",
   "Pitch": "Perde",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klipte gürültünün öğrenileceği sessiz bir bölüm yok — bir duraklama ya da giriş gerekiyor"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klipte gürültünün öğrenileceği sessiz bir bölüm yok — bir duraklama ya da giriş gerekiyor",
+  "Nothing to slice there": "Orada dilimlenecek bir şey yok",
+  "At transients": "Geçişlerde",
+  "On the grid": "Izgarada",
+  "At playhead": "Çalma kafasında",
+  "Sliced into {count} clips": "{count} klibe dilimlendi"
 }

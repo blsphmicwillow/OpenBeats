@@ -23,4 +23,5 @@ pub mod reference;
 pub mod render;
 pub mod session;
 pub mod settings;
+pub mod slicer;
 pub mod snapshots;

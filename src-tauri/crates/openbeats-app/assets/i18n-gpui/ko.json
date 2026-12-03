@@ -89,5 +89,10 @@
   "Processed": "처리됨:",
   "Stretch": "스트레치",
   "Pitch": "피치",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "노이즈를 학습할 조용한 구간이 클립에 없습니다. 쉼이나 도입부가 필요합니다"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "노이즈를 학습할 조용한 구간이 클립에 없습니다. 쉼이나 도입부가 필요합니다",
+  "Nothing to slice there": "그곳에는 자를 것이 없습니다",
+  "At transients": "트랜지언트에서",
+  "On the grid": "그리드에서",
+  "At playhead": "재생 헤드에서",
+  "Sliced into {count} clips": "클립 {count}개로 잘랐습니다"
 }

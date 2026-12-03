@@ -89,5 +89,10 @@
   "Processed": "Przetworzono:",
   "Stretch": "Rozciągnij",
   "Pitch": "Wysokość",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klip nie ma cichego fragmentu, z którego można poznać szum — potrzebna jest pauza lub wstęp"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klip nie ma cichego fragmentu, z którego można poznać szum — potrzebna jest pauza lub wstęp",
+  "Nothing to slice there": "Nie ma tam czego ciąć",
+  "At transients": "Na transjentach",
+  "On the grid": "Według siatki",
+  "At playhead": "Na głowicy",
+  "Sliced into {count} clips": "Pocięto na {count} klipów"
 }

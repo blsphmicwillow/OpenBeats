@@ -89,5 +89,10 @@
   "Processed": "已处理：",
   "Stretch": "拉伸",
   "Pitch": "音高",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "片段中没有可用于学习噪声的安静部分——需要一段停顿或前奏"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "片段中没有可用于学习噪声的安静部分——需要一段停顿或前奏",
+  "Nothing to slice there": "那里没有可切分的内容",
+  "At transients": "按瞬态",
+  "On the grid": "按网格",
+  "At playhead": "在播放头处",
+  "Sliced into {count} clips": "已切分为 {count} 个片段"
 }

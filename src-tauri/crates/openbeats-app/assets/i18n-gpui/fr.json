@@ -89,5 +89,10 @@
   "Processed": "Traité :",
   "Stretch": "Étirer",
   "Pitch": "Hauteur",
-  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "le clip n’a aucun passage calme pour apprendre le bruit — il lui faut une pause ou une amorce"
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "le clip n’a aucun passage calme pour apprendre le bruit — il lui faut une pause ou une amorce",
+  "Nothing to slice there": "Rien à découper ici",
+  "At transients": "Aux transitoires",
+  "On the grid": "Sur la grille",
+  "At playhead": "À la tête de lecture",
+  "Sliced into {count} clips": "Découpé en {count} clips"
 }
