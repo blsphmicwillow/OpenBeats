@@ -148,6 +148,16 @@ export interface Track {
   mute: boolean;
   solo: boolean;
   height: number;
+  /** Playlist folder id, when the track sits in one. */
+  folder?: string;
+}
+
+/** A Playlist folder: a named, collapsible group of adjacent tracks. */
+export interface TrackFolder {
+  id: string;
+  name: string;
+  color: string;
+  collapsed: boolean;
 }
 
 export interface Marker {
@@ -295,6 +305,8 @@ export interface Project {
   strips: Strip[];
   /** Mixer folders; missing on projects saved before 1.1.2. */
   mixerFolders?: MixerFolder[];
+  /** Playlist track folders; members set `Track.folder`. */
+  trackFolders?: TrackFolder[];
   currentPattern: string;
   masterGain: number;
   metronome: boolean;

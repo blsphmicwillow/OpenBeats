@@ -859,4 +859,11 @@ export const nl: Record<string, string> = {
   "Reset step": "Stap herstellen",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "Stap {step}: klik om te schakelen, rechtsklik voor kans, ratchet en voorwaarde.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "Stap {step}: {logic}. Rechtsklik voor kans, ratchet en voorwaarde.",
+  "Folder name": "Mapnaam",
+  "Folder {n}": "Map {n}",
+  "Move down": "Omlaag",
+  "New folder with this track": "Nieuwe map met dit spoor",
+  "Take out of folder": "Uit de map halen",
+  "Ungroup": "Groepering opheffen",
+  "{count} tracks": "{count} sporen",
 };

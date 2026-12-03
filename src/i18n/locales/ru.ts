@@ -856,4 +856,11 @@ export const ru: Record<string, string> = {
   "Reset step": "Сбросить шаг",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "Шаг {step}: щелчок — вкл/выкл, правый щелчок — вероятность, рэтчет и условие.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "Шаг {step}: {logic}. Правый щелчок — вероятность, рэтчет и условие.",
+  "Folder name": "Имя папки",
+  "Folder {n}": "Папка {n}",
+  "Move down": "Переместить вниз",
+  "New folder with this track": "Новая папка с этой дорожкой",
+  "Take out of folder": "Убрать из папки",
+  "Ungroup": "Разгруппировать",
+  "{count} tracks": "Дорожек: {count}",
 };

@@ -859,4 +859,11 @@ export const fr: Record<string, string> = {
   "Reset step": "Réinitialiser le pas",
   "Step {step}: click to toggle, right-click for chance, ratchet and condition.": "Pas {step} : clic pour basculer, clic droit pour probabilité, ratchet et condition.",
   "Step {step}: {logic}. Right-click for chance, ratchet and condition.": "Pas {step} : {logic}. Clic droit pour probabilité, ratchet et condition.",
+  "Folder name": "Nom du dossier",
+  "Folder {n}": "Dossier {n}",
+  "Move down": "Descendre",
+  "New folder with this track": "Nouveau dossier avec cette piste",
+  "Take out of folder": "Sortir du dossier",
+  "Ungroup": "Dégrouper",
+  "{count} tracks": "{count} pistes",
 };

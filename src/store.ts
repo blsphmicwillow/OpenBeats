@@ -73,6 +73,8 @@ import {
 } from './model/clipClipboard';
 import { markerLoopRange, nextMarker, normalizeMarkers, previousMarker } from './model/markers';
 import { normalizeAutomation, projectHasAutomation } from './model/automation';
+import { removeTrackAt } from './model/tracks';
+import { normalizeTrackFolders, regroupTracks } from './model/trackFolders';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
 import { buildPeaksOffThread } from './audio/waveformClient';
 import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
@@ -255,7 +257,7 @@ export function normalizeProject(raw: unknown): Project {
   const channels = Array.isArray(p.channels) && p.channels.length ? p.channels : base.channels;
   const patterns = Array.isArray(p.patterns) && p.patterns.length ? p.patterns : base.patterns;
   const strips = Array.isArray(p.strips) && p.strips.length ? p.strips : base.strips;
-  return {
+  const project = {
     ...base,
     ...p,
     version: 1,
@@ -282,6 +284,8 @@ export function normalizeProject(raw: unknown): Project {
     selectedStrip: typeof p.selectedStrip === 'number' ? p.selectedStrip : 0,
     updatedAt: Date.now(),
   } as Project;
+  normalizeTrackFolders(project);
+  return project;
 }
 
 interface History {
@@ -1523,9 +1527,8 @@ export const useApp = create<AppState>((set, get) => ({
 
   removeTrack(index) {
     get().patchProject((p) => {
-      if (p.tracks.length <= 1) return;
-      p.clips = p.clips.filter((c) => c.track !== index).map((c) => (c.track > index ? { ...c, track: c.track - 1 } : c));
-      p.tracks.splice(index, 1);
+      removeTrackAt(p, index);
+      regroupTracks(p);
     });
   },
 

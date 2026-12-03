@@ -1104,6 +1104,57 @@ textarea {
   gap: 2px;
   margin-top: 3px;
 }
+/* Playlist folders: a header row per folder, members marked with its colour. */
+.track-row.folder-row {
+  min-height: 0;
+  height: 30px;
+  background: color-mix(in srgb, var(--folder-color, var(--accent)) 10%, transparent);
+}
+.folder-head {
+  align-items: center;
+  border-left: 3px solid var(--folder-color, var(--accent));
+  background: color-mix(in srgb, var(--folder-color, var(--accent)) 16%, var(--panel2));
+}
+.folder-head .tinfo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.folder-head .tname {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.folder-head .tbtns {
+  margin-top: 0;
+}
+.folder-count {
+  font-size: 9px;
+  color: var(--dim);
+  font-weight: 400;
+}
+.folder-toggle {
+  width: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 10px;
+}
+.folder-lane {
+  cursor: default;
+}
+.folder-clip {
+  position: absolute;
+  border-radius: 2px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.track-row.in-folder .track-head {
+  border-left: 3px solid var(--folder-color, var(--accent));
+  padding-left: 9px;
+}
 .lane {
   flex: 1;
   position: relative;
