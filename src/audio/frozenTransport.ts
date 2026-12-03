@@ -17,6 +17,7 @@ interface FrozenSource {
 }
 
 let sources: FrozenSource[] = [];
+let retiring: FrozenSource[] = [];
 let lastStep: number | null = null;
 let signature = '';
 
@@ -84,18 +85,27 @@ export function advanceFrozen(
 /** Stops the current frozen sources at a future context time. */
 function stopFrozenAt(when: number): void {
   for (const entry of sources) {
+    let scheduled = true;
     try {
       entry.source.stop(when);
     } catch {
-      /* already stopped */
+      scheduled = false;
+      try {
+        entry.source.disconnect();
+      } catch {
+        /* already disconnected */
+      }
     }
+    if (!scheduled) continue;
     entry.source.onended = () => {
       try {
         entry.source.disconnect();
       } catch {
         /* already disconnected */
       }
+      retiring = retiring.filter((item) => item !== entry);
     };
+    retiring.push(entry);
   }
   sources = [];
   signature = '';
@@ -104,15 +114,20 @@ function stopFrozenAt(when: number): void {
 
 /** Stops every frozen source; safe to call when nothing is playing. */
 export function stopFrozen(): void {
-  for (const entry of sources) {
+  for (const entry of [...sources, ...retiring]) {
     try {
       entry.source.stop();
     } catch {
       /* already stopped */
     }
-    entry.source.disconnect();
+    try {
+      entry.source.disconnect();
+    } catch {
+      /* already disconnected */
+    }
   }
   sources = [];
+  retiring = [];
   signature = '';
   lastStep = null;
 }
