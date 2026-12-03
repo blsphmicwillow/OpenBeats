@@ -872,4 +872,9 @@ export const ru: Record<string, string> = {
   "Saved with {count} media files": "Сохранено, медиафайлов: {count}",
   "Saved with {count} media files; {missing} could not be found": "Сохранено, медиафайлов: {count}; не найдено: {missing}",
   "{count} media files are missing. File → Relink missing media… finds them.": "Не хватает медиафайлов: {count}. Файл → Связать недостающие медиа… найдёт их.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "Пока нечего захватывать. Сначала сыграйте что-нибудь на MIDI- или компьютерной клавиатуре.",
+  "Captured {count} notes into {channel}": "Захвачено нот: {count} в {channel}",
+  "Capture: keep the last phrase you played without recording": "Захват: сохранить последнюю фразу, сыгранную без записи",
+  "Capture the last phrase you played": "Захватить последнюю сыгранную фразу",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "Сыграли что-то хорошее без записи? Захват запишет последнюю фразу в текущий паттерн.",
 };

@@ -48,6 +48,7 @@ export function CommandPalette() {
       { id: 'play', section: 'Transport', label: s.transport.playing ? 'Stop' : 'Play', hint: 'Space', run: () => s.togglePlay() },
       { id: 'songmode', section: 'Transport', label: t('Toggle pattern / song mode'), hint: 'L', run: () => s.toggleSongMode() },
       { id: 'metronome', section: 'Transport', label: t('Toggle metronome'), hint: 'C', run: () => s.toggleMetronome() },
+      { id: 'capture', section: 'Transport', label: t('Capture the last phrase you played'), run: () => s.captureMidi() },
       { id: 'bounce', section: 'Audio', label: t('Export audio (WAV, FLAC, MP3, OGG, M4A)'), run: () => s.setUI({ exportOpen: true }) },
       { id: 'exchange', section: 'Project', label: t('Import / export song (MIDI, Ableton, REAPER)'), run: () => s.setUI({ exchangeOpen: true }) },
       { id: 'export-midi', section: 'Project', label: t('Export multi-track MIDI'), run: () => void s.exportMidi() },

@@ -1,6 +1,6 @@
 import { useT } from './i18n/useT';
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
-import { finishMidiTake, handleMidiEvent, loadProjectMedia, previewPitch, useApp, watchAudioTakes, watchReference } from './store';
+import { captureKeyNote, finishMidiTake, handleMidiEvent, loadProjectMedia, previewPitch, useApp, watchAudioTakes, watchReference } from './store';
 import { parseMidi } from './lib/midi';
 import { midiSupported, openMidi, type MidiConnection } from './lib/midiInput';
 import { themeById, themeVars } from './themes';
@@ -342,6 +342,7 @@ export default function App() {
         e.preventDefault();
         const pitch = channel.root + semitone;
         previewPitch(channel, pitch);
+        captureKeyNote(pitch);
         if (state.transport.record && state.transport.playing) {
           state.addNote(channel.id, { pitch, start: state.transport.step, len: 1, vel: 0.9 });
         }

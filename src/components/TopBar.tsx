@@ -69,6 +69,7 @@ export function TopBar() {
   const fileRef = useRef<HTMLInputElement>(null);
   const relinkRef = useRef<HTMLInputElement>(null);
   const missingMedia = useApp((s) => s.missingMedia);
+  const captureCount = useApp((s) => s.captureCount);
   const bundleItems: MenuItem[] = [
     { label: t('Collect & save with media…'), onClick: () => void useApp.getState().saveProjectBundle() },
     {
@@ -337,6 +338,17 @@ export function TopBar() {
           onMouseEnter={() => hint(t('With Record armed, rolling also records the audio input as a Playlist clip.'))}
         >
           <span aria-hidden="true">🎙</span>
+        </button>
+        <button
+          className={`tbtn capture-midi ${captureCount ? 'ready' : ''}`}
+          onClick={() => useApp.getState().captureMidi()}
+          disabled={!captureCount}
+          title={t('Capture: keep the last phrase you played without recording')}
+          aria-label={t('Capture the last phrase you played')}
+          onMouseEnter={() => hint(t('Played something good without recording? Capture writes your last phrase into the current pattern.'))}
+        >
+          <span aria-hidden="true">⟲</span>
+          {captureCount > 0 && <span className="capture-count">{captureCount > 99 ? '99+' : captureCount}</span>}
         </button>
       </div>
 

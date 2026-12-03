@@ -875,4 +875,9 @@ export const zhCN: Record<string, string> = {
   "Saved with {count} media files": "已连同 {count} 个媒体文件保存",
   "Saved with {count} media files; {missing} could not be found": "已连同 {count} 个媒体文件保存；{missing} 个未找到",
   "{count} media files are missing. File → Relink missing media… finds them.": "缺少 {count} 个媒体文件。文件 → 重新链接缺失的媒体… 可以找回。",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "还没有可捕获的内容。请先在 MIDI 键盘或电脑键盘上弹奏。",
+  "Captured {count} notes into {channel}": "已将 {count} 个音符捕获到 {channel}",
+  "Capture: keep the last phrase you played without recording": "捕获：保留未录音时弹奏的最后一个乐句",
+  "Capture the last phrase you played": "捕获最后弹奏的乐句",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "没录音却弹出了好东西？捕获会把最后一个乐句写入当前样式。",
 };

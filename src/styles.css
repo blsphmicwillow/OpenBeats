@@ -184,6 +184,31 @@ textarea {
 .tbtn.rec {
   color: color-mix(in srgb, #ff5c5c 70%, var(--text));
 }
+.tbtn.capture-midi {
+  position: relative;
+  font-size: 14px;
+}
+.tbtn.capture-midi:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tbtn.capture-midi.ready {
+  color: var(--accent);
+}
+.capture-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 9px;
+  line-height: 14px;
+  background: var(--accent);
+  color: var(--accent-text, #000);
+  font-weight: 700;
+}
 .tbtn.rec-audio.active {
   background: color-mix(in srgb, #ef4444 28%, transparent);
   border-color: #ef4444;

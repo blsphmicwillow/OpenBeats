@@ -872,4 +872,9 @@ export const ko: Record<string, string> = {
   "Saved with {count} media files": "미디어 파일 {count}개와 함께 저장했습니다",
   "Saved with {count} media files; {missing} could not be found": "미디어 파일 {count}개와 함께 저장했습니다. {missing}개는 찾지 못했습니다",
   "{count} media files are missing. File → Relink missing media… finds them.": "미디어 파일 {count}개가 없습니다. 파일 → 없는 미디어 다시 연결…로 찾을 수 있습니다.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "아직 캡처할 내용이 없습니다. 먼저 MIDI 키보드나 컴퓨터 키보드로 연주하세요.",
+  "Captured {count} notes into {channel}": "{count}개 노트를 {channel}에 캡처했습니다",
+  "Capture: keep the last phrase you played without recording": "캡처: 녹음 없이 연주한 마지막 프레이즈를 보관",
+  "Capture the last phrase you played": "마지막으로 연주한 프레이즈 캡처",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "녹음 없이 좋은 연주를 했나요? 캡처가 마지막 프레이즈를 현재 패턴에 기록합니다.",
 };
