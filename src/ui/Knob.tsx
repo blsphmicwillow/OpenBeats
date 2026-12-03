@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useApp } from '../store';
+import type { MidiTarget } from '../model/midiLearn';
+import { useMidiLearn } from './useMidiLearn';
 
 export interface KnobProps {
   value: number;
@@ -15,6 +17,8 @@ export interface KnobProps {
   defaultValue?: number;
   color?: string;
   hintText?: string;
+  /** Enables right-click MIDI learn for this control. */
+  midi?: MidiTarget;
 }
 
 const polar = (cx: number, cy: number, r: number, deg: number) => {
@@ -43,7 +47,9 @@ export function Knob({
   defaultValue,
   color,
   hintText,
+  midi,
 }: KnobProps) {
+  const learn = useMidiLearn(midi);
   const cursorHints = useApp((s) => s.settings.cursorHints);
   const setHint = useApp((s) => s.hint);
   const drag = useRef<{ y: number; value: number } | null>(null);
@@ -93,7 +99,8 @@ export function Knob({
 
   return (
     <div
-      className="knob"
+      className={`knob ${learn.className}`}
+      onContextMenu={learn.onContextMenu}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -123,7 +130,7 @@ export function Knob({
         onGestureStart?.();
         commit(value + (e.deltaY < 0 ? step : -step) * (e.shiftKey ? 1 : 4));
       }}
-      title={hintText ?? `${label ?? 'Value'}: ${text}`}
+      title={(hintText ?? `${label ?? 'Value'}: ${text}`) + learn.title}
       role="slider"
       aria-valuemin={min}
       aria-valuemax={max}

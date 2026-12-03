@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useApp } from '../store';
+import type { MidiTarget } from '../model/midiLearn';
+import { useMidiLearn } from './useMidiLearn';
 
 export function Fader({
   value,
@@ -10,6 +12,7 @@ export function Fader({
   defaultValue = 0.8,
   color,
   label,
+  midi,
 }: {
   value: number;
   onChange: (v: number) => void;
@@ -19,7 +22,10 @@ export function Fader({
   defaultValue?: number;
   color?: string;
   label?: string;
+  /** Enables right-click MIDI learn for this control. */
+  midi?: MidiTarget;
 }) {
+  const learn = useMidiLearn(midi);
   const drag = useRef<{ y: number; value: number } | null>(null);
   const [bubble, setBubble] = useState<{ x: number; y: number } | null>(null);
   const cursorHints = useApp((s) => s.settings.cursorHints);
@@ -30,8 +36,9 @@ export function Fader({
 
   return (
     <div
-      className="fader-wrap"
-      title={`${label ?? 'Fader'}: ${db} dB`}
+      className={`fader-wrap ${learn.className}`}
+      onContextMenu={learn.onContextMenu}
+      title={`${label ?? 'Fader'}: ${db} dB${learn.title}`}
       onPointerDown={(e) => {
         e.preventDefault();
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);

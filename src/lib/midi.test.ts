@@ -9,10 +9,14 @@ describe('parseMidi', () => {
     expect(parseMidi([0x93, 60, 0])).toEqual({ type: 'off', pitch: 60 });
   });
 
+  it('reads other control changes with their channel', () => {
+    expect(parseMidi([0xb0, 1, 127])).toEqual({ type: 'cc', controller: 1, value: 1, channel: 0 });
+    expect(parseMidi([0xb3, 21, 0])).toEqual({ type: 'cc', controller: 21, value: 0, channel: 3 });
+  });
+
   it('reads the sustain pedal and ignores everything else', () => {
     expect(parseMidi([0xb0, 64, 127])).toEqual({ type: 'sustain', down: true });
     expect(parseMidi([0xb2, 64, 10])).toEqual({ type: 'sustain', down: false });
-    expect(parseMidi([0xb0, 1, 90])).toBeNull();
     expect(parseMidi([0xf8])).toBeNull();
     expect(parseMidi([0x90, 60])).toBeNull();
     expect(parseMidi(new Uint8Array([0xe0, 0, 64]))).toBeNull();

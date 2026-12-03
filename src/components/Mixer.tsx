@@ -824,6 +824,7 @@ export function Mixer() {
                 min={-1}
                 max={1}
                 onChange={(v) => updateStrip(strip.id, { pan: v }, `sp:${strip.id}`)}
+                midi={{ kind: 'strip', id: strip.id, param: 'pan' }}
                 onGestureStart={() => pushHistory(`sp:${strip.id}`)}
                 size={22}
                 format={(v) => (Math.abs(v) < 0.02 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`)}
@@ -837,6 +838,7 @@ export function Mixer() {
           <Fader
             value={strip.gain}
             onChange={(v) => updateStrip(strip.id, { gain: v }, `sg:${strip.id}`)}
+            midi={{ kind: 'strip', id: strip.id, param: 'gain' }}
             onGestureStart={() => pushHistory(`sg:${strip.id}`)}
             color={colorFor(strip)}
             label={strip.name}

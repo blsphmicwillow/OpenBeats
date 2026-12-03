@@ -721,4 +721,8 @@ export const ptBR: Record<string, string> = {
   "session mode": "modo sessão",
   "Export stems": "Exportar stems",
   "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Um WAV de 32 bits por insert do mixer, sem efeitos do master, em um .zip",
+  "waiting for a MIDI controller": "aguardando um controlador MIDI",
+  "Cancel MIDI learn": "Cancelar MIDI learn",
+  "Link to MIDI controller": "Vincular a um controlador MIDI",
+  "Remove MIDI link ({link})": "Remover vínculo MIDI ({link})",
 };
