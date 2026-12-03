@@ -10,6 +10,7 @@ pub mod compare;
 pub mod health;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -56,6 +57,27 @@ struct Pending {
 pub struct UpdaterState {
     pending: Mutex<Option<Pending>>,
     install_on_quit: Mutex<bool>,
+    /// Held for the length of one download, so two callers never race.
+    downloading: AtomicBool,
+}
+
+/// Frees the download slot on success, failure, cancellation or panic.
+struct DownloadClaim<'a>(&'a AtomicBool);
+
+impl Drop for DownloadClaim<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+impl UpdaterState {
+    /// Claims the single download slot, or `None` when one is already running.
+    fn claim_download(&self) -> Option<DownloadClaim<'_>> {
+        self.downloading
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .ok()
+            .map(|_| DownloadClaim(&self.downloading))
+    }
 }
 
 /// A feed is only trusted once a public key is configured.
@@ -203,6 +225,11 @@ pub async fn updater_download(
     if let Some(ready) = state.pending.lock().ok().and_then(|slot| slot.as_ref().map(|p| p.info.clone())) {
         return Ok(ready);
     }
+    // A launch check that is already downloading must not be duplicated by a
+    // click on the banner: two downloads would race and one would be lost.
+    let _claim = state
+        .claim_download()
+        .ok_or_else(|| "an update download is already running".to_string())?;
     let update = find_update(&app, manual.unwrap_or(false))
         .await?
         .ok_or_else(|| "no update is available".to_string())?;
@@ -285,6 +312,16 @@ mod tests {
         assert!(!skip_check(true, 57, false, false));
         assert!(skip_check(false, 57, false, true), "no public key");
         assert!(skip_check(true, 0, false, true), "local build");
+    }
+
+    #[test]
+    fn only_one_download_runs_at_a_time() {
+        let state = UpdaterState::default();
+        let first = state.claim_download();
+        assert!(first.is_some());
+        assert!(state.claim_download().is_none(), "a second download is refused");
+        drop(first);
+        assert!(state.claim_download().is_some(), "the slot frees when the first ends");
     }
 
     #[test]

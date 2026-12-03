@@ -142,24 +142,14 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Crash-loop guard: a freshly updated build is "healthy" once audio runs,
-  // or after 15 s without crashing.
-  const audioReadyForHealth = useApp((s) => s.audioReady);
-  const reportedHealthy = useRef(false);
+  // Crash-loop guard: a freshly updated build is "healthy" as soon as its
+  // window has mounted. Reporting at first paint, instead of after a fixed
+  // wait, means quitting right after an update is not counted as a failed
+  // start; a build that never reaches React never reports and stays suspect.
   useEffect(() => {
-    if (!isNative() || reportedHealthy.current) return;
-    const report = () => {
-      if (reportedHealthy.current) return;
-      reportedHealthy.current = true;
-      void nativeInvoke('updater_mark_healthy');
-    };
-    if (audioReadyForHealth) {
-      report();
-      return;
-    }
-    const timer = window.setTimeout(report, 15_000);
-    return () => window.clearTimeout(timer);
-  }, [audioReadyForHealth]);
+    if (!isNative()) return;
+    void nativeInvoke('updater_mark_healthy');
+  }, []);
 
   useEffect(() => {
     // Audio failures are reported by the bridge, not by React: show them as a

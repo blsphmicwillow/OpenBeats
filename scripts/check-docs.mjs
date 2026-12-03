@@ -29,6 +29,13 @@ if (appVersion !== version) {
   errors.push(`src/lib/version.ts APP_VERSION is ${appVersion}, but package.json is ${version}`);
 }
 
+// Tauri stamps the installers with this version and the update feed advertises
+// it, so a drift here would ship a build that never looks newer than itself.
+const tauriVersion = JSON.parse(read('src-tauri/tauri.conf.json')).version;
+if (tauriVersion !== version) {
+  errors.push(`src-tauri/tauri.conf.json is ${tauriVersion}, but package.json is ${version}`);
+}
+
 const changelog = read('CHANGELOG.md');
 if (!changelog.includes(`## ${version}`)) {
   errors.push(`CHANGELOG.md has no "## ${version}" section`);

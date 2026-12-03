@@ -327,7 +327,7 @@ jobs:
           test -x squashfs-root/usr/bin/openbeats || { echo '::error::AppImage has no executable payload'; exit 1; }
           desktop="squashfs-root/usr/share/applications/OpenBeats.desktop"
           test -f "$desktop" || { echo '::error::AppImage has no desktop entry'; exit 1; }
-          version="$(node -p "require(process.env.GITHUB_WORKSPACE + '/package.json').version")"
+          version="$(node -p "require(process.env.GITHUB_WORKSPACE + '/src-tauri/tauri.conf.json').version")"
           deb_version="$(dpkg-deb -f "$deb" Version)"
           test "$deb_version" = "$version" || { echo "::error::deb version ${deb_version} does not match ${version}"; exit 1; }
           grep -q '^Exec=openbeats$' "$desktop" || { echo '::error::AppImage desktop entry has an unexpected Exec'; exit 1; }
@@ -559,14 +559,15 @@ jobs:
       - name: Build latest.json
         if: steps.gate.outputs.publish == 'true'
         run: |
-          version="$(node -p "require('./package.json').version")"
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           node scripts/updateFeed.mjs --dir updater --version "$version" \
             --build "${{ github.run_number }}" --out feed \
             --notes "OpenBeats $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
           cat feed/latest.json
 
       # Packages first, latest.json last, so the feed never names a missing
-      # file; then remove packages from older builds.
+      # file. Older packages are pruned two builds later: a client that fetched
+      # the previous feed may still be downloading one of them.
       - name: Publish to the updates release
         if: steps.gate.outputs.publish == 'true'
         env:
@@ -580,8 +581,16 @@ jobs:
           gh release upload updates feed/b*-* --clobber
           gh release upload updates feed/latest.json --clobber
           keep="$(cd feed && ls)"
+          current="${{ github.run_number }}"
+          oldest=$((current - 2))
           gh release view updates --json assets --jq '.assets[].name' | while read -r asset; do
-            if ! grep -qxF "$asset" <<<"$keep"; then gh release delete-asset updates "$asset" --yes; fi
+            [ -n "$asset" ] || continue
+            if grep -qxF "$asset" <<<"$keep"; then continue; fi
+            # Packages are named b<build>-<file>; anything from the last two
+            # builds stays downloadable for clients mid-update.
+            build="$(sed -n 's/^b\([0-9][0-9]*\)-.*/\1/p' <<<"$asset")"
+            if [ -n "$build" ] && [ "$build" -ge "$oldest" ]; then continue; fi
+            gh release delete-asset updates "$asset" --yes
           done
 
   release:

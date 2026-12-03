@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../store';
 import { isNative, openExternal } from '../lib/native';
 import { nativePerformUpdate } from '../lib/nativeAudio';
-import { APP_VERSION } from '../lib/version';
+import { APP_VERSION, updateReportUrl } from '../lib/version';
 import { IconDownload } from '../ui/icons';
 import { useT } from '../i18n/useT';
 
@@ -53,6 +53,9 @@ function SignedUpdateBanner() {
         <span className="ub-dot" />
         <strong>{t('The last update had trouble starting. Automatic updates are paused.')}</strong>
         <div className="spacer" />
+        <button className="btn ghost small" onClick={() => void openExternal(updateReportUrl(APP_VERSION))}>
+          {t('Report a problem')}
+        </button>
         <button className="btn ghost small" onClick={() => void openExternal(RELEASES_PAGE)}>
           {t('Download page')}
         </button>
@@ -62,7 +65,8 @@ function SignedUpdateBanner() {
       </div>
     );
   }
-  if (auto.phase === 'idle' && auto.version && dismissed !== label) {
+  // A failed install keeps the offer visible, so the update is not lost.
+  if ((auto.phase === 'idle' || auto.phase === 'error') && auto.version && dismissed !== label) {
     return (
       <div className="update-banner" role="status">
         <span className="ub-dot" />

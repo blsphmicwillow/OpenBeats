@@ -384,6 +384,8 @@ export interface Settings {
   dismissedUpdate: string | null;
   /** Install signed updates automatically on launch (desktop). */
   autoInstallUpdates: boolean;
+  /** When the last update check completed, in epoch milliseconds. */
+  lastUpdateCheck: number | null;
   changelogSeen: string;
   customTheme: Theme;
   /** Overrides the theme accent when set. */

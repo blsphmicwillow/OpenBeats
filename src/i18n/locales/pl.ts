@@ -613,4 +613,8 @@ export const pl: Record<string, string> = {
   "Route to master": "Kieruj do mastera",
 
   "Freezing…": "Zamrażanie…",
+  "Could not reach the update server. Try again later.": "Nie można połączyć się z serwerem aktualizacji. Spróbuj ponownie później.",
+  "Last checked": "Ostatnie sprawdzenie",
+  "Report a problem": "Zgłoś problem",
+  "You are on the latest build": "Masz najnowszą wersję",
 };

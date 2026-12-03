@@ -45,6 +45,11 @@ export function canRestartNow(input: { elapsedMs: number; edits: number; playing
   return input.elapsedMs <= RESTART_WINDOW_MS && input.edits === 0 && !input.playing;
 }
 
+/** A second click while a download or install is running must not start another. */
+export function canStartInstall(phase: AutoUpdatePhase): boolean {
+  return phase !== 'downloading' && phase !== 'installing';
+}
+
 export interface LaunchDeps {
   autoInstall: boolean;
   status(): Promise<UpdaterStatus>;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   canRestartNow,
+  canStartInstall,
   runLaunchUpdate,
   type AutoUpdateState,
   type AvailableUpdate,
@@ -38,6 +39,17 @@ describe('canRestartNow', () => {
     expect(canRestartNow({ elapsedMs: 20_001, edits: 0, playing: false })).toBe(false);
     expect(canRestartNow({ elapsedMs: 1_000, edits: 1, playing: false })).toBe(false);
     expect(canRestartNow({ elapsedMs: 1_000, edits: 0, playing: true })).toBe(false);
+  });
+});
+
+describe('canStartInstall', () => {
+  it('only starts when nothing is downloading or installing', () => {
+    expect(canStartInstall('idle')).toBe(true);
+    expect(canStartInstall('ready')).toBe(true);
+    expect(canStartInstall('paused')).toBe(true);
+    expect(canStartInstall('error')).toBe(true);
+    expect(canStartInstall('downloading')).toBe(false);
+    expect(canStartInstall('installing')).toBe(false);
   });
 });
 

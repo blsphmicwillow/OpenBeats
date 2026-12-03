@@ -586,6 +586,7 @@ export function defaultSettings(): Settings {
     autoCheckUpdates: true,
     dismissedUpdate: null,
     autoInstallUpdates: true,
+    lastUpdateCheck: null,
     changelogSeen: '',
     customTheme: defaultCustomTheme(),
     accent: null,

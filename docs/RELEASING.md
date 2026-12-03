@@ -124,6 +124,11 @@ number) and advertised as `<version>+build.<n>`, so a fix with no version bump
 still reaches everyone. Version tags (`v*`) publish the downloadable installers
 and do not touch the feed.
 
+The feed's version comes from `src-tauri/tauri.conf.json`, the version Tauri
+stamps into the installers, and `npm run docs:check` fails if it drifts from
+`package.json`. Each publish keeps the two previous builds' packages, so a
+download that started against an older feed still completes.
+
 ### One-time setup (the repository owner, on your own computer)
 
 1. Generate the key pair. Choose a password when asked and keep both safe:
