@@ -520,7 +520,7 @@ export function TopBar() {
         <button className="tbtn" onClick={() => setUI({ pluginsOpen: true })} data-tour="plugins" title={t('Browse VST3/CLAP plugins')} aria-label={t('Open plugin library')}>
           Plugins
         </button>
-        <button className="tbtn" data-tour="settings" onClick={() => setUI({ settingsOpen: true })} title={t('Settings (F11)')} aria-label={t('Open settings')} data-tour="settings">
+        <button className="tbtn" onClick={() => setUI({ settingsOpen: true })} title={t('Settings (F11)')} aria-label={t('Open settings')} data-tour="settings">
           <IconGear size={13} />
         </button>
         <button className="tbtn" onClick={() => setUI({ aboutOpen: true })} data-tour="help" title={t('Manual, shortcuts and credits (F1)')} aria-label={t('Open manual and shortcuts')}>
