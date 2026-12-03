@@ -87,11 +87,18 @@ import {
 } from './lib/nativeAudio';
 import { exportFormat, type ExportFormatId } from './lib/exportFormats';
 import { checkForUpdate } from './lib/updates';
-import { runLaunchUpdate, type AvailableUpdate, type AutoUpdateState, type UpdaterStatus } from './lib/autoUpdate';
+import {
+  canStartInstall,
+  runLaunchUpdate,
+  type AvailableUpdate,
+  type AutoUpdateState,
+  type UpdaterStatus,
+} from './lib/autoUpdate';
 import { APP_VERSION, DEFAULT_UPDATE_REPO } from './lib/version';
 import { invokeNative, isNative, nativeInvoke, openTextNative, saveBinaryNative, saveTextNative } from './lib/native';
 import { friendlyDeviceName } from './lib/deviceNames';
 import { isLanguageCode } from './i18n/languages';
+import { translate } from './i18n/translate';
 import { parseMidi, writeMidi } from './lib/daw/midi';
 import { parseAls } from './lib/daw/als';
 import { parseRpp, writeRpp } from './lib/daw/rpp';
@@ -182,6 +189,10 @@ export function normalizeSettings(raw: Partial<Settings> | null): Settings {
     language: isLanguageCode(raw.language) ? raw.language : base.language,
     updateRepo,
     autoInstallUpdates: raw.autoInstallUpdates !== false,
+    lastUpdateCheck:
+      typeof raw.lastUpdateCheck === 'number' && Number.isFinite(raw.lastUpdateCheck)
+        ? raw.lastUpdateCheck
+        : null,
     autosaveMinutes: minutes,
     audio,
     keymap: { ...DEFAULT_KEYMAP, ...(raw.keymap ?? {}) },
@@ -2355,7 +2366,13 @@ export const useApp = create<AppState>((set, get) => ({
         playing: () => get().transport.playing,
         setState: (next) => {
           setAuto(next);
-          if (next.phase === 'error') get().toast(`The update could not be installed: ${next.error ?? 'unknown error'}`);
+          if (next.phase === 'error') {
+            get().toast(
+              translate(get().settings.language, 'The update could not be installed: {detail}', {
+                detail: next.error ?? 'unknown error',
+              }),
+            );
+          }
         },
       });
     } finally {
@@ -2366,6 +2383,10 @@ export const useApp = create<AppState>((set, get) => ({
   async installUpdateNow() {
     const setAuto = (next: AutoUpdateState) => set((s) => ({ ui: { ...s.ui, autoUpdate: next } }));
     const current = get().ui.autoUpdate;
+    // The launch check may already be downloading this update; a second click
+    // must not start another download (the Rust side refuses that too).
+    if (!canStartInstall(current.phase)) return;
+    const about = current.version ? { version: current.version, build: current.build } : {};
     try {
       setAuto({ ...current, phase: 'downloading', progress: 0 });
       const ready = await invokeNative<AvailableUpdate>('updater_download', { manual: true });
@@ -2373,8 +2394,10 @@ export const useApp = create<AppState>((set, get) => ({
       await saveBeforeUpdate();
       await invokeNative('updater_install', { restart: true });
     } catch (err) {
-      setAuto({ ...current, phase: 'error', error: err instanceof Error ? err.message : String(err) });
-      get().toast(`The update could not be installed: ${err instanceof Error ? err.message : String(err)}`);
+      const detail = err instanceof Error ? err.message : String(err);
+      // A cancelled admin prompt is not fatal: keep offering the update.
+      setAuto({ phase: 'idle', ...about, error: detail });
+      get().toast(translate(get().settings.language, 'The update could not be installed: {detail}', { detail }));
     }
   },
 
@@ -2387,13 +2410,18 @@ export const useApp = create<AppState>((set, get) => ({
       const found = await invokeNative<AvailableUpdate | null>('updater_check', { manual: true });
       if (found) {
         set((s) => ({ ui: { ...s.ui, autoUpdate: { phase: 'idle', version: found.version, build: found.build } } }));
-        get().toast(`OpenBeats ${found.version} (build ${found.build}) is available`);
+        get().toast(
+          translate(get().settings.language, 'OpenBeats {version} is available', {
+            version: `${found.version} (build ${found.build})`,
+          }),
+        );
       } else {
-        get().toast('You are on the latest build');
+        get().toast(translate(get().settings.language, 'You are on the latest build'));
       }
     } catch {
-      get().toast('Could not reach the update server — try again later');
+      get().toast(translate(get().settings.language, 'Could not reach the update server. Try again later.'));
     } finally {
+      get().patchSettings({ lastUpdateCheck: Date.now() });
       set((s) => ({ ui: { ...s.ui, updateChecking: false } }));
     }
     return true;
@@ -2410,8 +2438,14 @@ export const useApp = create<AppState>((set, get) => ({
     set((s) => ({ ui: { ...s.ui, updateChecking: true } }));
     const info = await checkForUpdate(APP_VERSION, get().settings.updateRepo);
     set((s) => ({ ui: { ...s.ui, updateChecking: false, update: info } }));
-    if (info) get().toast(`Version ${info.version} is available`);
-    else if (!silent) get().toast('You are on the latest build');
+    get().patchSettings({ lastUpdateCheck: Date.now() });
+    if (info) {
+      get().toast(
+        translate(get().settings.language, 'OpenBeats {version} is available', { version: info.version }),
+      );
+    } else if (!silent) {
+      get().toast(translate(get().settings.language, 'You are on the latest build'));
+    }
   },
 
   resetAll() {

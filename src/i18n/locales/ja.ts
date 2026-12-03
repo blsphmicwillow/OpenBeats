@@ -613,4 +613,8 @@ export const ja: Record<string, string> = {
   "Route to master": "マスターへルーティング",
 
   "Freezing…": "フリーズ中…",
+  "Could not reach the update server. Try again later.": "更新サーバーに接続できませんでした。後でもう一度お試しください。",
+  "Last checked": "最終確認",
+  "Report a problem": "問題を報告",
+  "You are on the latest build": "最新のビルドです",
 };

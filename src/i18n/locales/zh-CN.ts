@@ -613,4 +613,8 @@ export const zhCN: Record<string, string> = {
   "Route to master": "路由到主控",
 
   "Freezing…": "正在冻结…",
+  "Could not reach the update server. Try again later.": "无法连接到更新服务器，请稍后再试。",
+  "Last checked": "上次检查",
+  "Report a problem": "报告问题",
+  "You are on the latest build": "已是最新构建",
 };

@@ -7,3 +7,12 @@ export const DEFAULT_UPDATE_REPO = 'blsphmicwillow/OpenBeats';
 /** Community and support chat. */
 export const DISCORD_URL = 'https://discord.gg/xQfQQCH443';
 export const RELEASES_URL = `https://github.com/${DEFAULT_UPDATE_REPO}/releases/latest`;
+
+/**
+ * Prefilled GitHub bug report for update trouble. Carries the version and
+ * build only; nothing about the user or their projects is put in the URL.
+ */
+export function updateReportUrl(version: string, build?: number): string {
+  const title = `Update problem: ${version}${build ? ` build ${build}` : ''}`;
+  return `https://github.com/${DEFAULT_UPDATE_REPO}/issues/new?template=bug_report.yml&title=${encodeURIComponent(title)}`;
+}

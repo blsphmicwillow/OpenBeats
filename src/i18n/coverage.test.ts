@@ -10,18 +10,27 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
-    else if (entry.endsWith('.tsx') && !entry.includes('.test.')) out.push(full);
+    else if ((entry.endsWith('.tsx') || entry.endsWith('.ts')) && !entry.includes('.test.')) out.push(full);
   }
   return out;
 }
 
-/** Every English key passed to `t()` in the UI, wherever it is written. */
+/**
+ * Every English key the UI shows, wherever it is written: `t('…')` in a
+ * component, or `translate(language, '…')` from store actions that run
+ * outside React.
+ */
 function usedKeys(): Set<string> {
   const keys = new Set<string>();
-  const pattern = /\bt\(\s*(?:'([^'\\\n]+)'|"([^"\\\n]+)")/g;
+  const patterns = [
+    /\bt\(\s*(?:'([^'\\\n]+)'|"([^"\\\n]+)")/g,
+    /\btranslate\(\s*[^,'"]+,\s*(?:'([^'\\\n]+)'|"([^"\\\n]+)")/g,
+  ];
   for (const file of walk(ROOT)) {
     const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(pattern)) keys.add(match[1] ?? match[2]);
+    for (const pattern of patterns) {
+      for (const match of source.matchAll(pattern)) keys.add(match[1] ?? match[2]);
+    }
   }
   return keys;
 }

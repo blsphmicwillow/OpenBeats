@@ -613,4 +613,8 @@ export const nl: Record<string, string> = {
   "Route to master": "Naar master routeren",
 
   "Freezing…": "Invriezen…",
+  "Could not reach the update server. Try again later.": "De updateserver is niet bereikbaar. Probeer het later opnieuw.",
+  "Last checked": "Laatst gecontroleerd",
+  "Report a problem": "Een probleem melden",
+  "You are on the latest build": "Je hebt de nieuwste versie",
 };

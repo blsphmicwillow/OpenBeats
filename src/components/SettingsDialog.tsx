@@ -23,7 +23,7 @@ import {
   type NativePlaybackState,
 } from '../lib/nativeAudio';
 import { KEY_ACTION_LABELS, comboFromEvent } from '../ui/keymapLabels';
-import { APP_VERSION, DISCORD_URL } from '../lib/version';
+import { APP_VERSION, DISCORD_URL, updateReportUrl } from '../lib/version';
 import { friendlyDeviceName, readDevMode, writeDevMode } from '../lib/deviceNames';
 import { audioErrorReport, isNative, nativeInvoke, nativePlatform, openExternal } from '../lib/native';
 import type { UpdaterStatus } from '../lib/autoUpdate';
@@ -678,6 +678,16 @@ export function SettingsDialog() {
                   </span>
                 </div>
               </div>
+              <div className="field">
+                <div className="field-label">{t('Last checked')}</div>
+                <div className="field-control">
+                  <span className="chip">
+                    {settings.lastUpdateCheck
+                      ? new Date(settings.lastUpdateCheck).toLocaleString()
+                      : t('Never')}
+                  </span>
+                </div>
+              </div>
               {isNative() && (
                 <div className="field">
                   <div className="field-label">
@@ -754,6 +764,12 @@ export function SettingsDialog() {
                     </button>
                   )}
                   {updateChecking && <span className="tiny-note">{t('checking…')}</span>}
+                  <button
+                    className="btn ghost"
+                    onClick={() => void openExternal(updateReportUrl(APP_VERSION, updaterStatus?.build))}
+                  >
+                    {t('Report a problem')}
+                  </button>
                 </div>
               </div>
               <div className="field">

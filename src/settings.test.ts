@@ -97,4 +97,12 @@ describe('automatic update installs', () => {
     expect(normalizeSettings({ autoInstallUpdates: false } as never).autoInstallUpdates).toBe(false);
     expect(normalizeSettings({ autoInstallUpdates: 'nope' } as never).autoInstallUpdates).toBe(true);
   });
+  it('keep a real last-check time and drop junk', () => {
+    expect(normalizeSettings({ lastUpdateCheck: 1_700_000_000_000 } as never).lastUpdateCheck).toBe(
+      1_700_000_000_000,
+    );
+    expect(normalizeSettings({ lastUpdateCheck: 'yesterday' } as never).lastUpdateCheck).toBeNull();
+    expect(normalizeSettings({ lastUpdateCheck: Number.NaN } as never).lastUpdateCheck).toBeNull();
+    expect(normalizeSettings({} as never).lastUpdateCheck).toBeNull();
+  });
 });

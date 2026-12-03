@@ -613,4 +613,8 @@ export const ptBR: Record<string, string> = {
   "Route to master": "Enviar para o master",
 
   "Freezing…": "Congelando…",
+  "Could not reach the update server. Try again later.": "Não foi possível acessar o servidor de atualizações. Tente novamente mais tarde.",
+  "Last checked": "Última verificação",
+  "Report a problem": "Relatar um problema",
+  "You are on the latest build": "Você está na versão mais recente",
 };

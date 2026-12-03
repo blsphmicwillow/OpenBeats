@@ -17,6 +17,10 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - Fixes reach you without a version bump: every build has a build number, shown in Settings → Updates.
 - Turn it off in Settings → Updates → **Install updates automatically**.
 - If an update ever fails to start twice, automatic updates pause and the app tells you.
+- Settings → Updates shows when the last check ran and offers a **Report a problem** link that opens the GitHub issue form with your version and build filled in.
+- A failed install keeps the update offer and its message, instead of hiding both.
+- Quitting right after an update is no longer counted as a failed start, so a healthy build does not pause automatic updates.
+- The update feed takes its version from `src-tauri/tauri.conf.json` and keeps the two previous builds' packages, so a download already in progress can finish.
 
 ### Community
 
