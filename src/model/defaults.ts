@@ -612,6 +612,7 @@ export function defaultSettings(): Settings {
     reduceTransparency: false,
     autosaveMinutes: 2,
     discordRpc: true,
+    midi: { enabled: true, device: '', snapRecording: true },
     keymap: { ...DEFAULT_KEYMAP },
     tutorialDone: false,
     sweepDemo: false,

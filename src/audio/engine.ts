@@ -312,6 +312,30 @@ export class AudioEngine {
     this.triggerChannel(channel, pitch ?? channel.root, 0.9, this.ctx.currentTime + 0.02, 0.35);
   }
 
+  /**
+   * Starts a held audition (MIDI keyboard) and returns its release. The voice
+   * plays into its own gain node, which fades over the channel's release on
+   * note-off; held notes stop after 30 s at most.
+   */
+  previewHold(channel: Channel, pitch: number, velocity: number): () => void {
+    const ctx = this.ctx;
+    const target = this.graph ? this.stripInput(channel.mixer) : null;
+    if (!ctx || !target) return () => {};
+    const gate = ctx.createGain();
+    gate.connect(target);
+    playVoice(ctx, gate, channel, pitch, velocity, ctx.currentTime + 0.005, 30);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const now = ctx.currentTime;
+      const fade = 0.03 + Math.max(0, channel.release ?? 0.25) * 0.8;
+      gate.gain.setValueAtTime(gate.gain.value, now);
+      gate.gain.linearRampToValueAtTime(0, now + fade);
+      window.setTimeout(() => gate.disconnect(), (fade + 0.1) * 1000);
+    };
+  }
+
   /** Resumes the context inside the current gesture. WebKitGTK needs one. */
   async ensureRunning(): Promise<boolean> {
     if (!this.ctx) return false;

@@ -106,3 +106,20 @@ describe('automatic update installs', () => {
     expect(normalizeSettings({} as never).lastUpdateCheck).toBeNull();
   });
 });
+
+describe('MIDI preferences', () => {
+  it('default to all inputs, on, snapping recorded notes', () => {
+    expect(normalizeSettings(null).midi).toEqual({ enabled: true, device: '', snapRecording: true });
+  });
+
+  it('keep stored choices and repair bad values', () => {
+    expect(normalizeSettings({ midi: { enabled: false, device: 'Keystation', snapRecording: false } }).midi).toEqual({
+      enabled: false,
+      device: 'Keystation',
+      snapRecording: false,
+    });
+    expect(
+      normalizeSettings({ midi: { enabled: 'yes', device: 4 } } as unknown as Parameters<typeof normalizeSettings>[0]).midi,
+    ).toEqual({ enabled: true, device: '', snapRecording: true });
+  });
+});

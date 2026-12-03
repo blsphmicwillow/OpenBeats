@@ -4,6 +4,7 @@ import { Modal } from '../ui/Modal';
 import { THEMES, themeById } from '../themes';
 import { ThemeColorEditor } from './ThemeColorEditor';
 import { InputPanel } from './InputPanel';
+import { listMidiInputs, midiSupported } from '../lib/midiInput';
 import { DEFAULT_KEYMAP, defaultSettings } from '../model/defaults';
 import { engine } from '../audio/engine';
 import {
@@ -895,6 +896,95 @@ export function SettingsDialog() {
   );
 }
 
+function MidiPanel() {
+  const t = useT();
+  const midi = useApp((s) => s.settings.midi);
+  const patchSettings = useApp((s) => s.patchSettings);
+  const [devices, setDevices] = useState<string[] | null>(null);
+  const [error, setError] = useState('');
+  const supported = midiSupported();
+  const set = (patch: Partial<typeof midi>) => patchSettings({ midi: { ...midi, ...patch } });
+
+  const refresh = () => {
+    setError('');
+    void listMidiInputs()
+      .then(setDevices)
+      .catch((e: unknown) => {
+        setDevices([]);
+        setError(String(e));
+      });
+  };
+  useEffect(() => {
+    if (supported) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <>
+      <h3>{t('MIDI keyboard')}</h3>
+      <p className="hinttext">
+        {supported
+          ? t(
+              'Play the selected channel from a MIDI keyboard. With Record armed and the transport running, played notes are written to the current pattern.',
+            )
+          : t('This browser has no Web MIDI. Use the desktop app, or a Chromium-based browser.')}
+      </p>
+      <div className="field">
+        <div className="field-label">{t('MIDI input')}</div>
+        <div className="field-control">
+          <input
+            type="checkbox"
+            aria-label={t('MIDI input')}
+            checked={midi.enabled}
+            disabled={!supported}
+            onChange={(e) => set({ enabled: e.target.checked })}
+          />
+        </div>
+      </div>
+      <div className="field">
+        <div className="field-label">
+          {t('MIDI device')}
+          <small>{error || (devices && !devices.length ? t('No MIDI devices found.') : '')}</small>
+        </div>
+        <div className="field-control">
+          <select
+            className="select"
+            aria-label={t('MIDI device')}
+            value={midi.device}
+            disabled={!supported || !midi.enabled}
+            onChange={(e) => set({ device: e.target.value })}
+          >
+            <option value="">{t('All inputs')}</option>
+            {midi.device && !devices?.includes(midi.device) && <option value={midi.device}>{midi.device}</option>}
+            {(devices ?? []).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <button className="btn ghost" disabled={!supported} onClick={refresh}>
+            {t('Refresh')}
+          </button>
+        </div>
+      </div>
+      <div className="field">
+        <div className="field-label">
+          {t('Snap recorded notes')}
+          <small>{t('Starts land on the grid; lengths are at least one grid unit.')}</small>
+        </div>
+        <div className="field-control">
+          <input
+            type="checkbox"
+            aria-label={t('Snap recorded notes')}
+            checked={midi.snapRecording}
+            onChange={(e) => set({ snapRecording: e.target.checked })}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
 function AudioTab() {
   const t = useT();
   const project = useApp((s) => s.project);
@@ -920,6 +1010,7 @@ function AudioTab() {
       </p>
       <NativeDevicePanel />
       <InputPanel />
+      <MidiPanel />
       <h3>{t('Audio engine')}</h3>
       <p className="hinttext">
         OpenBeats renders everything with Web Audio: instruments are synthesised per note, effects run as native nodes, and

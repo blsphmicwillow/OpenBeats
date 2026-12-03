@@ -1,5 +1,6 @@
 mod audio_commands;
 mod export_commands;
+mod midi_commands;
 mod plugin_commands;
 mod recovery;
 mod system_commands;
@@ -177,6 +178,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::UpdaterState::default())
         .manage(audio_commands::AudioState::default())
+        .manage(midi_commands::MidiState::default())
         .manage(recovery::RecoveryState::default())
         .manage(system_commands::SystemState::default())
         .manage(plugin_commands::PluginState::new(helper, plugin_cache))
@@ -205,6 +207,10 @@ pub fn run() {
             audio_commands::play_test_tone,
             audio_commands::audio_rendered_levels,
             audio_commands::play_test_note,
+            audio_commands::release_test_note,
+            midi_commands::midi_inputs,
+            midi_commands::midi_open,
+            midi_commands::midi_close,
             audio_commands::play_metronome,
             audio_commands::set_playhead_position,
             audio_commands::recover_audio_log,

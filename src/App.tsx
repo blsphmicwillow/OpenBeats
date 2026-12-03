@@ -1,6 +1,8 @@
 import { useT } from './i18n/useT';
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
-import { previewPitch, useApp } from './store';
+import { finishMidiTake, handleMidiEvent, previewPitch, useApp } from './store';
+import { parseMidi } from './lib/midi';
+import { midiSupported, openMidi, type MidiConnection } from './lib/midiInput';
 import { themeById, themeVars } from './themes';
 import { TopBar } from './components/TopBar';
 import { BrowserPanel } from './components/BrowserPanel';
@@ -107,6 +109,31 @@ export default function App() {
       window.clearTimeout(hide);
     };
   }, []);
+
+  useEffect(() => {
+    // A MIDI keyboard plays the selected channel, and records while armed.
+    if (!settings.midi.enabled || !midiSupported()) return;
+    let connection: MidiConnection | null = null;
+    let cancelled = false;
+    void openMidi(settings.midi.device, (bytes) => {
+      const event = parseMidi(bytes);
+      if (event) handleMidiEvent(event);
+    })
+      .then((opened) => {
+        if (cancelled) return opened.close();
+        connection = opened;
+        if (opened.opened.length) useApp.getState().toast(t('MIDI: {devices}', { devices: opened.opened.join(', ') }));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled && settings.midi.device) useApp.getState().toast(t('MIDI: {error}', { error: String(error) }));
+      });
+    return () => {
+      cancelled = true;
+      connection?.close();
+      finishMidiTake();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.midi.enabled, settings.midi.device]);
 
   useEffect(() => {
     document.documentElement.lang = settings.language;

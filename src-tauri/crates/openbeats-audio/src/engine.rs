@@ -52,6 +52,8 @@ pub enum EngineCommand {
         velocity: f32,
         seconds: f32,
     },
+    /// Releases held preview voices of one pitch (MIDI note-off).
+    PreviewNoteOff(u8),
     /// A metronome click right now; `true` accents the first beat of the bar.
     Click(bool),
     /// Move the native transport without stopping the stream.
@@ -645,6 +647,11 @@ impl NativeEngine {
         });
     }
 
+    /// Releases held audition notes of `pitch`.
+    pub fn release_preview(&self, pitch: u8) {
+        let _ = self.commands.send(EngineCommand::PreviewNoteOff(pitch));
+    }
+
     /// A single metronome click, independent of playback.
     pub fn click(&self, accent: bool) {
         let _ = self.commands.send(EngineCommand::Click(accent));
@@ -1231,11 +1238,12 @@ fn apply_command(state: &mut CallbackState, shared: &Arc<Shared>, command: Engin
                 &channel,
                 pitch,
                 velocity.clamp(0.05, 1.0),
-                seconds.clamp(0.05, 8.0),
+                seconds.clamp(0.05, 30.0),
                 channel.gain.clamp(0.05, 2.0),
                 channel.pan.clamp(-1.0, 1.0),
             );
         }
+        EngineCommand::PreviewNoteOff(pitch) => state.voice_pool.release_pitch(pitch),
         EngineCommand::Click(accent) => state.trigger_click(accent),
         EngineCommand::Seek(step) => {
             state.voice_pool.all_notes_off();

@@ -1444,6 +1444,12 @@ export async function nativeExportAudio(opts: {
 }
 
 /** One instrument note outside the transport (rack audition, piano keys). */
+/** Releases held audition notes of one pitch (MIDI note-off). */
+export async function nativeReleaseTestNote(pitch: number): Promise<void> {
+  if (!isNative()) return;
+  await nativeInvoke<null>('release_test_note', { pitch });
+}
+
 export async function nativePlayTestNote(opts: {
   preset: string;
   pitch: number;
@@ -1455,9 +1461,12 @@ export async function nativePlayTestNote(opts: {
   decay?: number;
   release?: number;
   tone?: number;
+  /** Sustain until `nativeReleaseTestNote` (MIDI keyboard). */
+  hold?: boolean;
 }): Promise<void> {
   if (!isNative()) return;
   await nativeInvoke<null>('play_test_note', {
+    hold: opts.hold === true,
     preset: nativeVoiceId(opts.preset),
     pitch: opts.pitch,
     velocity: opts.velocity ?? 0.85,
