@@ -369,7 +369,7 @@ a window that always fits when resized. The full list is in
 - **My theme** editor: colour wheel, HEX field and RGB sliders for every token; import/export theme JSON.
 - **OpenBeats Learn** from **Help ▸ Learn**: a lazy-loaded, offline walkthrough of every module (rack, piano roll, playlist, mixer, browser, bounce) plus a first-song path. Per-module progress is stored on the device; there are no accounts or network calls.
 - Command palette, density switch, interface scale, accent override.
-- **Ten interface languages** in **Settings → Appearance → Language**: English, Español, Français, Deutsch, Italiano, Português (Brasil), Nederlands, Polski, 日本語 and 简体中文. A test fails the build if any translated string is missing in any language.
+- **Fourteen interface languages** in **Settings → Appearance → Language**: English, Español, Français, Deutsch, Italiano, Português (Brasil), Português (Portugal), Nederlands, Polski, Русский, Türkçe, 日本語, 简体中文 and 한국어. A test fails the build if any translated string is missing in any language.
 - **Named workspace layouts** in **Settings → Appearance**: save panel widths, browser visibility, the active view and collapsed mixer groups, then recall them with one click. Saved layouts also appear in the **View** menu.
 - **Accessibility**: screen-reader labels and states, keyboard-operable knobs and faders, ARIA live hints, a skip link, reduced motion, reduce transparency, high contrast, visible focus rings, scaling and hint toggles.
 - **Updates** tab: opt out of automatic launch checks entirely, or check manually at any time.

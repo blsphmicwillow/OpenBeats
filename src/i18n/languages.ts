@@ -5,10 +5,14 @@ export const LANGUAGES = [
   { code: 'de', name: 'Deutsch' },
   { code: 'it', name: 'Italiano' },
   { code: 'pt-BR', name: 'Português (Brasil)' },
+  { code: 'pt-PT', name: 'Português (Portugal)' },
   { code: 'nl', name: 'Nederlands' },
   { code: 'pl', name: 'Polski' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'tr', name: 'Türkçe' },
   { code: 'ja', name: '日本語' },
   { code: 'zh-CN', name: '简体中文' },
+  { code: 'ko', name: '한국어' },
 ] as const;
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code'];
