@@ -225,6 +225,34 @@ fn attach_playlist_media(app: &AppHandle, project: &mut PlaybackProject) -> Resu
         clip.normalization_gain = decoded.normalization_gain;
         decoded_by_hash.insert(key, decoded);
     }
+
+    // Frozen strips reuse the same hash-addressed cache as Playlist clips.
+    for frozen in &mut project.frozen_strips {
+        let key = frozen.media_hash.to_ascii_lowercase();
+        if let Some(decoded) = decoded_by_hash.get(&key) {
+            frozen.samples = Arc::clone(&decoded.samples);
+            frozen.sample_rate = decoded.sample_rate;
+            frozen.channels = decoded.channels;
+            continue;
+        }
+        let path = playlist_media_path(app, &key, &frozen.media_ext)?;
+        let decoded = openbeats_audio::decode::decode_file(&path).map_err(|error| {
+            format!(
+                "could not load frozen audio for strip {}: {error}",
+                frozen.strip_id
+            )
+        })?;
+        frozen.samples = Arc::new(decoded.samples);
+        frozen.sample_rate = decoded.sample_rate;
+        frozen.channels = decoded.channels;
+        let decoded = Arc::new(DecodedClip {
+            samples: Arc::clone(&frozen.samples),
+            sample_rate: decoded.sample_rate,
+            channels: decoded.channels,
+            normalization_gain: 1.0,
+        });
+        decoded_by_hash.insert(key, decoded);
+    }
     Ok(())
 }
 
@@ -272,6 +300,43 @@ pub async fn start_playback(
     })
     .await
     .map_err(|error| format!("native playback task failed: {error}"))?
+}
+
+/// Renders a strip's post-insert, pre-fader signal offline as a float WAV.
+#[tauri::command]
+pub async fn render_freeze(
+    state: State<'_, AudioState>,
+    project_data: String,
+    strip_id: usize,
+    tail_seconds: f32,
+) -> Result<tauri::ipc::Response, String> {
+    let sample_rate = {
+        let guard = state
+            .engine
+            .lock()
+            .map_err(|_| "the audio state is unavailable".to_string())?;
+        guard
+            .as_ref()
+            .map(NativeEngine::sample_rate)
+            .unwrap_or(openbeats_audio::DEFAULT_SAMPLE_RATE)
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let project = PlaybackProject::from_json(&project_data)?;
+        let samples = openbeats_audio::render_strip_pre_fader(
+            project,
+            strip_id,
+            sample_rate,
+            tail_seconds.clamp(0.0, 10.0),
+        )?;
+        let wav = openbeats_audio::export::wav_f32_bytes(
+            &samples,
+            sample_rate.round().max(1.0) as u32,
+            2,
+        );
+        Ok(tauri::ipc::Response::new(wav))
+    })
+    .await
+    .map_err(|error| format!("freeze render task failed: {error}"))?
 }
 
 #[tauri::command]

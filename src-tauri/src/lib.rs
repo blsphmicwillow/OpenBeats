@@ -193,6 +193,7 @@ pub fn run() {
             discord_clear,
             // Native audio engine
             audio_commands::start_playback,
+            audio_commands::render_freeze,
             audio_commands::has_playlist_media,
             audio_commands::cache_playlist_media,
             audio_commands::stop_playback,

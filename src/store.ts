@@ -32,6 +32,14 @@ import {
 import { engine, routeIsSafe } from './audio/engine';
 import { SAMPLE_BANK } from './audio/instruments';
 import { advanceAudioClips, startAudioClips, stopAudioClips } from './audio/audioClipTransport';
+import { advanceFrozen, stopFrozen } from './audio/frozenTransport';
+import {
+  activeFrozenStrips,
+  freezeBlocker,
+  freezeFingerprint,
+  freezeTailSeconds,
+  frozenChannelIds,
+} from './model/freeze';
 import { createAudioClipFromDrop, normalizeAudioClips, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
 import { splitAudioClip, splitPatternClip } from './model/clipSplit';
 import {
@@ -64,6 +72,7 @@ import {
   downloadBlob,
   renderSongToBuffer,
   renderSongToBufferWithPlugins,
+  renderStripPreFader,
   renderSongToWav,
   renderSongToWavWithPlugins,
 } from './audio/export';
@@ -311,6 +320,15 @@ export interface AppState {
   separateAudioClipStems(id: string): Promise<boolean>;
 
   updateStrip(id: number, patch: Partial<Strip>, coalesce?: string): void;
+  /** Engine that will render and later play this project. */
+  freezeEngine(project: Project): 'native' | 'web';
+  /** Renders a strip once and stores it on the strip; one undo step. */
+  freezeStrip(stripId: number): Promise<boolean>;
+  /** Freezes every eligible member of a folder in sequence. */
+  freezeFolder(folderId: string): Promise<number>;
+  unfreezeStrip(stripId: number): void;
+  /** Copies the frozen audio onto a new Playlist track and unfreezes. */
+  convertFreezeToAudio(stripId: number): void;
   createMixerFolder(name: string, color: string, stripIds?: number[]): string;
   renameMixerFolder(id: string, name: string): void;
   recolorMixerFolder(id: string, color: string): void;
@@ -368,6 +386,8 @@ export interface AppState {
 let playTimer: ReturnType<typeof setInterval> | null = null;
 let nextStep = 0;
 let nextTime = 0;
+/** Strips whose frozen media is missing for this playback pass; they play live. */
+let frozenFallback = new Set<number>();
 
 let lastCoalesceKey: string | null = null;
 let lastCoalesceAt = 0;
@@ -422,6 +442,80 @@ async function saveBeforeUpdate(): Promise<void> {
   await nativeInvoke('recovery_flush');
 }
 
+const FREEZE_BLOCKER_TEXT: Record<string, string> = {
+  master: 'The master strip cannot be frozen',
+  'no-channels': 'This strip has no channels to freeze',
+  'is-bus': 'This strip is fed by another strip, and v1 freezes channel strips only',
+  'clap-plugin': 'A strip with a CLAP insert cannot be frozen yet',
+};
+
+function offlineDecodeContext(): BaseAudioContext | null {
+  if (engine.ctx) return engine.ctx;
+  const OfflineContext = window.OfflineAudioContext;
+  return OfflineContext ? new OfflineContext(1, 1, 44_100) : null;
+}
+
+/**
+ * Decodes frozen media that the session has not loaded yet. A strip whose media
+ * is gone from this machine plays live for this pass, with a toast, instead of
+ * going silent.
+ */
+async function prepareFrozenProject(
+  project: Project,
+  songMode: boolean,
+): Promise<{ project: Project; missing: number[] }> {
+  if (!songMode) return { project, missing: [] };
+  const active = activeFrozenStrips(project, true);
+  if (!active.size) return { project, missing: [] };
+  const missing: number[] = [];
+  for (const stripId of active) {
+    const strip = project.strips.find((candidate) => candidate.id === stripId);
+    if (!strip?.frozen) continue;
+    if (getSampleBuffer(strip.frozen.sample_id)) continue;
+    const ctx = offlineDecodeContext();
+    if (!ctx) {
+      missing.push(stripId);
+      continue;
+    }
+    try {
+      const bytes = await getSample(strip.frozen.media_ref);
+      if (!bytes) {
+        missing.push(stripId);
+        continue;
+      }
+      const buffer = await ctx.decodeAudioData(bytes);
+      registerSample(strip.frozen.sample_id, buffer, strip.frozen.media_ref);
+    } catch {
+      missing.push(stripId);
+    }
+  }
+  if (!missing.length) return { project, missing };
+  const copy = structuredClone(project);
+  copy.strips.forEach((strip) => {
+    if (missing.includes(strip.id) && strip.frozen) strip.frozen = null;
+  });
+  return { project: copy, missing };
+}
+
+/** Stores a native freeze WAV and registers its decoded buffer and peaks. */
+async function commitFrozenWav(
+  bytes: Uint8Array,
+  name: string,
+): Promise<{ ref: MediaRef; sampleId: string }> {
+  const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const ref = await putSample({ bytes: copy, name, mime: 'audio/wav' });
+  const ctx = offlineDecodeContext();
+  if (!ctx) throw new Error('audio could not start');
+  const buffer = await ctx.decodeAudioData(copy.slice(0));
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+    buffer.getChannelData(i),
+  );
+  const sampleId = uid('smp');
+  const pyramid = await buildPeaksOffThread(sampleId, channels);
+  registerSample(sampleId, buffer, ref, pyramid);
+  return { ref, sampleId };
+}
+
 async function commitProcessedMedia(audio: ClipAudio, name: string): Promise<{ ref: MediaRef; sampleId: string }> {
   const length = audio.channels[0]?.length ?? 0;
   if (!length) throw new Error('the processed audio is empty');
@@ -459,6 +553,7 @@ export const useApp = create<AppState>((set, get) => ({
     humOpen: false,
     inspireOpen: false,
     clipProcessing: null,
+    freezing: null,
     clipProcessOpen: null,
     spectralOpen: null,
     clipProcessKind: null,
@@ -602,9 +697,9 @@ export const useApp = create<AppState>((set, get) => ({
       set({ audioReady: true, audioError: null });
       return true;
     }
-    const ok = await engine.ensure(get().project);
+    const ok = await engine.ensure(get().project, get().transport.songMode);
     set({ audioReady: ok, audioError: ok ? null : engine.error });
-    if (ok) engine.sync(get().project);
+    if (ok) engine.sync(get().project, get().transport.songMode);
     return ok;
   },
 
@@ -615,13 +710,46 @@ export const useApp = create<AppState>((set, get) => ({
 
   play(fromStep) {
     const start = Math.max(0, fromStep ?? get().transport.step);
-    if (nativeShell() && !projectHasAutomation(get().project)) {
-      void startNativeFromSnapshot(start).then((ok) => {
-        if (!ok) startWebAudioPlayback(start);
-      });
+    const { project, transport } = get();
+    const launch = (prepared: Project) => {
+      if (nativeShell() && !projectHasAutomation(prepared)) {
+        void startNativeFromSnapshot(start, prepared).then((ok) => {
+          if (!ok) startWebAudioPlayback(start, prepared);
+        });
+        return;
+      }
+      startWebAudioPlayback(start, prepared);
+    };
+    if (!activeFrozenStrips(project, transport.songMode).size) {
+      frozenFallback.clear();
+      launch(project);
       return;
     }
-    startWebAudioPlayback(start);
+    void prepareFrozenProject(project, transport.songMode)
+      .then(({ project: prepared, missing }) => {
+        frozenFallback = new Set(missing);
+        if (missing.length) {
+          const names = missing
+            .map(
+              (id) =>
+                project.strips.find((candidate) => candidate.id === id)?.name.trim() ||
+                `Insert ${id}`,
+            )
+            .join(', ');
+          get().toast(`Frozen audio for ${names} is missing - playing live`);
+        }
+        launch(prepared);
+      })
+      .catch((error) => {
+        console.warn('Could not prepare frozen audio', error);
+        const copy = structuredClone(project);
+        copy.strips.forEach((strip) => {
+          strip.frozen = null;
+        });
+        frozenFallback = new Set(activeFrozenStrips(project, transport.songMode));
+        get().toast('Frozen audio could not be loaded - playing live');
+        launch(copy);
+      });
   },
 
   stop() {
@@ -638,6 +766,8 @@ export const useApp = create<AppState>((set, get) => ({
       void import('./lib/nativeAudio').then((mod) => mod.stopNativePlayback());
     }
     stopAudioClips();
+    stopFrozen();
+    frozenFallback.clear();
     engine.clearAutomation(get().project);
     set((s) => ({ transport: { ...s.transport, playing: false } }));
   },
@@ -707,6 +837,7 @@ export const useApp = create<AppState>((set, get) => ({
       // Keep the Web Audio context and play timer alive. Restarting the whole
       // transport on every pointer frame was the source of playhead-drag lag.
       const project = get().project;
+      stopFrozen();
       nextStep = target;
       nextTime = engine.now + 0.04;
       set((s) => ({
@@ -1434,6 +1565,136 @@ export const useApp = create<AppState>((set, get) => ({
     );
     // Collapsing or expanding a strip changes a saved layout's group state.
     if (patch.collapsed !== undefined && get().ui.activeLayout) get().setUI({ activeLayout: null });
+  },
+
+  freezeEngine(project) {
+    return nativeShell() && !projectHasAutomation(project) ? 'native' : 'web';
+  },
+
+  async freezeStrip(stripId) {
+    const project = get().project;
+    const strip = project.strips.find((candidate) => candidate.id === stripId);
+    if (!strip) return false;
+    if (get().ui.freezing !== null) {
+      get().toast('A freeze is already rendering');
+      return false;
+    }
+    const blocker = freezeBlocker(project, stripId);
+    if (blocker) {
+      get().toast(FREEZE_BLOCKER_TEXT[blocker] ?? 'This strip cannot be frozen');
+      return false;
+    }
+    const engineKind = get().freezeEngine(project);
+    const fingerprint = freezeFingerprint(project, stripId);
+    const stripName = strip.name.trim() || `Insert ${stripId}`;
+    const fileName = `${stripName} (frozen).wav`;
+    get().setUI({ freezing: stripId });
+    get().hint(`Freezing “${stripName}”…`);
+    try {
+      let media: { ref: MediaRef; sampleId: string };
+      if (engineKind === 'native') {
+        const { renderNativeFreeze } = await import('./lib/nativeAudio');
+        const bytes = await renderNativeFreeze(project, stripId);
+        media = await commitFrozenWav(bytes, fileName);
+      } else {
+        const buffer = await renderStripPreFader(project, stripId, {
+          tailSeconds: freezeTailSeconds(strip),
+        });
+        const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+          buffer.getChannelData(i),
+        );
+        media = await commitProcessedMedia(
+          { sampleRate: buffer.sampleRate, channels },
+          fileName,
+        );
+      }
+      const current = get().project;
+      if (!current.strips.some((candidate) => candidate.id === stripId)) return false;
+      get().patchProject((p) => {
+        const target = p.strips.find((candidate) => candidate.id === stripId);
+        if (!target) return;
+        target.frozen = {
+          media_ref: media.ref,
+          sample_id: media.sampleId,
+          engine: engineKind,
+          fingerprint,
+          frozen_at: Date.now(),
+        };
+      });
+      get().toast(`“${stripName}” frozen — Undo restores the live strip`);
+      return true;
+    } catch (err) {
+      console.warn('Freeze failed', err);
+      get().toast(
+        `Could not freeze “${stripName}”: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    } finally {
+      get().setUI({ freezing: null });
+      get().hint('');
+    }
+  },
+
+  async freezeFolder(folderId) {
+    const project = get().project;
+    const members = folders
+      .folderMembers(project, folderId)
+      .filter((strip) => freezeBlocker(project, strip.id) === null);
+    let frozen = 0;
+    for (const strip of members) {
+      if (await get().freezeStrip(strip.id)) frozen += 1;
+    }
+    if (!members.length) get().toast('This folder has no strips that can be frozen');
+    return frozen;
+  },
+
+  unfreezeStrip(stripId) {
+    const strip = get().project.strips.find((candidate) => candidate.id === stripId);
+    if (!strip?.frozen) return;
+    get().patchProject((p) => {
+      const target = p.strips.find((candidate) => candidate.id === stripId);
+      if (target) target.frozen = null;
+    });
+    get().toast(`“${strip.name.trim() || `Insert ${stripId}`}” unfrozen — Undo restores the freeze`);
+  },
+
+  convertFreezeToAudio(stripId) {
+    const project = get().project;
+    const strip = project.strips.find((candidate) => candidate.id === stripId);
+    if (!strip?.frozen) return;
+    const buffer = getSampleBuffer(strip.frozen.sample_id);
+    if (!buffer) {
+      get().toast('This freeze’s audio is not loaded yet — play it once and try again');
+      return;
+    }
+    const name = strip.name.trim() || `Insert ${stripId}`;
+    get().patchProject((p) => {
+      const target = p.strips.find((candidate) => candidate.id === stripId);
+      if (!target?.frozen) return;
+      const track = p.tracks.length;
+      p.tracks.push({
+        id: uid('tr'),
+        name: `${name} (frozen)`,
+        color: target.color,
+        mute: false,
+        solo: false,
+        height: 92,
+      });
+      p.audioClips.push(
+        createAudioClipFromDrop({
+          id: uid('ac'),
+          sampleId: target.frozen.sample_id,
+          mediaRef: target.frozen.media_ref,
+          name: target.frozen.media_ref.name || `${name} (frozen).wav`,
+          bpm: p.bpm,
+          durationSec: buffer.duration,
+          track,
+          startTick: 0,
+        }),
+      );
+      target.frozen = null;
+    });
+    get().toast(`“${name}” copied to a Playlist track — Undo restores the freeze`);
   },
 
   createMixerFolder(name, color, stripIds = []) {
@@ -2209,15 +2470,27 @@ function tick() {
   const state = useApp.getState();
   const ctx = engine.ctx;
   if (!ctx || !state.transport.playing) return;
-  const { project, transport } = state;
+  const { transport } = state;
+  const project = frozenFallback.size
+    ? {
+        ...state.project,
+        strips: state.project.strips.map((strip) =>
+          frozenFallback.has(strip.id) ? { ...strip, frozen: null } : strip,
+        ),
+      }
+    : state.project;
   const stepSec = stepsToSeconds(1, project.bpm);
   const total = transport.songMode ? songLengthSteps(project) : patternSteps(project, project.currentPattern);
+  const frozenChannels = frozenChannelIds(project, transport.songMode);
   let guard = 0;
   while (nextTime < ctx.currentTime + 0.15 && guard < 128) {
     const local = ((nextStep % total) + total) % total;
     // The Web Audio transport extends clip windows on loop wraps. Native
     // playback renders clips directly from the CPAL callback.
-    if (transport.songMode) advanceAudioClips(project, local);
+    if (transport.songMode) {
+      advanceAudioClips(project, local);
+      advanceFrozen(ctx, project, local, nextTime, stepSec);
+    }
     if (!project.loop && nextStep >= total) {
       state.stop();
       return;
@@ -2226,6 +2499,7 @@ function tick() {
       ? eventsAtSongStep(project, local)
       : eventsAtPatternStep(project, project.currentPattern, local);
     for (const event of events) {
+      if (frozenChannels.has(event.channelId)) continue;
       if (!isChannelAudible(project, event.channelId)) continue;
       const channel = project.channels.find((c) => c.id === event.channelId);
       if (!channel) continue;
@@ -2274,12 +2548,16 @@ function nativeShell(): boolean {
   return Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
 }
 
-async function startNativeFromSnapshot(start: number): Promise<boolean> {
+async function startNativeFromSnapshot(
+  start: number,
+  playbackProject: Project = useApp.getState().project,
+): Promise<boolean> {
   try {
     const { buildPlaybackSnapshot, configureNativeAudio, nativePlaybackState, startNativePlayback } = await import(
       './lib/nativeAudio'
     );
-    const { project, transport, settings } = useApp.getState();
+    const { transport, settings } = useApp.getState();
+    const project = playbackProject;
     const current = await nativePlaybackState();
     if (!current || current.sample_rate <= 0) {
       // The startup chime normally opens the saved device; this covers a disabled
@@ -2295,9 +2573,23 @@ async function startNativeFromSnapshot(start: number): Promise<boolean> {
           extension,
         });
       }
+      for (const strip of project.strips) {
+        if (!strip.frozen) continue;
+        const extension = playlistMediaExtension(
+          strip.frozen.media_ref.name,
+          strip.frozen.media_ref.mime,
+        );
+        media.set(`${strip.frozen.media_ref.hash}.${extension}`, {
+          hash: strip.frozen.media_ref.hash,
+          extension,
+        });
+      }
       for (const item of media.values()) {
         if (await nativeHasPlaylistMedia(item.hash, item.extension)) continue;
-        const ref = project.audioClips.find((clip) => clip.media_ref.hash === item.hash)?.media_ref;
+        const ref =
+          project.audioClips.find((clip) => clip.media_ref.hash === item.hash)?.media_ref ??
+          project.strips.find((strip) => strip.frozen?.media_ref.hash === item.hash)?.frozen
+            ?.media_ref;
         if (ref && ref.bytes > 500 * 1024 * 1024) {
           throw new Error(`The source media “${ref.name}” exceeds the 500 MB desktop cache limit.`);
         }
@@ -2357,12 +2649,17 @@ async function pollNativeTransport() {
   }
 }
 
-function startWebAudioPlayback(start: number) {
+function startWebAudioPlayback(
+  start: number,
+  playbackProject: Project = useApp.getState().project,
+) {
   void useApp.getState().initAudio().then((ok) => {
     if (!ok || !engine.ctx) {
       useApp.getState().toast(engine.error ?? 'Audio could not start — click the studio and try again');
       return;
     }
+    const songMode = useApp.getState().transport.songMode;
+    engine.sync(playbackProject, songMode);
     if (playTimer) clearInterval(playTimer);
     nextStep = Math.max(0, start);
     nextTime = engine.now + 0.08;
@@ -2376,10 +2673,11 @@ function startWebAudioPlayback(start: number) {
       },
       ui: { ...s.ui, hint: 'Playing — Space to stop, L toggles pattern/song mode.' },
     }));
-    const project = useApp.getState().project;
     if (engine.ctx && engine.graph) {
-      startAudioClips(engine.ctx, engine.graph.master, project, nextStep);
-      if (projectHasAutomation(project)) engine.scheduleAutomation(project, nextStep, nextTime);
+      startAudioClips(engine.ctx, engine.graph.master, playbackProject, nextStep);
+      if (projectHasAutomation(playbackProject)) {
+        engine.scheduleAutomation(playbackProject, nextStep, nextTime);
+      }
     }
     playTimer = setInterval(() => tick(), 20);
   });

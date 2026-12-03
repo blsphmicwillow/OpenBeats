@@ -138,7 +138,7 @@ impl ProjectGraph {
             }
         }
 
-        if strip_pools.is_empty() {
+        if strip_pools.is_empty() && frozen_strips.is_empty() {
             return fallback.next_frame();
         }
 

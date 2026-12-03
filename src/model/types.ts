@@ -470,6 +470,8 @@ export interface UIState {
   inspireOpen: boolean;
   /** Id of the audio clip whose destructive edit is running, if any. */
   clipProcessing: string | null;
+  /** Mixer strip whose freeze render is running, if any. */
+  freezing: number | null;
   /** Audio clip whose Process audio dialog is open, if any. */
   clipProcessOpen: string | null;
   /** Audio clip open in the spectral editor, if any. */
