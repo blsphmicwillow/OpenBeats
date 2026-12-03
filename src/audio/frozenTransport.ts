@@ -17,6 +17,7 @@ interface FrozenSource {
 }
 
 let sources: FrozenSource[] = [];
+let retiring: FrozenSource[] = [];
 let lastStep: number | null = null;
 let signature = '';
 
@@ -54,7 +55,11 @@ export function advanceFrozen(
     return;
   }
 
-  stopFrozen();
+  // A loop wrap is scheduled one lookahead window before the boundary. Stop
+  // the old buffer at the new start time, not now, so the last step of the
+  // loop is not cut short.
+  if (sources.length && plan === 'restart') stopFrozenAt(when);
+  else stopFrozen();
   lastStep = step;
   signature = nextSignature;
   if (!entries.length) return;
@@ -77,17 +82,52 @@ export function advanceFrozen(
   }
 }
 
+/** Stops the current frozen sources at a future context time. */
+function stopFrozenAt(when: number): void {
+  for (const entry of sources) {
+    let scheduled = true;
+    try {
+      entry.source.stop(when);
+    } catch {
+      scheduled = false;
+      try {
+        entry.source.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    }
+    if (!scheduled) continue;
+    entry.source.onended = () => {
+      try {
+        entry.source.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+      retiring = retiring.filter((item) => item !== entry);
+    };
+    retiring.push(entry);
+  }
+  sources = [];
+  signature = '';
+  lastStep = null;
+}
+
 /** Stops every frozen source; safe to call when nothing is playing. */
 export function stopFrozen(): void {
-  for (const entry of sources) {
+  for (const entry of [...sources, ...retiring]) {
     try {
       entry.source.stop();
     } catch {
       /* already stopped */
     }
-    entry.source.disconnect();
+    try {
+      entry.source.disconnect();
+    } catch {
+      /* already disconnected */
+    }
   }
   sources = [];
+  retiring = [];
   signature = '';
   lastStep = null;
 }
