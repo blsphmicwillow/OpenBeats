@@ -72,5 +72,15 @@
   "Monitor input": "입력 모니터링",
   "Recording audio…": "오디오 녹음 중…",
   "Take": "테이크",
-  "Take added to the Playlist": "테이크를 플레이리스트에 추가했습니다"
+  "Take added to the Playlist": "테이크를 플레이리스트에 추가했습니다",
+  "Freeze": "프리즈",
+  "Frozen, but changed since: refreeze to hear the edits": "프리즈되었지만 이후 변경되었습니다. 변경 사항을 들으려면 다시 프리즈하세요",
+  "Frozen: plays rendered audio in Song mode": "프리즈됨: 송 모드에서 렌더링된 오디오를 재생합니다",
+  "Refreeze": "다시 프리즈",
+  "Unfreeze": "프리즈 해제",
+  "Convert to audio": "오디오로 변환",
+  "The master strip cannot be frozen": "마스터 트랙은 프리즈할 수 없습니다",
+  "This strip has no channels to freeze": "이 트랙에는 프리즈할 채널이 없습니다",
+  "A strip with a CLAP insert cannot be frozen yet": "CLAP 인서트가 있는 트랙은 아직 프리즈할 수 없습니다",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "이 트랙은 다른 트랙에서 신호를 받습니다. v1은 채널 트랙만 프리즈합니다"
 }

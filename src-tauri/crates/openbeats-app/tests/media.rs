@@ -129,6 +129,42 @@ fn imported_audio_plays_in_song_mode_and_renders() {
     assert_eq!(take.name, "Take 1.wav");
     assert!(media::import_take(&[], 44_100, 1, "x").is_err());
 
+    // Freeze: render a strip, play its audio instead of its notes, thaw.
+    use openbeats_app::freeze;
+    let mut song = ProjectFile::parse(DEMO).unwrap().project;
+    let ch = song.channels[0].clone();
+    let strip = ch.mixer;
+    assert_eq!(
+        freeze::blocker(&song, 0),
+        Some("The master strip cannot be frozen")
+    );
+    assert!(freeze::blocker(&song, strip).is_none());
+    let rendered = freeze::render(&song, strip).unwrap();
+    assert!(rendered.seconds > 1.0, "{}", rendered.seconds);
+    let print = freeze::fingerprint(&song, strip);
+    song.set_frozen(strip, &rendered, print.clone());
+    assert_eq!(
+        freeze::fingerprint(&song, strip),
+        print,
+        "freezing does not change the fingerprint"
+    );
+    let snap = song_playback(&song, 0).unwrap();
+    assert_eq!(snap.frozen_strips.len(), 1);
+    assert!(!snap.frozen_strips[0].samples.is_empty());
+    let json = song_snapshot_json(&song, 0);
+    let frozen_notes = json["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|p| p["notes"].as_array().unwrap().iter())
+        .filter(|n| n["channel"] == ch.id.as_str())
+        .count();
+    assert_eq!(frozen_notes, 0);
+    let clips = song.audio_clips.len();
+    song.freeze_to_audio(strip).unwrap();
+    assert!(song.frozen(strip).is_none());
+    assert_eq!(song.audio_clips.len(), clips + 1);
+
     assert!(media::extension("x.MP3", "").unwrap() == "mp3");
     assert!(media::extension("x", "audio/x-wav").unwrap() == "wav");
     assert!(media::extension("x.txt", "text/plain").is_err());

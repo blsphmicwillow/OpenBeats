@@ -72,5 +72,15 @@
   "Monitor input": "Monitorizar entrada",
   "Recording audio…": "Grabando audio…",
   "Take": "Toma",
-  "Take added to the Playlist": "Toma añadida a la Playlist"
+  "Take added to the Playlist": "Toma añadida a la Playlist",
+  "Freeze": "Congelar",
+  "Frozen, but changed since: refreeze to hear the edits": "Congelado, pero ha cambiado desde entonces: vuelve a congelar para oír los cambios",
+  "Frozen: plays rendered audio in Song mode": "Congelado: reproduce audio renderizado en modo Canción",
+  "Refreeze": "Volver a congelar",
+  "Unfreeze": "Descongelar",
+  "Convert to audio": "Convertir en audio",
+  "The master strip cannot be frozen": "La pista maestra no se puede congelar",
+  "This strip has no channels to freeze": "Esta pista no tiene canales que congelar",
+  "A strip with a CLAP insert cannot be frozen yet": "Una pista con un insert CLAP aún no se puede congelar",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Esta pista recibe señal de otra, y la v1 solo congela pistas de canal"
 }

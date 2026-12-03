@@ -72,5 +72,15 @@
   "Monitor input": "Прослушивать вход",
   "Recording audio…": "Идёт запись аудио…",
   "Take": "Дубль",
-  "Take added to the Playlist": "Дубль добавлен в плейлист"
+  "Take added to the Playlist": "Дубль добавлен в плейлист",
+  "Freeze": "Заморозка",
+  "Frozen, but changed since: refreeze to hear the edits": "Заморожено, но с тех пор изменено: заморозьте снова, чтобы услышать правки",
+  "Frozen: plays rendered audio in Song mode": "Заморожено: в режиме песни звучит отрендеренное аудио",
+  "Refreeze": "Заморозить снова",
+  "Unfreeze": "Разморозить",
+  "Convert to audio": "Преобразовать в аудио",
+  "The master strip cannot be frozen": "Мастер-канал нельзя заморозить",
+  "This strip has no channels to freeze": "У этого канала микшера нет каналов для заморозки",
+  "A strip with a CLAP insert cannot be frozen yet": "Канал со вставкой CLAP пока нельзя заморозить",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "На этот канал подаётся сигнал с другого, а v1 замораживает только каналы инструментов"
 }

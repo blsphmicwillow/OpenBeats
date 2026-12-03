@@ -72,5 +72,15 @@
   "Monitor input": "Girişi izle",
   "Recording audio…": "Ses kaydediliyor…",
   "Take": "Kayıt",
-  "Take added to the Playlist": "Kayıt çalma listesine eklendi"
+  "Take added to the Playlist": "Kayıt çalma listesine eklendi",
+  "Freeze": "Dondur",
+  "Frozen, but changed since: refreeze to hear the edits": "Donduruldu ama sonra değişti: değişiklikleri duymak için yeniden dondurun",
+  "Frozen: plays rendered audio in Song mode": "Donduruldu: Şarkı modunda işlenmiş sesi çalar",
+  "Refreeze": "Yeniden dondur",
+  "Unfreeze": "Çöz",
+  "Convert to audio": "Sese dönüştür",
+  "The master strip cannot be frozen": "Ana kanal dondurulamaz",
+  "This strip has no channels to freeze": "Bu kanalda dondurulacak kanal yok",
+  "A strip with a CLAP insert cannot be frozen yet": "CLAP eklentili bir kanal henüz dondurulamaz",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Bu kanal başka bir kanaldan besleniyor; v1 yalnızca kanal şeritlerini dondurur"
 }

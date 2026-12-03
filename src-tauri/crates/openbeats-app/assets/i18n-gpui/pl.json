@@ -72,5 +72,15 @@
   "Monitor input": "Odsłuch wejścia",
   "Recording audio…": "Nagrywanie audio…",
   "Take": "Ujęcie",
-  "Take added to the Playlist": "Ujęcie dodane do playlisty"
+  "Take added to the Playlist": "Ujęcie dodane do playlisty",
+  "Freeze": "Zamrażanie",
+  "Frozen, but changed since: refreeze to hear the edits": "Zamrożone, ale od tego czasu zmienione: zamroź ponownie, aby usłyszeć zmiany",
+  "Frozen: plays rendered audio in Song mode": "Zamrożone: w trybie utworu odtwarza wyrenderowane audio",
+  "Refreeze": "Zamroź ponownie",
+  "Unfreeze": "Odmroź",
+  "Convert to audio": "Zamień na audio",
+  "The master strip cannot be frozen": "Ścieżki master nie można zamrozić",
+  "This strip has no channels to freeze": "Ta ścieżka nie ma kanałów do zamrożenia",
+  "A strip with a CLAP insert cannot be frozen yet": "Ścieżki z insertem CLAP nie można jeszcze zamrozić",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Ta ścieżka jest zasilana przez inną, a v1 zamraża tylko ścieżki kanałów"
 }

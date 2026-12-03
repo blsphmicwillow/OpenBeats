@@ -462,6 +462,11 @@ impl Studio {
             ))
             .child(div().flex().flex_col().gap_1().children(fx_rows))
             .child(row().child(label(self.tr("Add effect"))).children(add_fx))
+            .child(
+                row()
+                    .child(label(self.tr("Freeze")))
+                    .child(self.freeze_controls(sid, cx)),
+            )
             .into_any_element()
     }
 
@@ -643,5 +648,89 @@ impl Studio {
                     },
                 ))
             }))
+    }
+}
+
+impl Studio {
+    fn freeze_controls(&self, sid: u32, cx: &Context<Self>) -> gpui::AnyElement {
+        use openbeats_app::freeze;
+        let row = div().flex().flex_wrap().items_center().gap_1();
+        if self.freezing == Some(sid) {
+            return row.child(self.tr("Freezing…")).into_any_element();
+        }
+        if let Some(frozen) = self.project.frozen(sid) {
+            let stale =
+                frozen["fingerprint"].as_str() != Some(&freeze::fingerprint(&self.project, sid));
+            return row
+                .child(
+                    div()
+                        .text_color(rgb(if stale { theme::WARN } else { theme::GOOD }))
+                        .child(if stale {
+                            self.tr("Frozen, but changed since: refreeze to hear the edits")
+                        } else {
+                            self.tr("Frozen: plays rendered audio in Song mode")
+                        }),
+                )
+                .child(
+                    button("refreeze", self.tr("Refreeze"), false)
+                        .on_click(cx.listener(move |s, _, _, cx| s.freeze_strip(sid, cx))),
+                )
+                .child(button("unfreeze", self.tr("Unfreeze"), false).on_click(
+                    cx.listener(move |s, _, _, cx| s.edit(None, cx, |p| p.unfreeze(sid))),
+                ))
+                .child(
+                    button("freeze-audio", self.tr("Convert to audio"), false).on_click(
+                        cx.listener(move |s, _, _, cx| {
+                            let mut err = None;
+                            s.edit(None, cx, |p| err = p.freeze_to_audio(sid).err());
+                            if let Some(e) = err {
+                                s.status = e.into();
+                            }
+                        }),
+                    ),
+                )
+                .into_any_element();
+        }
+        match freeze::blocker(&self.project, sid) {
+            Some(why) => row
+                .child(div().text_color(rgb(theme::MUTED)).child(self.tr_dyn(why)))
+                .into_any_element(),
+            None => row
+                .child(
+                    button("freeze", self.tr("Freeze strip"), false)
+                        .on_click(cx.listener(move |s, _, _, cx| s.freeze_strip(sid, cx))),
+                )
+                .into_any_element(),
+        }
+    }
+
+    fn freeze_strip(&mut self, sid: u32, cx: &mut Context<Self>) {
+        if self.freezing.is_some() {
+            return;
+        }
+        self.freezing = Some(sid);
+        let project = self.project.clone();
+        cx.spawn(async move |this, cx| {
+            let done = cx
+                .background_executor()
+                .spawn(async move {
+                    let print = openbeats_app::freeze::fingerprint(&project, sid);
+                    openbeats_app::freeze::render(&project, sid).map(|r| (r, print))
+                })
+                .await;
+            this.update(cx, |s, cx| {
+                s.freezing = None;
+                match done {
+                    Ok((rendered, print)) => {
+                        s.edit(None, cx, |p| p.set_frozen(sid, &rendered, print))
+                    }
+                    Err(e) => s.status = e.into(),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
     }
 }

@@ -246,6 +246,7 @@ pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
     snap["steps"] = json!(song_steps(project));
     snap["notes"] = json!([]);
     snap["audio_clips"] = json!(audio_clips_json(project));
+    apply_freezes(project, &mut snap);
     if project.clips.is_empty() {
         return snap;
     }
@@ -279,7 +280,78 @@ pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
         .collect();
     snap["clips"] = json!(clips);
     snap["patterns"] = json!(patterns);
+    drop_frozen_notes(project, &mut snap);
     snap
+}
+
+/// Strips whose frozen audio plays (Song mode only), and their channels.
+fn frozen_sets(project: &Project) -> (Vec<u32>, Vec<String>) {
+    let strips: Vec<u32> = project
+        .strips
+        .iter()
+        .filter(|s| s.id != 0 && s.extra.get("frozen").is_some_and(|f| f.is_object()))
+        .map(|s| s.id)
+        .collect();
+    let channels = project
+        .channels
+        .iter()
+        .filter(|c| strips.contains(&c.mixer))
+        .map(|c| c.id.clone())
+        .collect();
+    (strips, channels)
+}
+
+fn apply_freezes(project: &Project, snap: &mut Value) {
+    let (strips, channels) = frozen_sets(project);
+    if strips.is_empty() {
+        return;
+    }
+    let frozen: Vec<Value> = project
+        .strips
+        .iter()
+        .filter(|s| strips.contains(&s.id))
+        .filter_map(|s| {
+            let r = &s.extra["frozen"]["media_ref"];
+            let ext = crate::media::extension(
+                r["name"].as_str().unwrap_or(""),
+                r["mime"].as_str().unwrap_or(""),
+            )
+            .ok()?;
+            Some(json!({"strip_id": s.id, "media_hash": r["hash"], "media_ext": ext}))
+        })
+        .collect();
+    snap["frozen_strips"] = json!(frozen);
+    if let Some(list) = snap["channels"].as_array_mut() {
+        for c in list
+            .iter_mut()
+            .filter(|c| channels.iter().any(|id| c["id"] == id.as_str()))
+        {
+            c["inserts"] = json!([]);
+            c["automation"] = json!([]);
+        }
+    }
+    if let Some(list) = snap["mixer"]["strips"].as_array_mut() {
+        for s in list
+            .iter_mut()
+            .filter(|s| strips.iter().any(|id| s["id"] == *id))
+        {
+            s["clap_plugin"] = Value::Null;
+        }
+    }
+}
+
+fn drop_frozen_notes(project: &Project, snap: &mut Value) {
+    let (_, channels) = frozen_sets(project);
+    if channels.is_empty() {
+        return;
+    }
+    if let Some(patterns) = snap["patterns"].as_array_mut() {
+        for p in patterns {
+            if let Some(notes) = p["notes"].as_array_mut() {
+                notes.retain(|n| !channels.iter().any(|id| n["channel"] == id.as_str()));
+            }
+        }
+    }
 }
 
 /// The engine request for the playlist.

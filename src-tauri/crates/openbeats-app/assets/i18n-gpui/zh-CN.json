@@ -72,5 +72,15 @@
   "Monitor input": "监听输入",
   "Recording audio…": "正在录制音频…",
   "Take": "录音",
-  "Take added to the Playlist": "录音已添加到播放列表"
+  "Take added to the Playlist": "录音已添加到播放列表",
+  "Freeze": "冻结",
+  "Frozen, but changed since: refreeze to hear the edits": "已冻结，但之后有改动：重新冻结即可听到修改",
+  "Frozen: plays rendered audio in Song mode": "已冻结：在歌曲模式下播放渲染后的音频",
+  "Refreeze": "重新冻结",
+  "Unfreeze": "解冻",
+  "Convert to audio": "转换为音频",
+  "The master strip cannot be frozen": "主控轨不能冻结",
+  "This strip has no channels to freeze": "此轨道没有可冻结的通道",
+  "A strip with a CLAP insert cannot be frozen yet": "带有 CLAP 插件的轨道暂时无法冻结",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "此轨道由其他轨道送入信号，v1 只能冻结通道轨"
 }

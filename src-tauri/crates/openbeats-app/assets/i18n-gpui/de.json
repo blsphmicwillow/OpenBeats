@@ -72,5 +72,15 @@
   "Monitor input": "Eingang abhören",
   "Recording audio…": "Audio wird aufgenommen…",
   "Take": "Take",
-  "Take added to the Playlist": "Take zur Playlist hinzugefügt"
+  "Take added to the Playlist": "Take zur Playlist hinzugefügt",
+  "Freeze": "Einfrieren",
+  "Frozen, but changed since: refreeze to hear the edits": "Eingefroren, aber seitdem geändert: erneut einfrieren, um die Änderungen zu hören",
+  "Frozen: plays rendered audio in Song mode": "Eingefroren: spielt im Song-Modus gerenderte Audiodaten",
+  "Refreeze": "Neu einfrieren",
+  "Unfreeze": "Auftauen",
+  "Convert to audio": "In Audio umwandeln",
+  "The master strip cannot be frozen": "Der Master-Kanal kann nicht eingefroren werden",
+  "This strip has no channels to freeze": "Dieser Kanal hat keine Spuren zum Einfrieren",
+  "A strip with a CLAP insert cannot be frozen yet": "Ein Kanal mit CLAP-Insert kann noch nicht eingefroren werden",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Dieser Kanal wird von einem anderen gespeist; v1 friert nur Kanalzüge ein"
 }

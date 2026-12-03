@@ -72,5 +72,15 @@
   "Monitor input": "入力をモニター",
   "Recording audio…": "オーディオを録音中…",
   "Take": "テイク",
-  "Take added to the Playlist": "テイクをプレイリストに追加しました"
+  "Take added to the Playlist": "テイクをプレイリストに追加しました",
+  "Freeze": "フリーズ",
+  "Frozen, but changed since: refreeze to hear the edits": "フリーズ済みですが、その後変更されています。変更を聴くには再フリーズしてください",
+  "Frozen: plays rendered audio in Song mode": "フリーズ済み: ソングモードでは書き出したオーディオを再生します",
+  "Refreeze": "再フリーズ",
+  "Unfreeze": "フリーズ解除",
+  "Convert to audio": "オーディオに変換",
+  "The master strip cannot be frozen": "マスタートラックはフリーズできません",
+  "This strip has no channels to freeze": "このトラックにはフリーズするチャンネルがありません",
+  "A strip with a CLAP insert cannot be frozen yet": "CLAPインサートのあるトラックはまだフリーズできません",
+  "This strip is fed by another strip, and v1 freezes channel strips only": "このトラックは他のトラックから信号を受けています。v1ではチャンネルトラックのみフリーズできます"
 }
