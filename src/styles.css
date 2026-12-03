@@ -648,6 +648,29 @@ textarea {
   border-color: color-mix(in srgb, var(--chan-color, var(--accent)) 60%, black);
   box-shadow: 0 0 5px color-mix(in srgb, var(--chan-color, var(--accent)) 45%, transparent);
 }
+/* Step logic: the lit part shows the chance, a corner tag the ratchet or condition. */
+.step.has-logic {
+  position: relative;
+}
+.step.on.has-logic {
+  background: linear-gradient(
+    to top,
+    var(--chan-color, var(--accent)) calc(var(--chance, 1) * 100%),
+    color-mix(in srgb, var(--chan-color, var(--accent)) 35%, var(--bg)) calc(var(--chance, 1) * 100%)
+  );
+}
+.step.has-logic::after {
+  content: attr(data-logic);
+  position: absolute;
+  top: -1px;
+  right: 0;
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: 0 0 2px var(--bg);
+  pointer-events: none;
+}
 .step.playhead {
   outline: 1px solid color-mix(in srgb, var(--playhead) 70%, transparent);
   outline-offset: -1px;

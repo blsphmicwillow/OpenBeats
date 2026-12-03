@@ -1,5 +1,6 @@
 import type { Clip, Note, Project } from '../model/types';
 import { TICKS_PER_STEP } from '../model/audioClip';
+import { resolveNotes } from '../model/stepLogic';
 
 export const STEPS_PER_BAR = 16;
 
@@ -14,6 +15,8 @@ export interface VoiceEvent {
   gain?: number;
   /** Per-clip pan, -1..1. Used by the native engine. */
   pan?: number;
+  /** Position after `step` in steps (0..1), for notes between grid lines and ratchets. */
+  offset?: number;
 }
 
 export function patternSteps(project: Project, patternId: string): number {
@@ -33,19 +36,38 @@ export function songLengthSteps(project: Project): number {
 }
 
 /** Notes of one pattern that begin on `localStep` (looping within the pattern). */
-export function eventsAtPatternStep(project: Project, patternId: string, localStep: number): VoiceEvent[] {
+/**
+ * Notes of one pattern that begin inside step `localStep` (looping within the
+ * pattern): on the step itself, or after it (`offset`) for off-grid notes and
+ * ratchets. `iteration` is the loop count, which step chance and conditions
+ * use; `key` tells copies of a pattern apart (a clip id).
+ */
+export function eventsAtPatternStep(
+  project: Project,
+  patternId: string,
+  localStep: number,
+  iteration = 0,
+  key = '',
+): VoiceEvent[] {
   const pattern = project.patterns.find((p) => p.id === patternId);
   if (!pattern) return [];
   const total = patternSteps(project, patternId);
   const step = ((localStep % total) + total) % total;
   const out: VoiceEvent[] = [];
+  const seed = project.seed ?? 0;
   for (const channel of project.channels) {
-    const notes: Note[] | undefined = pattern.notes[channel.id];
-    if (!notes) continue;
-    for (const n of notes) {
-      const start = Math.round(n.start * 4) / 4;
-      if (Math.abs(start - step) < 0.001) {
-        out.push({ channelId: channel.id, pitch: n.pitch, vel: n.vel, step: localStep, lenSteps: n.len });
+    const list: Note[] | undefined = pattern.notes[channel.id];
+    if (!list) continue;
+    for (const n of resolveNotes(list, iteration, seed, key)) {
+      // Exact start (ratchet triplets need it); float noise next to a grid
+      // line snaps onto it so a note never slips into the previous step.
+      const near = Math.round(n.start);
+      const start = Math.abs(n.start - near) < 0.001 ? near : n.start;
+      const offset = start - step;
+      if (offset > -0.001 && offset < 0.999) {
+        const event: VoiceEvent = { channelId: channel.id, pitch: n.pitch, vel: n.vel, step: localStep, lenSteps: n.len };
+        if (offset > 0.001) event.offset = offset;
+        out.push(event);
       }
     }
   }
@@ -88,9 +110,10 @@ export function eventsAtSongStep(project: Project, songStep: number): VoiceEvent
       if (Math.abs(patternPos - Math.round(patternPos)) > 0.001) continue;
       const localStep = Math.round(patternPos);
       if (localStep >= patternSteps(project, clip.pattern)) continue;
-      for (const e of eventsAtPatternStep(project, clip.pattern, localStep)) {
+      for (const e of eventsAtPatternStep(project, clip.pattern, localStep, cycle, clip.id)) {
         out.push({
           ...e,
+          ...(e.offset ? { offset: e.offset * stretch } : {}),
           // `eventsAtPatternStep` reports the position inside the pattern for
           // the live tick. The flattened song needs the absolute song step so
           // the offline renderer places every clip at its arrangement time.

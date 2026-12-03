@@ -1,7 +1,8 @@
 import type { BaseAudioContext } from './audio-context-types';
 import { buildGraph, type Graph } from './engine';
 import { playVoice } from './instruments';
-import { songEvents, songLengthSteps, stepsToSeconds, swingOffset, isChannelAudible } from './sequencer';
+import { songEvents, songLengthSteps, stepsToSeconds, swingOffset, isChannelAudible, type VoiceEvent } from './sequencer';
+
 import { masterBuffer, masterProfile, type MasterTarget } from '../lib/mastering';
 import type { Project, Strip } from '../model/types';
 import { ticksToSteps, TICKS_PER_BEAT, type AudioClip } from '../model/audioClip';
@@ -14,6 +15,11 @@ import { scheduleMixerAutomation, scheduleStripAutomation } from './automation';
 import { createEffectNode } from './effects';
 import { duckParam, scheduleDucks } from './engine';
 import { duckTargets } from '../model/sidechain';
+
+/** Seconds from song start for an event: its step, swing, then any sub-step offset. */
+export function eventTime(event: VoiceEvent, swing: number, stepSec: number): number {
+  return event.step * stepSec + swingOffset(event.step, swing, stepSec) + (event.offset ?? 0) * stepSec;
+}
 
 export interface OfflinePluginProcessResult {
   pcm: Float32Array;
@@ -140,7 +146,7 @@ function scheduleStripInput(
     if (frozenChannels.has(event.channelId)) continue;
     const channel = project.channels.find((candidate) => candidate.id === event.channelId);
     if (!channel || channel.mixer !== strip.id || !isChannelAudible(project, channel.id)) continue;
-    const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
+    const when = eventTime(event, project.swing, stepSec);
     playVoice(
       ctx as unknown as BaseAudioContext,
       input,
@@ -169,7 +175,7 @@ export function duckTimes(
   for (const event of events) {
     const channel = project.channels.find((candidate) => candidate.id === event.channelId);
     if (!channel || channel.mixer !== key.from || frozen.has(channel.id) || !isChannelAudible(project, channel.id)) continue;
-    times.push(event.step * stepSec + swingOffset(event.step, project.swing, stepSec));
+    times.push(eventTime(event, project.swing, stepSec));
   }
   return times.sort((a, b) => a - b);
 }
@@ -664,7 +670,7 @@ export async function renderSongToBuffer(
     if (!channel || !isChannelAudible(project, channel.id)) continue;
     const input = graph.strips.get(channel.mixer)?.input;
     if (!input) continue;
-    const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
+    const when = eventTime(event, project.swing, stepSec);
     playVoice(ctx as unknown as BaseAudioContext, input, channel, event.pitch, event.vel, when, event.lenSteps * stepSec * 0.96);
     if (!opts.duckSource) scheduleDucks(graph, project, channel.mixer, when);
   }
@@ -677,7 +683,7 @@ export async function renderSongToBuffer(
     for (const event of songEvents(opts.duckSource)) {
       const channel = opts.duckSource.channels.find((c) => c.id === event.channelId);
       if (!channel || duckFrozen.has(channel.id) || !isChannelAudible(opts.duckSource, channel.id)) continue;
-      const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
+      const when = eventTime(event, project.swing, stepSec);
       scheduleDucks(graph, project, channel.mixer, when);
     }
   }

@@ -371,6 +371,10 @@ export interface AppState {
   relinkChannel(channelId: string): void;
   toggleStep(channelId: string, step: number): void;
   clearChannelSteps(channelId: string): void;
+  /** Sets chance, ratchet or condition on the notes of one step (1 / 1 / null clear them). */
+  setStepLogic(channelId: string, step: number, patch: Partial<Pick<Note, 'chance' | 'ratchet' | 'cond'>>): void;
+  /** New seed: every chance step rolls again, the same way on every playback and export. */
+  rerollChance(): void;
   /** Step graph: sets the velocity of the notes on each step (empty steps stay empty). */
   setStepVelocities(channelId: string, points: { step: number; vel: number }[], coalesce?: string): void;
 
@@ -1325,6 +1329,38 @@ export const useApp = create<AppState>((set, get) => ({
       else notes.push(makeNote(ch.root + (ch.transpose ?? 0), step, ch.stepLen, 0.85));
       pat.notes[channelId] = notes;
     });
+  },
+
+  setStepLogic(channelId, step, patch) {
+    get().patchProject((p) => {
+      const pat = currentPattern(p);
+      const notes = pat?.notes[channelId];
+      if (!notes) return;
+      for (const note of notes) {
+        if (Math.abs(note.start - step) >= 0.01) continue;
+        if ('chance' in patch) {
+          const chance = Math.max(0, Math.min(1, patch.chance ?? 1));
+          if (chance >= 1) delete note.chance;
+          else note.chance = chance;
+        }
+        if ('ratchet' in patch) {
+          const ratchet = Math.max(1, Math.min(8, Math.round(patch.ratchet ?? 1)));
+          if (ratchet <= 1) delete note.ratchet;
+          else note.ratchet = ratchet;
+        }
+        if ('cond' in patch) {
+          if (!patch.cond || patch.cond.of < 2) delete note.cond;
+          else note.cond = { n: Math.max(1, Math.min(patch.cond.of, patch.cond.n)), of: patch.cond.of };
+        }
+      }
+    });
+  },
+
+  rerollChance() {
+    get().patchProject((p) => {
+      p.seed = Math.floor(Math.random() * 1_000_000) + 1;
+    });
+    get().toast(translate(get().settings.language, 'Chance steps re-rolled'));
   },
 
   setStepVelocities(channelId, points, coalesce) {
@@ -2941,7 +2977,7 @@ function tick() {
       ? eventsAtSessionStep(project, useApp.getState().session, nextStep)
       : transport.songMode
         ? eventsAtSongStep(project, local)
-        : eventsAtPatternStep(project, project.currentPattern, local);
+        : eventsAtPatternStep(project, project.currentPattern, local, Math.floor(nextStep / total));
     for (const event of events) {
       if (frozenChannels.has(event.channelId)) continue;
       if (!isChannelAudible(project, event.channelId)) continue;
@@ -2952,7 +2988,7 @@ function tick() {
         channel,
         event.pitch,
         event.vel * (event.gain ?? 1),
-        nextTime + swing,
+        nextTime + swing + (event.offset ?? 0) * stepSec,
         event.lenSteps * stepSec * 0.96,
       );
     }
@@ -3094,9 +3130,14 @@ async function pollNativeTransport() {
     if (store.transport.playing) store.stop();
     return;
   }
-  if (state.step !== store.transport.step) {
+  // Pattern mode may send several loops unrolled (step chance and
+  // conditions); the playhead still shows the position inside the pattern.
+  const step = store.transport.songMode
+    ? state.step
+    : state.step % patternSteps(store.project, store.project.currentPattern);
+  if (step !== store.transport.step) {
     lastNativeStepAt = performance.now();
-    useApp.setState((s) => ({ transport: { ...s.transport, step: state.step } }));
+    useApp.setState((s) => ({ transport: { ...s.transport, step } }));
   }
 }
 

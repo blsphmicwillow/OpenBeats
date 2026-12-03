@@ -81,6 +81,12 @@ export interface Note {
   len: number;
   /** 0..1 */
   vel: number;
+  /** Chance the note plays on a given loop, 0..1 (default 1). Seeded, so every playback and export agree. */
+  chance?: number;
+  /** Ratchet: the note retriggers this many times inside its length (1..8, default 1). */
+  ratchet?: number;
+  /** Trig condition: plays only on loop `n` of every `of` loops (1:2, 2:4, 4:4 …). */
+  cond?: { n: number; of: number };
 }
 
 export interface Channel {
@@ -266,6 +272,8 @@ export interface Project {
   bpm: number;
   /** 0..1 — delays odd 16ths. */
   swing: number;
+  /** Seed for step chance; change it to re-roll every chance step at once (default 0). */
+  seed?: number;
   beatsPerBar: number;
   beatUnit: number;
   channels: Channel[];

@@ -279,7 +279,8 @@ export function eventsAtSessionStep(project: Project, live: SessionLive, step: n
     if (project.tracks[track]?.mute) return;
     const length = patternSteps(project, slot.pattern);
     if (!length) return;
-    out.push(...eventsAtPatternStep(project, slot.pattern, (step - slot.start) % length));
+    const played = step - slot.start;
+    out.push(...eventsAtPatternStep(project, slot.pattern, played % length, Math.floor(played / length), `s${track}`));
   });
   return out;
 }
