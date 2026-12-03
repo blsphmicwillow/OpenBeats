@@ -2,5 +2,35 @@
 
 /** What this build carries beyond the last release, shown first in the Changelog tab. */
 export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
-
+  {
+    title: "Playlist folders",
+    items: [
+      "Group Playlist tracks into **folders**: right-click a track → **Folder** → **New folder with this track**, then add others the same way. Members sit together under a header row with their own colour stripe.",
+      "Collapse a folder to hide its tracks; the header keeps a mini overview of every member's clips. The folder's **M** and **S** mute or solo all members, and **Ungroup** puts the tracks back as they were. Every change is one undo step.",
+      "Tracks can now move down as well as up. Moving or deleting a track now carries its audio clips and its Session view column along. Before this, only pattern clips followed.",
+    ],
+  },
+  {
+    title: "Step chance, ratchets and conditions",
+    items: [
+      "Right-click a lit step in the Channel rack for **Chance** (100/75/50/25/10%), **Ratchet** (×2 to ×8 retriggers inside the step) and **Condition** (play only on loop 1 of 2, 2 of 4, 8 of 8 …). The step's lit part shows its chance and a corner tag shows a ratchet or condition.",
+      "Chance is seeded, so playback, the desktop engine and every export play the same take. **Re-roll chance steps** in the same menu rolls them all again, as one undo step.",
+      "Right-clicking a step no longer clears the whole channel straight away; **Clear notes in this pattern** is in the step menu instead.",
+    ],
+  },
+  {
+    title: "Engine parity",
+    items: [
+      "The desktop engine now swings odd 16ths exactly as the browser engine and WAV export do. It used to ignore **Swing**.",
+      "Notes between grid lines (1/32, 1/64 and triplet positions from the piano roll) now start on time in both engines. The browser engine skipped them, and the desktop engine rounded them to the nearest 16th.",
+    ],
+  },
+  {
+    title: "Session view",
+    items: [
+      "**Follow actions**: right-click a slot → **Follow action** to make a track move on by itself after 1, 2, 4, 8 or 16 bars: to the next or previous slot (wrapping round), the first, a random one, any other one, the same slot again, or stop. Slots show their action as a small badge, and a launch you queue yourself always wins.",
+      "**Capture to Playlist** records a performance: arm it, launch slots and scenes (follow-action moves count too), and when you stop, every clip you played lands in the Playlist after the existing arrangement, on a bar line, as one undo step.",
+      "Context-menu submenus open again. Rows with a ▸ (the Piano roll's Quantize, Arpeggiate and Velocity ramp, and the new Follow action) never showed their items; they now open on hover or click, and → / ← / Escape move in and out of them from the keyboard.",
+    ],
+  },
 ];
