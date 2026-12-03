@@ -29,7 +29,8 @@
     "qa:fit": "node scripts/qa-fit.mjs",
     "qa:freeze": "node scripts/qa-freeze.mjs",
     "qa:audiotake": "node scripts/qa-audiotake.mjs",
-    "qa:analyzer": "node scripts/qa-analyzer.mjs"
+    "qa:analyzer": "node scripts/qa-analyzer.mjs",
+    "qa:slicer": "node scripts/qa-slicer.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",
