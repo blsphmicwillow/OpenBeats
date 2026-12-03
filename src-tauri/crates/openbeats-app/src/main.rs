@@ -27,6 +27,13 @@ fn main() {
             KeyBinding::new("f6", ShowRack, None),
             KeyBinding::new("f7", ShowPianoRoll, None),
             KeyBinding::new("f9", ShowMixer, None),
+            KeyBinding::new("secondary-a", SelectAllNotes, None),
+            KeyBinding::new("secondary-d", DuplicateNotes, None),
+            KeyBinding::new("secondary-c", CopyNotes, None),
+            KeyBinding::new("secondary-v", PasteNotes, None),
+            KeyBinding::new("delete", DeleteNotes, None),
+            KeyBinding::new("backspace", DeleteNotes, None),
+            KeyBinding::new("escape", ClearSelection, None),
         ]);
         let bounds = Bounds::centered(None, size(px(1280.), px(780.)), cx);
         cx.open_window(

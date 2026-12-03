@@ -20,5 +20,7 @@
   "Saved": "Gespeichert:",
   "Song": "Song",
   "The audio device opens when you press Play.": "Das Audiogerät wird beim Abspielen geöffnet.",
-  "{count} bars": "{count} Takte"
+  "{count} bars": "{count} Takte",
+  "Timing": "Timing",
+  "Edit": "Bearbeiten"
 }

@@ -148,6 +148,13 @@ impl Project {
             .unwrap_or(&[])
     }
 
+    /// Replace one channel's notes in the current pattern (note tools).
+    pub fn set_notes(&mut self, channel: &str, notes: Vec<Note>) {
+        if let Some(p) = self.current_pattern_mut() {
+            p.notes.insert(channel.into(), notes);
+        }
+    }
+
     pub fn add_note(
         &mut self,
         channel: &str,

@@ -20,5 +20,7 @@
   "Saved": "Salvo:",
   "Song": "Música",
   "The audio device opens when you press Play.": "O dispositivo de áudio abre quando você aperta Tocar.",
-  "{count} bars": "{count} compassos"
+  "{count} bars": "{count} compassos",
+  "Timing": "Tempo",
+  "Edit": "Editar"
 }

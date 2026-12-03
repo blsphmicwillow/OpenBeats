@@ -10,6 +10,7 @@ use gpui::{
 use openbeats_app::history::History;
 use openbeats_app::i18n;
 use openbeats_app::model::{Project, ProjectFile};
+use openbeats_app::note_tools::{Ids, NoteShape};
 use openbeats_app::playback::{pattern_playback, song_playback};
 use openbeats_app::render::{encode_for_path, render, Range};
 use openbeats_app::settings::Settings;
@@ -37,6 +38,12 @@ actions!(
         ShowMixer,
         ToggleSongMode,
         ExportAudio,
+        SelectAllNotes,
+        DuplicateNotes,
+        CopyNotes,
+        PasteNotes,
+        DeleteNotes,
+        ClearSelection,
     ]
 );
 
@@ -80,6 +87,14 @@ pub enum Drag {
         grab_pitch: f64,
         orig_start: f64,
         orig_pitch: f64,
+        /// Other selected notes moving with it: (id, start, pitch).
+        group: Vec<(String, f64, f64)>,
+    },
+    /// Rubber-band note selection in the piano roll (Shift+drag).
+    NoteBox {
+        from: (f64, f64),
+        to: (f64, f64),
+        additive: Ids,
     },
     NoteResize {
         channel: String,
@@ -120,6 +135,12 @@ pub struct Studio {
     pub playlist_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_scroll: f64,
     pub exporting: bool,
+    /// Piano roll selection, note clipboard, tools menu and scale.
+    pub selection: Ids,
+    pub note_clip: Vec<NoteShape>,
+    pub tools_menu: bool,
+    pub scale: usize,
+    pub scale_root: i32,
 }
 
 impl Studio {
@@ -150,6 +171,11 @@ impl Studio {
             playlist_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_scroll: 0.0,
             exporting: false,
+            selection: Ids::new(),
+            note_clip: Vec::new(),
+            tools_menu: false,
+            scale: 1,
+            scale_root: 9,
         }
     }
 
@@ -565,14 +591,41 @@ impl Studio {
                 grab_pitch,
                 orig_start,
                 orig_pitch,
+                group,
             } => {
                 if let Some((step, pitch)) = self.roll_cell(x, y) {
-                    let start = (orig_start + (step.floor() - grab_step.floor())).max(0.0);
-                    let new_pitch = orig_pitch + (pitch - grab_pitch);
+                    // Keep the whole group inside the grid.
+                    let mut dt = step.floor() - grab_step.floor();
+                    let mut dp = pitch - grab_pitch;
+                    for (_, s, p) in
+                        group
+                            .iter()
+                            .chain(std::iter::once(&(id.clone(), orig_start, orig_pitch)))
+                    {
+                        dt = dt.max(-s);
+                        dp = dp.clamp(-p, 127.0 - p);
+                    }
                     let key = format!("note-move-{id}");
                     self.edit(Some(&key), cx, |p| {
-                        p.move_note(&channel, &id, start, new_pitch)
+                        p.move_note(&channel, &id, orig_start + dt, orig_pitch + dp);
+                        for (gid, s, gp) in &group {
+                            p.move_note(&channel, gid, s + dt, gp + dp);
+                        }
                     });
+                }
+            }
+            Drag::NoteBox { from, additive, .. } => {
+                if let (Some(to), Some(channel)) = (self.roll_cell(x, y), self.selected_channel()) {
+                    let hits = openbeats_app::note_tools::notes_in_box(
+                        self.project.notes(&channel),
+                        from.0,
+                        to.0,
+                        from.1,
+                        to.1,
+                    );
+                    self.selection = additive.union(&hits).cloned().collect();
+                    self.drag = Some(Drag::NoteBox { from, to, additive });
+                    cx.notify();
                 }
             }
             Drag::NoteResize {
@@ -822,6 +875,12 @@ impl Render for Studio {
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::toggle_song_mode))
             .on_action(cx.listener(Self::export_audio))
+            .on_action(cx.listener(Self::select_all_notes))
+            .on_action(cx.listener(Self::duplicate_notes))
+            .on_action(cx.listener(Self::copy_notes))
+            .on_action(cx.listener(Self::paste_notes))
+            .on_action(cx.listener(Self::delete_notes))
+            .on_action(cx.listener(Self::clear_selection))
             .on_action(cx.listener(|this, _: &ShowPlaylist, _, cx| {
                 this.tab = Tab::Playlist;
                 cx.notify()

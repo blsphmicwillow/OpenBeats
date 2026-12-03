@@ -20,5 +20,7 @@
   "Saved": "Opgeslagen:",
   "Song": "Song",
   "The audio device opens when you press Play.": "Het audioapparaat opent zodra je op Afspelen drukt.",
-  "{count} bars": "{count} maten"
+  "{count} bars": "{count} maten",
+  "Timing": "Timing",
+  "Edit": "Bewerken"
 }

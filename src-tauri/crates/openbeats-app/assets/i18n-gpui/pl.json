@@ -20,5 +20,7 @@
   "Saved": "Zapisano:",
   "Song": "Utwór",
   "The audio device opens when you press Play.": "Urządzenie audio otworzy się po naciśnięciu Odtwórz.",
-  "{count} bars": "{count} takty"
+  "{count} bars": "{count} takty",
+  "Timing": "Timing",
+  "Edit": "Edycja"
 }

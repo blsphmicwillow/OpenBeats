@@ -20,5 +20,7 @@
   "Saved": "Kaydedildi:",
   "Song": "Şarkı",
   "The audio device opens when you press Play.": "Ses aygıtı Çal'a bastığınızda açılır.",
-  "{count} bars": "{count} ölçü"
+  "{count} bars": "{count} ölçü",
+  "Timing": "Zamanlama",
+  "Edit": "Düzenle"
 }

@@ -20,5 +20,7 @@
   "Saved": "Enregistré :",
   "Song": "Morceau",
   "The audio device opens when you press Play.": "Le périphérique audio s'ouvre quand vous lancez la lecture.",
-  "{count} bars": "{count} mesures"
+  "{count} bars": "{count} mesures",
+  "Timing": "Timing",
+  "Edit": "Édition"
 }

@@ -20,5 +20,7 @@
   "Saved": "已保存:",
   "Song": "歌曲",
   "The audio device opens when you press Play.": "按下播放时打开音频设备。",
-  "{count} bars": "{count} 小节"
+  "{count} bars": "{count} 小节",
+  "Timing": "时值",
+  "Edit": "编辑"
 }

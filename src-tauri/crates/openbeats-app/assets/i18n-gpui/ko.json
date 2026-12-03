@@ -20,5 +20,7 @@
   "Saved": "저장됨:",
   "Song": "송",
   "The audio device opens when you press Play.": "재생을 누르면 오디오 장치가 열립니다.",
-  "{count} bars": "{count}마디"
+  "{count} bars": "{count}마디",
+  "Timing": "타이밍",
+  "Edit": "편집"
 }

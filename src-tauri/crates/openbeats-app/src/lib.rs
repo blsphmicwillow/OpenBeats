@@ -8,6 +8,7 @@ pub mod edit;
 pub mod history;
 pub mod i18n;
 pub mod model;
+pub mod note_tools;
 pub mod playback;
 pub mod presets;
 pub mod render;

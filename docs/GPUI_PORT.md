@@ -29,6 +29,10 @@ Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redo · Ctrl/Cmd+S save (Shift: save as) ·
 Ctrl/Cmd+O open · Ctrl/Cmd+N new · Ctrl/Cmd+R export · F5 playlist · F6 channel rack ·
 F7 piano roll · F9 mixer.
 
+Piano roll: Shift+drag box-selects (add Ctrl/Cmd to extend) · Ctrl/Cmd+click
+toggles a note · Ctrl/Cmd+A select all · Ctrl/Cmd+D duplicate · Ctrl/Cmd+C/V
+copy/paste · Delete removes the selection · Esc clears it.
+
 ## Run it
 
 ```bash
@@ -61,7 +65,7 @@ React app for that area, with tests.
 | Channel rack: steps, mute, solo, volume, pan, add from presets, remove, clear, patterns (new, clone, delete, length) | `ChannelRack.tsx` | Done (sample channels, channel settings to come) |
 | Undo/redo and history snapshots | `store.ts`, `HistoryPanel.tsx` | Undo/redo done; snapshots to come |
 | Channel rack: step graph, chance/ratchets, channel settings, presets | `ChannelRack.tsx`, `StepGraph.tsx` | |
-| Piano roll and its tools (quantize, arpeggiate, chords, groove, capture) | `PianoRoll.tsx`, `src/model/*` | Editing done (add, move, resize, delete, velocity, transpose, audition); tools to come |
+| Piano roll and its tools (quantize, arpeggiate, chords, groove, capture) | `PianoRoll.tsx`, `src/model/*` | Editing, selection (box, toggle, group move), copy/paste/duplicate, scale highlight and the Tools menu (quantize, humanize, legato, chop, glue, strum, arpeggiate, flips, velocity ramps, snap to scale) done; chord stamps, ghost notes, groove and capture to come |
 | Playlist: tracks, folders, clips, audio clips, markers, song playback | `Playlist.tsx` | Pattern clips, tracks, mute/solo, loop, seek and song playback done; audio clips, folders, markers to come |
 | Session view: launcher, follow actions, capture | `SessionView.tsx` | |
 | Mixer: strips, sends, effects, sidechain, freeze, CLAP plugins | `Mixer.tsx`, `EffectEditor.tsx` | Faders, pan, mute, solo, routing shown, effect bypass done; effect editing, sends, sidechain, freeze, CLAP to come |
