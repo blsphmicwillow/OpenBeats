@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "チャンネルを削除しました — Ctrl+Z で元に戻せます",
+  "Click to place:": "クリックして配置:",
+  "Could not open the project": "プロジェクトを開けませんでした",
+  "Could not save the project": "プロジェクトを保存できませんでした",
+  "Double length": "長さを2倍",
+  "Master": "マスター",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "新しいノート: {count} ステップ · 右クリックで削除 · Shift+ホイールでベロシティ",
+  "Opened": "開きました:",
+  "Out": "出力",
+  "Pattern": "パターン",
+  "Play": "再生",
+  "Ready": "準備完了",
+  "Recent projects": "最近のプロジェクト",
+  "Save": "保存",
+  "Saved": "保存しました:",
+  "Song": "ソング",
+  "The audio device opens when you press Play.": "オーディオデバイスは再生を押すと開きます。",
+  "{count} bars": "{count} 小節"
+}

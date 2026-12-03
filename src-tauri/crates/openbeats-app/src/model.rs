@@ -67,6 +67,43 @@ pub struct Pattern {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Track {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub mute: bool,
+    pub solo: bool,
+    pub height: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A pattern placed on the playlist. Positions and lengths are in steps.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Clip {
+    pub id: String,
+    pub pattern: String,
+    pub track: usize,
+    pub start: f64,
+    pub len: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gain: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pan: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pitch: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fade_in: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fade_out: Option<f64>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Effect {
     pub id: String,
     #[serde(rename = "type")]
@@ -143,8 +180,8 @@ pub struct Project {
     pub beat_unit: u32,
     pub channels: Vec<Channel>,
     pub patterns: Vec<Pattern>,
-    pub tracks: Vec<Value>,
-    pub clips: Vec<Value>,
+    pub tracks: Vec<Track>,
+    pub clips: Vec<Clip>,
     pub markers: Vec<Value>,
     pub audio_clips: Vec<Value>,
     pub strips: Vec<Strip>,

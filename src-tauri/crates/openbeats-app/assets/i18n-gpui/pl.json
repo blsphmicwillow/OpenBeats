@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "Kanał usunięty — cofnij przez Ctrl+Z",
+  "Click to place:": "Kliknij, aby wstawić:",
+  "Could not open the project": "Nie można otworzyć projektu",
+  "Could not save the project": "Nie można zapisać projektu",
+  "Double length": "Podwój długość",
+  "Master": "Master",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "Nowe nuty: {count} kroków · prawy przycisk usuwa · Shift+kółko ustawia dynamikę",
+  "Opened": "Otwarto:",
+  "Out": "Wyjście",
+  "Pattern": "Pattern",
+  "Play": "Odtwórz",
+  "Ready": "Gotowe",
+  "Recent projects": "Ostatnie projekty",
+  "Save": "Zapisz",
+  "Saved": "Zapisano:",
+  "Song": "Utwór",
+  "The audio device opens when you press Play.": "Urządzenie audio otworzy się po naciśnięciu Odtwórz.",
+  "{count} bars": "{count} takty"
+}

@@ -1,0 +1,93 @@
+//! Editing operations and undo, against the behaviour of `src/store.ts`.
+
+use openbeats_app::history::History;
+use openbeats_app::model::{Project, ProjectFile};
+use std::time::{Duration, Instant};
+
+fn demo() -> Project {
+    ProjectFile::parse(include_str!("fixtures/demo.obeats"))
+        .unwrap()
+        .project
+}
+
+#[test]
+fn add_channel_creates_its_strip_and_selects_it() {
+    let mut p = demo();
+    let strips = p.strips.len();
+    let id = p.add_channel("snare");
+    let ch = p.channel(&id).unwrap().clone();
+    assert_eq!(ch.name, "Snare");
+    assert_eq!(ch.root, 38.0);
+    assert_eq!(p.strips.len(), strips + 1);
+    assert_eq!(p.strips.last().unwrap().id, ch.mixer);
+    assert_eq!(p.selected_channel.as_deref(), Some(id.as_str()));
+    p.remove_channel(&id);
+    assert!(p.channel(&id).is_none());
+    assert_eq!(p.strips.len(), strips);
+}
+
+#[test]
+fn notes_add_move_resize_and_delete() {
+    let mut p = demo();
+    let ch = p.channels[0].id.clone();
+    let before = p.notes(&ch).len();
+    let id = p.add_note(&ch, 60.0, 3.0, 2.0, 0.7);
+    p.move_note(&ch, &id, 5.0, 64.0);
+    p.resize_note(&ch, &id, 0.0);
+    let n = p.notes(&ch).iter().find(|n| n.id == id).unwrap();
+    assert_eq!((n.start, n.pitch, n.len), (5.0, 64.0, 0.25));
+    p.remove_note(&ch, &id);
+    assert_eq!(p.notes(&ch).len(), before);
+}
+
+#[test]
+fn patterns_and_clips() {
+    let mut p = demo();
+    let first = p.current_pattern.clone();
+    let copy = p.duplicate_pattern(&first).unwrap();
+    assert_eq!(p.current_pattern, copy);
+    let a = p
+        .pattern(&first)
+        .unwrap()
+        .notes
+        .values()
+        .flatten()
+        .map(|n| n.id.clone())
+        .collect::<Vec<_>>();
+    assert!(p
+        .pattern(&copy)
+        .unwrap()
+        .notes
+        .values()
+        .flatten()
+        .all(|n| !a.contains(&n.id)));
+    let clip = p.add_clip(&copy, p.tracks.len() + 1, 16.0, p.pattern_len(&copy));
+    assert!(p.tracks.len() >= 2);
+    p.move_clip(&clip, 8.0, 0);
+    p.remove_pattern(&copy);
+    assert!(p.clips.iter().all(|c| c.id != clip));
+    assert_eq!(p.current_pattern, p.patterns[0].id);
+}
+
+#[test]
+fn undo_redo_and_coalescing() {
+    let mut h = History::default();
+    let mut p = demo();
+    let t0 = Instant::now();
+    let original_bpm = p.bpm;
+    assert!(h.push(&p, Some("bpm"), t0));
+    p.bpm += 1.0;
+    // A drag within 900 ms folds into the same step.
+    assert!(!h.push(&p, Some("bpm"), t0 + Duration::from_millis(300)));
+    p.bpm += 1.0;
+    assert!(h.push(&p, Some("bpm"), t0 + Duration::from_secs(5)));
+    p.bpm += 1.0;
+    let back = h.undo(&p).unwrap();
+    assert_eq!(back.bpm, original_bpm + 2.0);
+    let back2 = h.undo(&back).unwrap();
+    assert_eq!(back2.bpm, original_bpm);
+    assert!(h.undo(&back2).is_none());
+    let fwd = h.redo(&back2).unwrap();
+    assert_eq!(fwd.bpm, original_bpm + 2.0);
+    assert!(h.can_redo());
+}

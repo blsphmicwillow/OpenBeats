@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "Canal supprimé — annulez avec Ctrl+Z",
+  "Click to place:": "Cliquez pour placer :",
+  "Could not open the project": "Impossible d'ouvrir le projet",
+  "Could not save the project": "Impossible d'enregistrer le projet",
+  "Double length": "Doubler la longueur",
+  "Master": "Master",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "Nouvelles notes : {count} pas · clic droit pour supprimer · Maj+molette règle la vélocité",
+  "Opened": "Ouvert :",
+  "Out": "Sortie",
+  "Pattern": "Pattern",
+  "Play": "Lecture",
+  "Ready": "Prêt",
+  "Recent projects": "Projets récents",
+  "Save": "Enregistrer",
+  "Saved": "Enregistré :",
+  "Song": "Morceau",
+  "The audio device opens when you press Play.": "Le périphérique audio s'ouvre quand vous lancez la lecture.",
+  "{count} bars": "{count} mesures"
+}

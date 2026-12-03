@@ -4,5 +4,10 @@
 //! dependency, so they are tested on every platform. The window is in
 //! `main.rs` behind the `ui` feature.
 
+pub mod edit;
+pub mod history;
+pub mod i18n;
 pub mod model;
 pub mod playback;
+pub mod presets;
+pub mod settings;

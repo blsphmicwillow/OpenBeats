@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "Kanal kaldırıldı — Ctrl+Z ile geri alın",
+  "Click to place:": "Yerleştirmek için tıklayın:",
+  "Could not open the project": "Proje açılamadı",
+  "Could not save the project": "Proje kaydedilemedi",
+  "Double length": "Uzunluğu ikiye katla",
+  "Master": "Master",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "Yeni notalar: {count} adım · sağ tık siler · Shift+tekerlek velocity ayarlar",
+  "Opened": "Açıldı:",
+  "Out": "Çıkış",
+  "Pattern": "Pattern",
+  "Play": "Çal",
+  "Ready": "Hazır",
+  "Recent projects": "Son projeler",
+  "Save": "Kaydet",
+  "Saved": "Kaydedildi:",
+  "Song": "Şarkı",
+  "The audio device opens when you press Play.": "Ses aygıtı Çal'a bastığınızda açılır.",
+  "{count} bars": "{count} ölçü"
+}

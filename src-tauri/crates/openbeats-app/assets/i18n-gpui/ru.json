@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "Канал удалён — отмена: Ctrl+Z",
+  "Click to place:": "Щёлкните, чтобы разместить:",
+  "Could not open the project": "Не удалось открыть проект",
+  "Could not save the project": "Не удалось сохранить проект",
+  "Double length": "Удвоить длину",
+  "Master": "Мастер",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "Новые ноты: {count} шагов · ПКМ удаляет · Shift+колесо меняет громкость",
+  "Opened": "Открыто:",
+  "Out": "Выход",
+  "Pattern": "Паттерн",
+  "Play": "Воспроизвести",
+  "Ready": "Готово",
+  "Recent projects": "Недавние проекты",
+  "Save": "Сохранить",
+  "Saved": "Сохранено:",
+  "Song": "Песня",
+  "The audio device opens when you press Play.": "Аудиоустройство откроется при нажатии «Воспроизвести».",
+  "{count} bars": "Тактов: {count}"
+}

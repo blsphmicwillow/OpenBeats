@@ -1,0 +1,20 @@
+{
+  "Channel removed — undo with Ctrl+Z": "通道已删除 — 按 Ctrl+Z 撤销",
+  "Click to place:": "点击放置:",
+  "Could not open the project": "无法打开项目",
+  "Could not save the project": "无法保存项目",
+  "Double length": "长度加倍",
+  "Master": "主控",
+  "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity": "新音符:{count} 步 · 右键删除 · Shift+滚轮调整力度",
+  "Opened": "已打开:",
+  "Out": "输出",
+  "Pattern": "模式",
+  "Play": "播放",
+  "Ready": "就绪",
+  "Recent projects": "最近的项目",
+  "Save": "保存",
+  "Saved": "已保存:",
+  "Song": "歌曲",
+  "The audio device opens when you press Play.": "按下播放时打开音频设备。",
+  "{count} bars": "{count} 小节"
+}

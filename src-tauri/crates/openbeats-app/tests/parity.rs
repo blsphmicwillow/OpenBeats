@@ -3,11 +3,14 @@
 //! `npm run gpui:fixtures` when the web model changes.
 
 use openbeats_app::model::{Project, ProjectFile};
-use openbeats_app::playback::{pattern_playback, pattern_snapshot_json};
+use openbeats_app::playback::{
+    pattern_playback, pattern_snapshot_json, song_playback, song_snapshot_json,
+};
 use serde_json::Value;
 
 const DEMO: &str = include_str!("fixtures/demo.obeats");
 const DEMO_PLAYBACK: &str = include_str!("fixtures/demo.playback.json");
+const DEMO_SONG: &str = include_str!("fixtures/demo.song.playback.json");
 
 /// JSON equality where 118 and 118.0 are the same number.
 fn same(a: &Value, b: &Value, path: &str) {
@@ -112,4 +115,11 @@ fn muted_and_unsoloed_channels_are_left_out() {
         .unwrap()
         .iter()
         .all(|n| n["channel"] == solo.as_str()));
+}
+
+#[test]
+fn song_snapshot_matches_the_web_app() {
+    let expected: Value = serde_json::from_str(DEMO_SONG).unwrap();
+    same(&song_snapshot_json(&demo(), 0), &expected, "$");
+    song_playback(&demo(), 0).expect("engine accepts the song snapshot");
 }

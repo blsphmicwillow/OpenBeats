@@ -3,10 +3,10 @@
 //! Tauri shell sends to `start_playback`, so both front ends drive the engine
 //! identically; `tests/playback.rs` checks it against the TypeScript output.
 //!
-//! Not yet ported: song mode (playlist clips and audio clips) and frozen
-//! strips. Frozen strips play live until the freeze port lands.
+//! Not yet ported: playlist audio clips (they need the media cache) and
+//! frozen strips, which play live until the freeze port lands.
 
-use crate::model::{Project, Strip};
+use crate::model::{Project, Strip, STEPS_PER_BAR};
 use openbeats_audio::sequencer::PlaybackProject;
 use serde_json::{json, Value};
 
@@ -177,6 +177,82 @@ pub fn pattern_snapshot_json(project: &Project, start_step: u32) -> Value {
         "mixer": {"strips": project.strips.iter().map(mixer_strip).collect::<Vec<_>>()},
         "patterns": [],
     })
+}
+
+/// Song length in steps (`songLengthSteps`): whole bars, at least four, and
+/// at least to the loop end.
+pub fn song_steps(project: &Project) -> u32 {
+    let pattern_end = project
+        .clips
+        .iter()
+        .map(|c| c.start + c.len)
+        .fold(0.0, f64::max);
+    let audio_end = project
+        .audio_clips
+        .iter()
+        .map(|c| {
+            let start = c["start_tick"].as_f64().unwrap_or(0.0);
+            let len = c["length_ticks"].as_f64().unwrap_or(0.0);
+            (start + len) / TICKS_PER_STEP
+        })
+        .fold(0.0, f64::max);
+    let bar = STEPS_PER_BAR as f64;
+    let minimum = if project.loop_end > 0.0 {
+        project.loop_end
+    } else {
+        bar * 4.0
+    };
+    let end = pattern_end.max(audio_end).max(minimum);
+    (bar * 4.0).max((end / bar).ceil() * bar) as u32
+}
+
+const TICKS_PER_STEP: f64 = 120.0;
+
+/// Snapshot of the whole playlist from `start_step` (`buildPlaybackSnapshot`
+/// with `songMode`): clips are sent as clips and expanded by the engine.
+pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
+    let mut snap = pattern_snapshot_json(project, start_step);
+    snap["steps"] = json!(song_steps(project));
+    snap["notes"] = json!([]);
+    if project.clips.is_empty() {
+        return snap;
+    }
+    let clips: Vec<Value> = project
+        .clips
+        .iter()
+        .map(|c| {
+            let stretch = c.stretch.filter(|s| *s > 0.05).unwrap_or(1.0);
+            json!({"id": c.id, "pattern": c.pattern, "track": c.track, "start": c.start, "len": c.len,
+                "gain": c.gain.unwrap_or(1.0), "pan": c.pan.unwrap_or(0.0), "pitch": c.pitch.unwrap_or(0.0).round() as i32,
+                "stretch": stretch, "fade_in": c.fade_in.unwrap_or(0.0), "fade_out": c.fade_out.unwrap_or(0.0),
+                "muted": project.tracks.get(c.track).is_some_and(|t| t.mute)})
+        })
+        .collect();
+    let patterns: Vec<Value> = project
+        .patterns
+        .iter()
+        .map(|p| {
+            let notes: Vec<Value> = p
+                .notes
+                .iter()
+                .flat_map(|(channel, list)| {
+                    list.iter().map(move |n| {
+                        json!({"channel": channel, "pitch": midi(n.pitch), "start": n.start,
+                            "len": n.len, "vel": n.vel})
+                    })
+                })
+                .collect();
+            json!({"id": p.id, "bars": p.bars, "notes": notes})
+        })
+        .collect();
+    snap["clips"] = json!(clips);
+    snap["patterns"] = json!(patterns);
+    snap
+}
+
+/// The engine request for the playlist.
+pub fn song_playback(project: &Project, start_step: u32) -> Result<PlaybackProject, String> {
+    PlaybackProject::from_json(&song_snapshot_json(project, start_step).to_string())
 }
 
 /// The engine request for the current pattern.

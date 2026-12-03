@@ -1,0 +1,378 @@
+//! Playlist: pattern clips on tracks. Click to place the current pattern,
+//! drag to move, drag the right edge to resize, right-click to delete, wheel
+//! to scroll, click the ruler to move the playhead.
+
+use super::app::{Drag, Studio};
+use super::widgets::{bounds_probe, button, f, hex_color, paint_label, paint_rect, panel, theme};
+use gpui::{
+    canvas, div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, ScrollWheelEvent,
+    SharedString,
+};
+use openbeats_app::model::STEPS_PER_BAR;
+use openbeats_app::playback::song_steps;
+
+pub const STEP_W: f32 = 7.0;
+pub const TRACK_H: f32 = 44.0;
+pub const RULER_H: f32 = 22.0;
+const EDGE: f32 = 7.0;
+
+struct ClipBox {
+    track: usize,
+    start: f64,
+    len: f64,
+    color: u32,
+    name: String,
+    muted: bool,
+}
+
+impl Studio {
+    /// (step, track) under a window position; `None` above the tracks.
+    pub fn playlist_cell(&self, x: f32, y: f32) -> Option<(f64, usize)> {
+        let b = self.playlist_bounds.get();
+        let (lx, ly) = (x - f(b.origin.x), y - f(b.origin.y) - RULER_H);
+        if f(b.size.width) <= 0.0 {
+            return None;
+        }
+        let step = (lx / STEP_W) as f64 + self.playlist_scroll;
+        let track = (ly / TRACK_H).floor().max(0.0) as usize;
+        Some((step.max(0.0), track))
+    }
+
+    fn clip_at(&self, step: f64, track: usize) -> Option<(String, f64, f64)> {
+        self.project
+            .clips
+            .iter()
+            .rev()
+            .find(|c| c.track == track && step >= c.start && step < c.start + c.len)
+            .map(|c| (c.id.clone(), c.start, c.len))
+    }
+
+    fn playlist_mouse_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
+        let (x, y) = (f(ev.position.x), f(ev.position.y));
+        let b = self.playlist_bounds.get();
+        let Some((step, track)) = self.playlist_cell(x, y) else {
+            return;
+        };
+        if y - f(b.origin.y) < RULER_H {
+            self.step = step.floor() as u32;
+            if self.playing && self.song_mode {
+                if let Some(e) = &self.engine {
+                    let _ = e.seek(self.step);
+                }
+            }
+            cx.notify();
+            return;
+        }
+        let hit = self.clip_at(step, track);
+        if ev.button == MouseButton::Right {
+            if let Some((id, _, _)) = hit {
+                self.edit(None, cx, |p| p.remove_clip(&id));
+            }
+            return;
+        }
+        match hit {
+            Some((id, start, len)) => {
+                let right_px = ((start + len - step) * STEP_W as f64) as f32;
+                self.drag = Some(if right_px < EDGE {
+                    Drag::ClipResize {
+                        id,
+                        orig_start: start,
+                    }
+                } else {
+                    Drag::ClipMove {
+                        id,
+                        grab_step: step,
+                        orig_start: start,
+                    }
+                });
+            }
+            None => {
+                let pattern = self.project.current_pattern.clone();
+                let start = (step / 4.0).floor() * 4.0;
+                let len = self.project.pattern_len(&pattern);
+                let mut id = String::new();
+                self.edit(None, cx, |p| id = p.add_clip(&pattern, track, start, len));
+                self.drag = Some(Drag::ClipMove {
+                    id,
+                    grab_step: step,
+                    orig_start: start,
+                });
+            }
+        }
+    }
+
+    pub fn render_playlist(&self, cx: &Context<Self>) -> impl IntoElement {
+        let clips: Vec<ClipBox> = self
+            .project
+            .clips
+            .iter()
+            .map(|c| {
+                let pattern = self.project.pattern(&c.pattern);
+                ClipBox {
+                    track: c.track,
+                    start: c.start,
+                    len: c.len,
+                    color: pattern
+                        .map(|p| hex_color(&p.color))
+                        .unwrap_or(theme::ACCENT),
+                    name: pattern.map(|p| p.name.clone()).unwrap_or_default(),
+                    muted: self.project.tracks.get(c.track).is_some_and(|t| t.mute),
+                }
+            })
+            .collect();
+        let tracks = self.project.tracks.len().max(1);
+        let total = song_steps(&self.project) + STEPS_PER_BAR * 8;
+        let scroll = self.playlist_scroll as f32;
+        let playhead = (self.song_mode).then_some(self.step);
+        let (loop_on, loop_start, loop_end) = (
+            self.project.loop_enabled,
+            self.project.loop_start as f32,
+            self.project.loop_end as f32,
+        );
+        let headers = self.project.tracks.iter().enumerate().map(|(i, t)| {
+            let flag = move |solo: bool| {
+                move |this: &mut Studio,
+                      _: &gpui::ClickEvent,
+                      _: &mut gpui::Window,
+                      cx: &mut Context<Studio>| {
+                    this.edit(None, cx, move |p| {
+                        if let Some(t) = p.tracks.get_mut(i) {
+                            if solo {
+                                t.solo = !t.solo
+                            } else {
+                                t.mute = !t.mute
+                            }
+                        }
+                    })
+                }
+            };
+            div()
+                .h(px(TRACK_H))
+                .flex()
+                .items_center()
+                .gap_1()
+                .px_1()
+                .border_b_1()
+                .border_color(rgb(theme::BORDER))
+                .child(
+                    div()
+                        .w(px(4.))
+                        .h(px(28.))
+                        .rounded_sm()
+                        .bg(rgb(hex_color(&t.color))),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(t.name.clone()),
+                )
+                .child(
+                    button(SharedString::from(format!("tmute-{i}")), "M", t.mute)
+                        .on_click(cx.listener(flag(false))),
+                )
+                .child(
+                    button(SharedString::from(format!("tsolo-{i}")), "S", t.solo)
+                        .on_click(cx.listener(flag(true))),
+                )
+        });
+        let patterns = self.project.patterns.iter().map(|p| {
+            let id = p.id.clone();
+            button(
+                SharedString::from(format!("pl-pat-{}", p.id)),
+                p.name.clone(),
+                p.id == self.project.current_pattern,
+            )
+            .border_l_2()
+            .border_color(rgb(hex_color(&p.color)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.project.current_pattern = id.clone();
+                cx.notify();
+            }))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .p_3()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_color(rgb(theme::MUTED))
+                            .child(self.tr("Click to place:")),
+                    )
+                    .children(patterns)
+                    .child(div().w(px(12.)))
+                    .child(button("add-track", self.tr("Add track"), false).on_click(
+                        cx.listener(|this, _, _, cx| this.edit(None, cx, |p| p.add_track())),
+                    ))
+                    .child(
+                        button("loop", self.tr("Loop"), loop_on).on_click(cx.listener(
+                            |this, _, _, cx| {
+                                this.edit(None, cx, |p| p.loop_enabled = !p.loop_enabled)
+                            },
+                        )),
+                    ),
+            )
+            .child(
+                panel()
+                    .flex()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .w(px(170.))
+                            .flex_none()
+                            .border_r_1()
+                            .border_color(rgb(theme::BORDER))
+                            .child(
+                                div()
+                                    .h(px(RULER_H))
+                                    .border_b_1()
+                                    .border_color(rgb(theme::BORDER)),
+                            )
+                            .children(headers),
+                    )
+                    .child(
+                        div()
+                            .id("playlist-grid")
+                            .relative()
+                            .flex_1()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(bounds_probe(self.playlist_bounds.clone()))
+                            .child(
+                                canvas(
+                                    |_, _, _| {},
+                                    move |bounds, _, window, cx| {
+                                        let (ox, oy) = (f(bounds.origin.x), f(bounds.origin.y));
+                                        let (w, h) = (f(bounds.size.width), f(bounds.size.height));
+                                        let x_of = |step: f32| ox + (step - scroll) * STEP_W;
+                                        for t in 0..tracks {
+                                            let y = oy + RULER_H + t as f32 * TRACK_H;
+                                            paint_rect(
+                                                window,
+                                                ox,
+                                                y,
+                                                w,
+                                                TRACK_H,
+                                                if t % 2 == 0 {
+                                                    theme::GRID_LIGHT
+                                                } else {
+                                                    theme::GRID_DARK
+                                                },
+                                            );
+                                        }
+                                        paint_rect(window, ox, oy, w, RULER_H, theme::PANEL);
+                                        if loop_on && loop_end > loop_start {
+                                            paint_rect(
+                                                window,
+                                                x_of(loop_start),
+                                                oy + RULER_H - 4.0,
+                                                (loop_end - loop_start) * STEP_W,
+                                                4.0,
+                                                theme::ACCENT,
+                                            );
+                                        }
+                                        let mut bar =
+                                            (scroll / STEPS_PER_BAR as f32).floor() as u32;
+                                        while (bar * STEPS_PER_BAR) as f32 <= scroll + w / STEP_W {
+                                            let x = x_of((bar * STEPS_PER_BAR) as f32);
+                                            if bar * STEPS_PER_BAR <= total {
+                                                paint_rect(
+                                                    window,
+                                                    x,
+                                                    oy + RULER_H,
+                                                    1.0,
+                                                    h,
+                                                    theme::GRID_BAR,
+                                                );
+                                                paint_label(
+                                                    window,
+                                                    cx,
+                                                    &(bar + 1).to_string(),
+                                                    gpui::point(px(x + 3.0), px(oy + 3.0)),
+                                                    10.0,
+                                                    theme::MUTED,
+                                                );
+                                            }
+                                            bar += 1;
+                                        }
+                                        for c in &clips {
+                                            let x = x_of(c.start as f32);
+                                            let y = oy + RULER_H + c.track as f32 * TRACK_H + 2.0;
+                                            let cw = (c.len as f32 * STEP_W - 1.0).max(4.0);
+                                            if x + cw < ox || x > ox + w {
+                                                continue;
+                                            }
+                                            paint_rect(window, x, y, cw, TRACK_H - 4.0, 0x0e0f12);
+                                            paint_rect(
+                                                window,
+                                                x + 1.0,
+                                                y + 1.0,
+                                                cw - 2.0,
+                                                TRACK_H - 6.0,
+                                                if c.muted { theme::PLAYHEAD } else { c.color },
+                                            );
+                                            paint_label(
+                                                window,
+                                                cx,
+                                                &c.name,
+                                                gpui::point(px(x + 4.0), px(y + 2.0)),
+                                                11.0,
+                                                theme::BG,
+                                            );
+                                            paint_rect(
+                                                window,
+                                                x + cw - 3.0,
+                                                y + 3.0,
+                                                2.0,
+                                                TRACK_H - 10.0,
+                                                0xffffff,
+                                            );
+                                        }
+                                        if let Some(step) = playhead {
+                                            paint_rect(
+                                                window,
+                                                x_of(step as f32),
+                                                oy,
+                                                2.0,
+                                                h,
+                                                theme::TEXT,
+                                            );
+                                        }
+                                    },
+                                )
+                                .size_full(),
+                            )
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                                    this.playlist_mouse_down(ev, cx)
+                                }),
+                            )
+                            .on_mouse_down(
+                                MouseButton::Right,
+                                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                                    this.playlist_mouse_down(ev, cx)
+                                }),
+                            )
+                            .on_scroll_wheel(cx.listener(|this, ev: &ScrollWheelEvent, _, cx| {
+                                let d = ev.delta.pixel_delta(px(STEP_W * 4.0));
+                                let dx = f(d.x) + f(d.y);
+                                this.playlist_scroll =
+                                    (this.playlist_scroll - (dx / STEP_W) as f64).max(0.0);
+                                cx.notify();
+                            })),
+                    ),
+            )
+    }
+}

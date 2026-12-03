@@ -1,0 +1,823 @@
+//! The studio window: project state, undo, transport, file handling and the
+//! drag gestures shared by the editors. Each view lives in its own file as an
+//! `impl Studio` block.
+
+use super::widgets::{button, hsla, theme};
+use gpui::{
+    actions, canvas, div, prelude::*, px, rgb, Bounds, Context, DispatchPhase, FocusHandle,
+    MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, SharedString, Window,
+};
+use openbeats_app::history::History;
+use openbeats_app::i18n;
+use openbeats_app::model::{Project, ProjectFile};
+use openbeats_app::playback::{pattern_playback, song_playback};
+use openbeats_app::settings::Settings;
+use openbeats_audio::engine::NativeEngine;
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+actions!(
+    openbeats,
+    [
+        TogglePlay,
+        SaveProject,
+        SaveProjectAs,
+        OpenProject,
+        NewProject,
+        TempoUp,
+        TempoDown,
+        Undo,
+        Redo,
+        ShowPlaylist,
+        ShowRack,
+        ShowPianoRoll,
+        ShowMixer,
+        ToggleSongMode,
+    ]
+);
+
+pub const DEMO: &str = include_str!("../../tests/fixtures/demo.obeats");
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Rack,
+    PianoRoll,
+    Playlist,
+    Mixer,
+    Settings,
+}
+
+/// A value dragged vertically (knobs, faders, tempo).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ValueTarget {
+    ChannelGain(String),
+    ChannelPan(String),
+    StripGain(u32),
+    StripPan(u32),
+    MasterGain,
+    Bpm,
+}
+
+#[derive(Clone, Debug)]
+pub enum Drag {
+    Value {
+        target: ValueTarget,
+        origin_y: f32,
+        start: f64,
+        /// Value change per pixel dragged upwards.
+        per_px: f64,
+        min: f64,
+        max: f64,
+    },
+    NoteMove {
+        channel: String,
+        id: String,
+        grab_step: f64,
+        grab_pitch: f64,
+        orig_start: f64,
+        orig_pitch: f64,
+    },
+    NoteResize {
+        channel: String,
+        id: String,
+        orig_start: f64,
+    },
+    ClipMove {
+        id: String,
+        grab_step: f64,
+        orig_start: f64,
+    },
+    ClipResize {
+        id: String,
+        orig_start: f64,
+    },
+}
+
+pub struct Studio {
+    pub project: Project,
+    pub history: History,
+    pub settings: Settings,
+    pub path: Option<PathBuf>,
+    pub dirty: bool,
+    pub engine: Option<NativeEngine>,
+    pub playing: bool,
+    pub song_mode: bool,
+    pub step: u32,
+    pub peak: f32,
+    pub status: SharedString,
+    pub focus: FocusHandle,
+    pub tab: Tab,
+    pub drag: Option<Drag>,
+    pub preset_menu: bool,
+    /// Piano roll: highest visible pitch and the length new notes get.
+    pub roll_top: i32,
+    pub last_note_len: f64,
+    pub roll_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub playlist_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub playlist_scroll: f64,
+}
+
+impl Studio {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        let settings = Settings::load();
+        let project = ProjectFile::parse(DEMO)
+            .expect("bundled demo parses")
+            .project;
+        Self {
+            project,
+            history: History::default(),
+            settings,
+            path: None,
+            dirty: false,
+            engine: None,
+            playing: false,
+            song_mode: false,
+            step: 0,
+            peak: 0.0,
+            status: SharedString::default(),
+            focus: cx.focus_handle(),
+            tab: Tab::Rack,
+            drag: None,
+            preset_menu: false,
+            roll_top: 84,
+            last_note_len: 1.0,
+            roll_bounds: Rc::new(Cell::new(Bounds::default())),
+            playlist_bounds: Rc::new(Cell::new(Bounds::default())),
+            playlist_scroll: 0.0,
+        }
+    }
+
+    /// Translated interface text.
+    pub fn tr(&self, key: &'static str) -> SharedString {
+        SharedString::from(i18n::t(&self.settings.language, key).into_owned())
+    }
+
+    pub fn trf(&self, key: &'static str, vars: &[(&str, String)]) -> SharedString {
+        i18n::tf(&self.settings.language, key, vars).into()
+    }
+
+    // ---- Editing ----
+
+    /// Applies an edit as one undo step (or folds it into the previous one when
+    /// `coalesce` repeats within 900 ms), then refreshes playback.
+    pub fn edit(
+        &mut self,
+        coalesce: Option<&str>,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut Project),
+    ) {
+        self.history.push(&self.project, coalesce, Instant::now());
+        f(&mut self.project);
+        self.project.updated_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as f64)
+            .unwrap_or(0.0);
+        self.dirty = true;
+        self.push_playback();
+        cx.notify();
+    }
+
+    pub fn undo(&mut self, _: &Undo, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(prev) = self.history.undo(&self.project) {
+            self.project = prev;
+            self.dirty = true;
+            self.status = self.tr("Undo");
+            self.push_playback();
+            cx.notify();
+        }
+    }
+
+    pub fn redo(&mut self, _: &Redo, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(next) = self.history.redo(&self.project) {
+            self.project = next;
+            self.dirty = true;
+            self.status = self.tr("Redo");
+            self.push_playback();
+            cx.notify();
+        }
+    }
+
+    pub fn selected_channel(&self) -> Option<String> {
+        self.project
+            .selected_channel
+            .clone()
+            .filter(|id| self.project.channel(id).is_some())
+            .or_else(|| self.project.channels.first().map(|c| c.id.clone()))
+    }
+
+    // ---- Transport ----
+
+    fn engine(&mut self) -> Result<&NativeEngine, String> {
+        if self.engine.is_none() {
+            self.engine = Some(NativeEngine::start()?);
+        }
+        Ok(self.engine.as_ref().unwrap())
+    }
+
+    /// Sends the project to the engine, keeping the playhead.
+    pub fn push_playback(&mut self) {
+        if !self.playing {
+            return;
+        }
+        let snapshot = if self.song_mode {
+            song_playback(&self.project, self.step)
+        } else {
+            pattern_playback(&self.project, self.step)
+        };
+        let result = snapshot.and_then(|s| self.engine().and_then(|e| e.play(s)));
+        if let Err(err) = result {
+            self.playing = false;
+            self.status = format!("Playback stopped: {err}").into();
+        }
+    }
+
+    pub fn toggle_play(&mut self, _: &TogglePlay, _: &mut Window, cx: &mut Context<Self>) {
+        if self.playing {
+            if let Some(engine) = &self.engine {
+                engine.stop();
+            }
+            self.playing = false;
+            self.peak = 0.0;
+        } else {
+            self.playing = true;
+            self.step = 0;
+            self.push_playback();
+            if self.playing {
+                self.poll(cx);
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn toggle_song_mode(&mut self, _: &ToggleSongMode, _: &mut Window, cx: &mut Context<Self>) {
+        self.song_mode = !self.song_mode;
+        self.step = 0;
+        self.push_playback();
+        cx.notify();
+    }
+
+    /// Follows the engine playhead and level while the transport rolls.
+    fn poll(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(33))
+                .await;
+            let keep = this
+                .update(cx, |studio, cx| {
+                    if !studio.playing {
+                        return false;
+                    }
+                    if let Some(engine) = &studio.engine {
+                        let snap = engine.snapshot();
+                        studio.step = snap.step;
+                        studio.peak = snap.meter_left.max(snap.meter_right);
+                        if !snap.last_error.is_empty() {
+                            studio.status = snap.last_error.into();
+                        }
+                    }
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !keep {
+                break;
+            }
+        })
+        .detach();
+    }
+
+    pub fn tempo_up(&mut self, _: &TempoUp, _: &mut Window, cx: &mut Context<Self>) {
+        let bpm = (self.project.bpm + 1.0).min(240.0);
+        self.edit(Some("bpm"), cx, |p| p.bpm = bpm);
+    }
+
+    pub fn tempo_down(&mut self, _: &TempoDown, _: &mut Window, cx: &mut Context<Self>) {
+        let bpm = (self.project.bpm - 1.0).max(40.0);
+        self.edit(Some("bpm"), cx, |p| p.bpm = bpm);
+    }
+
+    // ---- Files ----
+
+    fn load(&mut self, project: Project, path: Option<PathBuf>) {
+        self.project = project;
+        self.history.clear();
+        self.dirty = false;
+        self.step = 0;
+        if let Some(p) = &path {
+            self.settings.remember(p.clone());
+            let _ = self.settings.save();
+        }
+        self.path = path;
+        self.push_playback();
+    }
+
+    pub fn new_project(&mut self, _: &NewProject, _: &mut Window, cx: &mut Context<Self>) {
+        let project = ProjectFile::parse(DEMO)
+            .expect("bundled demo parses")
+            .project;
+        self.load(project, None);
+        cx.notify();
+    }
+
+    pub fn open_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let loaded = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| ProjectFile::parse(&text));
+        match loaded {
+            Ok(file) => {
+                self.status = format!("{} {}", self.tr("Opened"), path.display()).into();
+                self.load(file.project, Some(path));
+            }
+            Err(err) => {
+                self.status = format!("{}: {err}", self.tr("Could not open the project")).into()
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn open_project(&mut self, _: &OpenProject, _: &mut Window, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            if let Some(path) = paths.into_iter().next() {
+                this.update(cx, |studio, cx| studio.open_path(path, cx))
+                    .ok();
+            }
+        })
+        .detach();
+    }
+
+    pub fn save_project(&mut self, _: &SaveProject, w: &mut Window, cx: &mut Context<Self>) {
+        match self.path.clone() {
+            Some(path) => {
+                self.write(&path);
+                cx.notify();
+            }
+            None => self.save_project_as(&SaveProjectAs, w, cx),
+        }
+    }
+
+    pub fn save_project_as(&mut self, _: &SaveProjectAs, _: &mut Window, cx: &mut Context<Self>) {
+        let name = format!("{}.obeats", safe_name(&self.project.name));
+        let dir = self
+            .path
+            .as_ref()
+            .and_then(|p| p.parent().map(PathBuf::from))
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        let picked = cx.prompt_for_new_path(&dir, Some(&name));
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = picked.await else {
+                return;
+            };
+            this.update(cx, |studio, cx| {
+                studio.write(&path);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn write(&mut self, path: &PathBuf) {
+        let text = ProjectFile::new(self.project.clone()).to_text();
+        match std::fs::write(path, text) {
+            Ok(()) => {
+                self.status = format!("{} {}", self.tr("Saved"), path.display()).into();
+                self.path = Some(path.clone());
+                self.dirty = false;
+                self.settings.remember(path.clone());
+                let _ = self.settings.save();
+            }
+            Err(err) => {
+                self.status = format!("{}: {err}", self.tr("Could not save the project")).into()
+            }
+        }
+    }
+
+    // ---- Drags ----
+
+    pub fn start_value_drag(
+        &mut self,
+        target: ValueTarget,
+        y: f32,
+        per_px: f64,
+        min: f64,
+        max: f64,
+    ) {
+        let start = self.value_of(&target);
+        self.drag = Some(Drag::Value {
+            target,
+            origin_y: y,
+            start,
+            per_px,
+            min,
+            max,
+        });
+    }
+
+    pub fn value_of(&self, target: &ValueTarget) -> f64 {
+        let p = &self.project;
+        match target {
+            ValueTarget::ChannelGain(id) => p.channel(id).map(|c| c.gain).unwrap_or(0.0),
+            ValueTarget::ChannelPan(id) => p.channel(id).map(|c| c.pan).unwrap_or(0.0),
+            ValueTarget::StripGain(id) => p
+                .strips
+                .iter()
+                .find(|s| s.id == *id)
+                .map(|s| s.gain)
+                .unwrap_or(0.0),
+            ValueTarget::StripPan(id) => p
+                .strips
+                .iter()
+                .find(|s| s.id == *id)
+                .map(|s| s.pan)
+                .unwrap_or(0.0),
+            ValueTarget::MasterGain => p.master_gain,
+            ValueTarget::Bpm => p.bpm,
+        }
+    }
+
+    fn set_value(&mut self, target: ValueTarget, v: f64, cx: &mut Context<Self>) {
+        let key = format!("{target:?}");
+        self.edit(Some(&key), cx, move |p| match target {
+            ValueTarget::ChannelGain(id) => {
+                if let Some(c) = p.channel_mut(&id) {
+                    c.gain = v;
+                }
+            }
+            ValueTarget::ChannelPan(id) => {
+                if let Some(c) = p.channel_mut(&id) {
+                    c.pan = v;
+                }
+            }
+            ValueTarget::StripGain(id) => {
+                if let Some(s) = p.strip_mut(id) {
+                    s.gain = v;
+                }
+            }
+            ValueTarget::StripPan(id) => {
+                if let Some(s) = p.strip_mut(id) {
+                    s.pan = v;
+                }
+            }
+            ValueTarget::MasterGain => p.master_gain = v,
+            ValueTarget::Bpm => p.bpm = v.round(),
+        });
+        if matches!(
+            self.drag,
+            Some(Drag::Value {
+                target: ValueTarget::MasterGain,
+                ..
+            })
+        ) {
+            if let Some(e) = &self.engine {
+                e.set_master_gain(self.project.master_gain as f32);
+            }
+        }
+    }
+
+    fn drag_move(&mut self, pos: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(drag) = self.drag.clone() else {
+            return;
+        };
+        let (x, y) = (f32::from(pos.x), f32::from(pos.y));
+        match drag {
+            Drag::Value {
+                target,
+                origin_y,
+                start,
+                per_px,
+                min,
+                max,
+            } => {
+                let v = (start + (origin_y - y) as f64 * per_px).clamp(min, max);
+                if (v - self.value_of(&target)).abs() > 1e-9 {
+                    self.set_value(target, v, cx);
+                }
+            }
+            Drag::NoteMove {
+                channel,
+                id,
+                grab_step,
+                grab_pitch,
+                orig_start,
+                orig_pitch,
+            } => {
+                if let Some((step, pitch)) = self.roll_cell(x, y) {
+                    let start = (orig_start + (step.floor() - grab_step.floor())).max(0.0);
+                    let new_pitch = orig_pitch + (pitch - grab_pitch);
+                    let key = format!("note-move-{id}");
+                    self.edit(Some(&key), cx, |p| {
+                        p.move_note(&channel, &id, start, new_pitch)
+                    });
+                }
+            }
+            Drag::NoteResize {
+                channel,
+                id,
+                orig_start,
+            } => {
+                if let Some((step, _)) = self.roll_cell(x, y) {
+                    let len = (step.ceil() - orig_start).max(1.0);
+                    self.last_note_len = len;
+                    let key = format!("note-len-{id}");
+                    self.edit(Some(&key), cx, |p| p.resize_note(&channel, &id, len));
+                }
+            }
+            Drag::ClipMove {
+                id,
+                grab_step,
+                orig_start,
+            } => {
+                if let Some((step, track)) = self.playlist_cell(x, y) {
+                    let start = (orig_start + (step - grab_step)).max(0.0).round();
+                    let key = format!("clip-move-{id}");
+                    self.edit(Some(&key), cx, |p| p.move_clip(&id, start, track));
+                }
+            }
+            Drag::ClipResize { id, orig_start } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let len = (step.round() - orig_start).max(1.0);
+                    let key = format!("clip-len-{id}");
+                    self.edit(Some(&key), cx, |p| p.resize_clip(&id, len));
+                }
+            }
+        }
+    }
+
+    fn drag_end(&mut self, cx: &mut Context<Self>) {
+        if self.drag.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    pub fn set_language(&mut self, code: String, cx: &mut Context<Self>) {
+        self.settings.language = code;
+        if let Err(err) = self.settings.save() {
+            self.status = format!("Settings not saved: {err}").into();
+        }
+        cx.notify();
+    }
+
+    // ---- Chrome ----
+
+    fn tab_button(&self, tab: Tab, label: &'static str, cx: &Context<Self>) -> impl IntoElement {
+        let id = SharedString::from(format!("tab-{label}"));
+        button(id, self.tr(label), self.tab == tab).on_click(cx.listener(move |this, _, _, cx| {
+            this.tab = tab;
+            this.preset_menu = false;
+            cx.notify();
+        }))
+    }
+
+    fn top_bar(&self, cx: &Context<Self>) -> impl IntoElement {
+        let play = if self.playing {
+            self.tr("Stop")
+        } else {
+            self.tr("Play")
+        };
+        let meter = (self.peak.clamp(0.0, 1.0) * 80.0).round();
+        let master = (self.project.master_gain * 100.0).round();
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .px_3()
+            .h(px(44.))
+            .bg(rgb(theme::PANEL))
+            .border_b_1()
+            .border_color(rgb(theme::BORDER))
+            .child(
+                div()
+                    .text_color(rgb(theme::ACCENT))
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child("OpenBeats"),
+            )
+            .child(
+                button("play", play, self.playing)
+                    .on_click(cx.listener(|this, _, w, cx| this.toggle_play(&TogglePlay, w, cx))),
+            )
+            .child(
+                button(
+                    "song-mode",
+                    if self.song_mode {
+                        self.tr("Song")
+                    } else {
+                        self.tr("Pattern")
+                    },
+                    self.song_mode,
+                )
+                .on_click(
+                    cx.listener(|this, _, w, cx| this.toggle_song_mode(&ToggleSongMode, w, cx)),
+                ),
+            )
+            .child(
+                div()
+                    .id("bpm")
+                    .px_2()
+                    .py(px(3.))
+                    .rounded_sm()
+                    .bg(rgb(theme::RAISED))
+                    .cursor_ns_resize()
+                    .child(format!("{} {}", self.project.bpm, self.tr("BPM")))
+                    .on_mouse_down(
+                        gpui::MouseButton::Left,
+                        cx.listener(|this, ev: &gpui::MouseDownEvent, _, _| {
+                            this.start_value_drag(
+                                ValueTarget::Bpm,
+                                f32::from(ev.position.y),
+                                0.5,
+                                40.0,
+                                240.0,
+                            )
+                        }),
+                    ),
+            )
+            .child(
+                div()
+                    .id("master")
+                    .px_2()
+                    .py(px(3.))
+                    .rounded_sm()
+                    .bg(rgb(theme::RAISED))
+                    .cursor_ns_resize()
+                    .child(format!("{} {master}%", self.tr("Master")))
+                    .on_mouse_down(
+                        gpui::MouseButton::Left,
+                        cx.listener(|this, ev: &gpui::MouseDownEvent, _, _| {
+                            this.start_value_drag(
+                                ValueTarget::MasterGain,
+                                f32::from(ev.position.y),
+                                0.005,
+                                0.0,
+                                1.25,
+                            )
+                        }),
+                    ),
+            )
+            .child(
+                div()
+                    .w(px(80.))
+                    .h(px(6.))
+                    .rounded_sm()
+                    .bg(rgb(theme::STEP_OFF))
+                    .child(
+                        div()
+                            .h_full()
+                            .rounded_sm()
+                            .w(px(meter))
+                            .bg(rgb(if self.peak > 0.98 {
+                                theme::WARN
+                            } else {
+                                theme::GOOD
+                            })),
+                    ),
+            )
+            .child(div().w(px(12.)))
+            .child(self.tab_button(Tab::Playlist, "Playlist", cx))
+            .child(self.tab_button(Tab::Rack, "Channel rack", cx))
+            .child(self.tab_button(Tab::PianoRoll, "Piano roll", cx))
+            .child(self.tab_button(Tab::Mixer, "Mixer", cx))
+            .child(div().flex_1())
+            .child(
+                button("undo", self.tr("Undo"), false)
+                    .when(!self.history.can_undo(), |b| b.opacity(0.4))
+                    .on_click(cx.listener(|this, _, w, cx| this.undo(&Undo, w, cx))),
+            )
+            .child(
+                button("redo", self.tr("Redo"), false)
+                    .when(!self.history.can_redo(), |b| b.opacity(0.4))
+                    .on_click(cx.listener(|this, _, w, cx| this.redo(&Redo, w, cx))),
+            )
+            .child(
+                button("open", self.tr("Open project…"), false)
+                    .on_click(cx.listener(|this, _, w, cx| this.open_project(&OpenProject, w, cx))),
+            )
+            .child(
+                button("save", self.tr("Save"), self.dirty)
+                    .on_click(cx.listener(|this, _, w, cx| this.save_project(&SaveProject, w, cx))),
+            )
+            .child(self.tab_button(Tab::Settings, "Settings", cx))
+    }
+}
+
+fn safe_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' '))
+        .collect();
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() {
+        "project".into()
+    } else {
+        cleaned.into()
+    }
+}
+
+impl Render for Studio {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let name = match &self.path {
+            Some(p) => p
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned(),
+            None => self.project.name.clone(),
+        };
+        window.set_window_title(&format!(
+            "{}{name} — OpenBeats",
+            if self.dirty { "• " } else { "" }
+        ));
+        let body = match self.tab {
+            Tab::Rack => self.render_rack(cx).into_any_element(),
+            Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
+            Tab::Playlist => self.render_playlist(cx).into_any_element(),
+            Tab::Mixer => self.render_mixer(cx).into_any_element(),
+            Tab::Settings => self.render_settings(cx).into_any_element(),
+        };
+        let weak = cx.entity().downgrade();
+        let status = if self.status.is_empty() {
+            self.tr("Ready")
+        } else {
+            self.status.clone()
+        };
+        div()
+            .track_focus(&self.focus)
+            .key_context("Studio")
+            .on_action(cx.listener(Self::toggle_play))
+            .on_action(cx.listener(Self::save_project))
+            .on_action(cx.listener(Self::save_project_as))
+            .on_action(cx.listener(Self::open_project))
+            .on_action(cx.listener(Self::new_project))
+            .on_action(cx.listener(Self::tempo_up))
+            .on_action(cx.listener(Self::tempo_down))
+            .on_action(cx.listener(Self::undo))
+            .on_action(cx.listener(Self::redo))
+            .on_action(cx.listener(Self::toggle_song_mode))
+            .on_action(cx.listener(|this, _: &ShowPlaylist, _, cx| {
+                this.tab = Tab::Playlist;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &ShowRack, _, cx| {
+                this.tab = Tab::Rack;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &ShowPianoRoll, _, cx| {
+                this.tab = Tab::PianoRoll;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &ShowMixer, _, cx| {
+                this.tab = Tab::Mixer;
+                cx.notify()
+            }))
+            .relative()
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(rgb(theme::BG))
+            .text_color(rgb(theme::TEXT))
+            .text_sm()
+            // Window-wide listeners so drags keep tracking outside the editor.
+            .child(
+                canvas(
+                    |_, _, _| {},
+                    move |_, _, window, _| {
+                        let w = weak.clone();
+                        window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
+                            if phase == DispatchPhase::Bubble {
+                                w.update(cx, |s, cx| s.drag_move(ev.position, cx)).ok();
+                            }
+                        });
+                        let w = weak.clone();
+                        window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
+                            if phase == DispatchPhase::Bubble {
+                                w.update(cx, |s, cx| s.drag_end(cx)).ok();
+                            }
+                        });
+                    },
+                )
+                .absolute()
+                .size_0(),
+            )
+            .child(self.top_bar(cx))
+            .child(div().flex_1().min_h_0().flex().flex_col().child(body))
+            .child(
+                div()
+                    .px_3()
+                    .py_1()
+                    .border_t_1()
+                    .border_color(rgb(theme::BORDER))
+                    .text_color(hsla(theme::MUTED))
+                    .child(status),
+            )
+    }
+}

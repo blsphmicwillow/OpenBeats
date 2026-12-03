@@ -22,6 +22,13 @@ screen into `src-tauri/crates/openbeats-app`.
   and a new updater replaces `tauri-plugin-updater`, keeping the same signed
   feed. The signing key is never handled by automation.
 
+## Keys
+
+Space play/stop · L song/pattern · Up/Down tempo · Ctrl/Cmd+Z undo ·
+Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redo · Ctrl/Cmd+S save (Shift: save as) ·
+Ctrl/Cmd+O open · Ctrl/Cmd+N new · F5 playlist · F6 channel rack ·
+F7 piano roll · F9 mixer.
+
 ## Run it
 
 ```bash
@@ -49,21 +56,21 @@ React app for that area, with tests.
 | Area | React source | GPUI |
 |---|---|---|
 | Project model, open/save `.obeats` (lossless) | `src/model/types.ts`, `store.ts` | Done |
-| Pattern playback snapshot, effect inserts, volume automation | `src/lib/nativeAudio.ts` | Done |
-| Top bar: play/stop, tempo, patterns, open/save, master level | `TopBar.tsx` | Started |
-| Channel rack: steps, mute, solo | `ChannelRack.tsx` | Started |
-| Undo/redo and history snapshots | `store.ts`, `HistoryPanel.tsx` | |
+| Pattern and song playback snapshots, effect inserts, volume automation | `src/lib/nativeAudio.ts` | Done (audio clips and freeze to come) |
+| Top bar: play/stop, song/pattern, tempo and master drag, view tabs, undo/redo, open/save | `TopBar.tsx` | Done (menus, export, record to come) |
+| Channel rack: steps, mute, solo, volume, pan, add from presets, remove, clear, patterns (new, clone, delete, length) | `ChannelRack.tsx` | Done (sample channels, channel settings to come) |
+| Undo/redo and history snapshots | `store.ts`, `HistoryPanel.tsx` | Undo/redo done; snapshots to come |
 | Channel rack: step graph, chance/ratchets, channel settings, presets | `ChannelRack.tsx`, `StepGraph.tsx` | |
-| Piano roll and its tools (quantize, arpeggiate, chords, groove, capture) | `PianoRoll.tsx`, `src/model/*` | |
-| Playlist: tracks, folders, clips, audio clips, markers, song playback | `Playlist.tsx` | |
+| Piano roll and its tools (quantize, arpeggiate, chords, groove, capture) | `PianoRoll.tsx`, `src/model/*` | Editing done (add, move, resize, delete, velocity, transpose, audition); tools to come |
+| Playlist: tracks, folders, clips, audio clips, markers, song playback | `Playlist.tsx` | Pattern clips, tracks, mute/solo, loop, seek and song playback done; audio clips, folders, markers to come |
 | Session view: launcher, follow actions, capture | `SessionView.tsx` | |
-| Mixer: strips, sends, effects, sidechain, freeze, CLAP plugins | `Mixer.tsx`, `EffectEditor.tsx` | |
+| Mixer: strips, sends, effects, sidechain, freeze, CLAP plugins | `Mixer.tsx`, `EffectEditor.tsx` | Faders, pan, mute, solo, routing shown, effect bypass done; effect editing, sends, sidechain, freeze, CLAP to come |
 | Browser: samples, packs, import, preview | `Browser.tsx` | |
 | Recording: MIDI input, MIDI learn, audio recording, count-in | `src/lib/midi*.ts` | |
 | Analyzer, reference track, CPU meter | `Analyzer.tsx` | |
 | Export: WAV/MP3, stems, project bundle | `ExportDialog.tsx` | |
-| Settings, audio devices, keymap, themes | `SettingsDialog.tsx` | |
-| Languages (13 locales) | `src/i18n` | |
+| Settings, audio devices, keymap, themes | `SettingsDialog.tsx` | Language and recent projects done |
+| Languages (13 locales) | `src/i18n` | Done: web dictionaries exported to `assets/i18n`, GPUI-only strings in `assets/i18n-gpui`, coverage test |
 | Tutorial, changelog tab, help | `Tutorial.tsx` | |
 | Crash recovery, autosave | `recovery.rs`, `store.ts` | |
 | Updater (same signed feed), installers in `release.yml` | `src-tauri/src/updater` | |
