@@ -302,7 +302,7 @@ a window that always fits when resized. The full list is in
   - Media bytes are stored in WebView IndexedDB with a SHA-256 integrity hash; desktop playback verifies and mirrors each source into the local app-data cache.
 - **Mixer** with inserts, sends, buses and a master strip; 14 built-in effect types (3-band and 10-band EQ, compressor, limiter, reverb, delay, drive, filter, chorus, phaser, bitcrusher, tremolo, auto pan, ring modulator). The insert rack has **Chain** and **Effects** tabs: browse every effect by category and add it to the selected strip, or edit the loaded chain. All fourteen have native DSP in the CPAL callback. **Web Audio volume/pan automation lanes** have linear, hold and smooth segments and tempo-synced fade-in, tremolo and ducking presets that render into offline bounces. Save a strip's insert chain from the **Chains** menu and recall it on any other strip.
 - **Mixer folders and strip freeze:** group strips under collapsible headers, then rename, recolour, mute, solo or freeze the whole folder. Collapsed folders are restored with layouts. In Song mode, freeze a channel-fed strip to render its channels through its insert chain once and play that audio while the fader, pan, mute, solo, sends, routing and automation stay live. A freeze goes out of date when its notes, clips, instruments or inserts change; the old audio keeps playing with a badge until you refreeze. Frozen audio can be converted to a Playlist clip.
-- **Song / Pattern mode**, metronome, count-in, tempo and swing.
+- **Song / Pattern mode**, metronome, a one- or two-bar recording count-in, tempo and swing.
 - **Bounce** to 16/24-bit WAV at 44.1 or 48 kHz, with optional mastering targets.
 
 ### Native audio engine (Rust)
