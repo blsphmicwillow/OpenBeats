@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "このセンドはフィードバックループになります",
   "Output": "出力",
   "Sends": "センド",
-  "Sidechain": "サイドチェイン"
+  "Sidechain": "サイドチェイン",
+  "Auto": "自動"
 }

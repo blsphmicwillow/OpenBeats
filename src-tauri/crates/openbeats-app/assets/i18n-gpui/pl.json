@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "Ten send utworzyłby pętlę sprzężenia",
   "Output": "Wyjście",
   "Sends": "Wysyłki",
-  "Sidechain": "Sidechain"
+  "Sidechain": "Sidechain",
+  "Auto": "Automatyczna"
 }

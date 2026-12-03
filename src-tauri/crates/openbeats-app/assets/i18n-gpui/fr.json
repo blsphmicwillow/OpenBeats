@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "Cet envoi créerait une boucle de rétroaction",
   "Output": "Sortie",
   "Sends": "Envois",
-  "Sidechain": "Sidechain"
+  "Sidechain": "Sidechain",
+  "Auto": "Auto"
 }

@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "이 센드는 피드백 루프를 만듭니다",
   "Output": "출력",
   "Sends": "센드",
-  "Sidechain": "사이드체인"
+  "Sidechain": "사이드체인",
+  "Auto": "자동"
 }

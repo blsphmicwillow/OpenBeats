@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "Этот посыл создаст петлю обратной связи",
   "Output": "Выход",
   "Sends": "Посылы",
-  "Sidechain": "Сайдчейн"
+  "Sidechain": "Сайдчейн",
+  "Auto": "Авто"
 }

@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "此发送会造成反馈回路",
   "Output": "输出",
   "Sends": "发送",
-  "Sidechain": "侧链"
+  "Sidechain": "侧链",
+  "Auto": "自动"
 }

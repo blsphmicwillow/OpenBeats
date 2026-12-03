@@ -32,5 +32,6 @@
   "That send would create a feedback loop": "Bu gönderim bir geri besleme döngüsü oluşturur",
   "Output": "Çıkış",
   "Sends": "Gönderimler",
-  "Sidechain": "Sidechain"
+  "Sidechain": "Sidechain",
+  "Auto": "Otomatik"
 }

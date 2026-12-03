@@ -145,3 +145,38 @@ fn mixer_strips_effects_routes_and_sends() {
     // Every snapshot still loads in the engine.
     openbeats_app::playback::pattern_playback(&p, 0).unwrap();
 }
+
+#[test]
+fn snapshots_and_diff() {
+    use openbeats_app::snapshots::{diff, Snapshots, LIMIT};
+    let before = openbeats_app::model::ProjectFile::parse(include_str!("fixtures/demo.obeats"))
+        .unwrap()
+        .project;
+    let mut s = Snapshots::default();
+    assert!(s.capture_if_due(&before, 1_000));
+    assert!(!s.capture_if_due(&before, 5_000), "throttled for 20 s");
+    assert!(s.capture_if_due(&before, 21_000));
+    for i in 0..50 {
+        s.capture(&before, "Manual", 30_000 + i);
+    }
+    assert_eq!(s.entries.len(), LIMIT);
+    assert_eq!(s.entries[0].at, 30_049);
+
+    let mut after = before.clone();
+    assert!(diff(&before, &after).is_empty());
+    after.bpm = 128.0;
+    after.channels[0].gain = 0.5;
+    let ch = after.channels[1].id.clone();
+    after.remove_channel(&ch);
+    after.add_strip();
+    let found: Vec<&str> = diff(&before, &after).iter().map(|c| c.template).collect();
+    assert!(found.contains(&"Tempo {from} → {to} BPM"), "{found:?}");
+    assert!(found.contains(&"Channel {name}: level, pan or routing changed"));
+    assert!(found.contains(&"Channel removed: {name}"));
+    assert!(found.contains(&"Mixer strip added: {name}"));
+    let tempo = diff(&before, &after)
+        .into_iter()
+        .find(|c| c.template.starts_with("Tempo"))
+        .unwrap();
+    assert_eq!(tempo.vars[1], ("to", "128".to_string()));
+}

@@ -15,3 +15,4 @@ pub mod playback;
 pub mod presets;
 pub mod render;
 pub mod settings;
+pub mod snapshots;

@@ -55,6 +55,7 @@ pub enum Tab {
     PianoRoll,
     Playlist,
     Mixer,
+    History,
     Settings,
 }
 
@@ -179,6 +180,9 @@ pub struct Studio {
     /// Waveform peaks per media hash, filled on first draw.
     /// Mixer strip shown in the detail panel.
     pub selected_strip: u32,
+    /// History tab: snapshots and the one being compared.
+    pub snapshots: openbeats_app::snapshots::Snapshots,
+    pub comparing: Option<String>,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
@@ -218,6 +222,8 @@ impl Studio {
             scale: 1,
             scale_root: 9,
             selected_strip: 0,
+            snapshots: Default::default(),
+            comparing: None,
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
         }
@@ -231,6 +237,11 @@ impl Studio {
     /// Translated text for a key known only at run time (effect names from data).
     pub fn tr_dyn(&self, key: &str) -> SharedString {
         SharedString::from(i18n::t(&self.settings.language, key).into_owned())
+    }
+
+    /// `trf` for a template known only at run time.
+    pub fn trf_dyn(&self, key: &str, vars: &[(&'static str, String)]) -> SharedString {
+        i18n::tf(&self.settings.language, key, vars).into()
     }
 
     pub fn trf(&self, key: &'static str, vars: &[(&str, String)]) -> SharedString {
@@ -254,6 +265,8 @@ impl Studio {
             .map(|d| d.as_millis() as f64)
             .unwrap_or(0.0);
         self.dirty = true;
+        self.snapshots
+            .capture_if_due(&self.project, openbeats_app::snapshots::now_ms());
         self.push_playback();
         cx.notify();
     }
@@ -931,6 +944,7 @@ impl Studio {
             .child(self.tab_button(Tab::Rack, "Channel rack", cx))
             .child(self.tab_button(Tab::PianoRoll, "Piano roll", cx))
             .child(self.tab_button(Tab::Mixer, "Mixer", cx))
+            .child(self.tab_button(Tab::History, "History", cx))
             .child(div().flex_1())
             .child(
                 button("undo", self.tr("Undo"), false)
@@ -990,6 +1004,7 @@ impl Render for Studio {
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
             Tab::Mixer => self.render_mixer(cx).into_any_element(),
+            Tab::History => self.render_history(cx).into_any_element(),
             Tab::Settings => self.render_settings(cx).into_any_element(),
         };
         let weak = cx.entity().downgrade();
