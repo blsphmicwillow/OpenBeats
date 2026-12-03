@@ -5,6 +5,7 @@ import { Knob } from '../ui/Knob';
 import { Meter } from '../ui/Meter';
 import { IconGear, IconPiano, IconPlus } from '../ui/icons';
 import { PRESETS } from '../model/defaults';
+import { frozenChannelIds } from '../model/freeze';
 import type { Channel, PresetId } from '../model/types';
 
 export function ChannelRack() {
@@ -42,6 +43,7 @@ export function ChannelRack() {
   const totalSteps = Math.max(16, (pattern?.bars ?? 1) * 16);
   const playStep = transport.playing ? transport.step % totalSteps : -1;
   const anySolo = project.channels.some((c) => c.solo);
+  const frozenChannels = frozenChannelIds(project, transport.songMode);
   const selected = project.channels.find((c) => c.id === project.selectedChannel) ?? project.channels[0];
 
   const presetMenuItems = (linked: boolean) =>
@@ -174,6 +176,7 @@ export function ChannelRack() {
 
       <div className="rack-body">
         {project.channels.map((channel, index) => {
+          const frozen = frozenChannels.has(channel.id);
           const notes = pattern?.notes[channel.id] ?? [];
           const visible = !channel.mute && (!anySolo || channel.solo);
           return (
@@ -247,7 +250,12 @@ export function ChannelRack() {
                       S
                     </button>
                   </div>
-                  <Meter stripId={channel.mixer} className="chan-meter" />
+                  {frozen && (
+                    <span className="chan-freeze" title={t('Frozen strip - plays the frozen mix in Song mode')}>
+                      ❄
+                    </span>
+                  )}
+                  <Meter stripId={channel.mixer} className="chan-meter" active={!frozen} />
                 </div>
 
                 <div className="chan-steps" data-tour="steps" role="group" aria-label={`${channel.name} steps`}>

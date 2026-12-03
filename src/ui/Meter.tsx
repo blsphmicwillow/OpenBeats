@@ -1,23 +1,31 @@
 import { useEffect, useRef } from 'react';
 import { engine } from '../audio/engine';
 
-export function Meter({ stripId, horizontal = false, className = '' }: { stripId: number; horizontal?: boolean; className?: string }) {
+export function Meter({ stripId, horizontal = false, className = '', active = true }: { stripId: number; horizontal?: boolean; className?: string; active?: boolean }) {
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!active) {
+      if (el) {
+        if (horizontal) el.style.width = '0%';
+        else el.style.height = '0%';
+      }
+      return;
+    }
     let raf = 0;
     const tick = () => {
-      const el = ref.current;
-      if (el) {
+      const node = ref.current;
+      if (node) {
         const level = engine.level(stripId);
-        if (horizontal) el.style.width = `${Math.min(100, level * 100)}%`;
-        else el.style.height = `${Math.min(100, level * 100)}%`;
+        if (horizontal) node.style.width = `${Math.min(100, level * 100)}%`;
+        else node.style.height = `${Math.min(100, level * 100)}%`;
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [stripId, horizontal]);
+  }, [stripId, horizontal, active]);
 
   return (
     <div className={`meter ${className}`}>

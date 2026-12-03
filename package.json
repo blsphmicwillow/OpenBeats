@@ -26,7 +26,8 @@
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "qa:fit": "node scripts/qa-fit.mjs"
+    "qa:fit": "node scripts/qa-fit.mjs",
+    "qa:freeze": "node scripts/qa-freeze.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",
