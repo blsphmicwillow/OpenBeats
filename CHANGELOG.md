@@ -1,7 +1,7 @@
 # Changelog
 
 The same entries are bundled into the app and shown in the **Changelog** tab, so the notes ship with the build.
-Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `src/lib/version.ts`.
+Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERSION` in `src/lib/version.ts`). The **Unreleased** section is generated into the app by `npm run changelog:sync`; a test fails if either drifts.
 
 ## Unreleased
 
@@ -9,6 +9,10 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 
 - Stem export keeps sidechain ducking. Each stem used to derive its ducks from its own muted copy of the song, where the key strip is silent, so a ducked stem lost the pump and no longer summed to the mix. The schedule now comes from the whole song, and a frozen key strip leaves stems un-ducked exactly as it leaves the mix. Soloing a channel no longer removes the pump either, since stems ignore solos.
 - Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.
+
+### Changelog tab
+
+- The Changelog tab now opens with **In this build**: everything that arrived through automatic updates since the last numbered release, generated from the same notes as `CHANGELOG.md` so the two cannot drift.
 
 ### Recording count-in
 

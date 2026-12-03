@@ -774,4 +774,8 @@ export const ptBR: Record<string, string> = {
   "Clicks before recording starts, then playback begins.": "Cliques antes de a gravação começar; depois a reprodução inicia.",
   "2 bars": "2 compassos",
   "Count-in": "Contagem",
+  "In this build": "Nesta versão",
+  "Since {version}": "Desde {version}",
+  "new": "novo",
+  "Arrived through automatic updates and not yet part of a numbered release.": "Chegou pelas atualizações automáticas e ainda não faz parte de uma versão numerada.",
 };

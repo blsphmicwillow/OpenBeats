@@ -2803,6 +2803,8 @@ input[type='color'] {
 .cl-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 22px; }
 .cl-group-title { font-size: 9px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--accent); margin-bottom: 4px; }
 .cl-group ul { margin: 0; padding-left: 15px; color: var(--dim); font-size: 11px; line-height: 1.55; display: grid; gap: 3px; }
+.cl-group li b { color: var(--text); font-weight: 600; }
+.cl-group li code { font-size: 10px; padding: 0 3px; border-radius: 3px; background: var(--bg-3, rgba(255,255,255,.06)); }
 .cl-foot { margin-top: 18px; color: var(--dim); font-size: 10.5px; line-height: 1.6; }
 .cl-foot code { background: var(--panel2); padding: 1px 4px; border-radius: 4px; }
 

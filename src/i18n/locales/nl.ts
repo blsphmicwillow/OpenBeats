@@ -774,4 +774,8 @@ export const nl: Record<string, string> = {
   "Clicks before recording starts, then playback begins.": "Klikken voordat de opname start, daarna begint het afspelen.",
   "2 bars": "2 maten",
   "Count-in": "Aftellen",
+  "In this build": "In deze build",
+  "Since {version}": "Sinds {version}",
+  "new": "nieuw",
+  "Arrived through automatic updates and not yet part of a numbered release.": "Binnengekomen via automatische updates en nog geen onderdeel van een genummerde release.",
 };

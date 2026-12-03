@@ -774,4 +774,8 @@ export const zhCN: Record<string, string> = {
   "Clicks before recording starts, then playback begins.": "录音开始前先播放节拍声，然后开始播放。",
   "2 bars": "2 小节",
   "Count-in": "预备拍",
+  "In this build": "本构建包含",
+  "Since {version}": "自 {version} 起",
+  "new": "新",
+  "Arrived through automatic updates and not yet part of a numbered release.": "通过自动更新送达，尚未包含在正式编号版本中。",
 };

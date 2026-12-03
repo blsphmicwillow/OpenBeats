@@ -2,6 +2,8 @@ import { useT } from '../i18n/useT';
 import { useApp } from '../store';
 import { APP_VERSION, APP_TAGLINE } from '../lib/version';
 import { CHANGELOG } from '../lib/changelog';
+import { UNRELEASED_GROUPS } from '../lib/changelogUnreleased';
+import type { ReactNode } from 'react';
 import { openExternal } from '../lib/native';
 import { IconDownload, IconWave } from '../ui/icons';
 
@@ -51,8 +53,22 @@ export function Changelog() {
       )}
 
       <div className="cl-list">
+        {UNRELEASED_GROUPS.length > 0 && (
+          <article className="cl-entry latest cl-unreleased">
+            <div className="cl-entry-head">
+              <div className="cl-version">
+                <IconWave size={13} />
+                {t('In this build')}
+              </div>
+              <div className="cl-date">{t('Since {version}', { version: APP_VERSION })}</div>
+              <span className="cl-badge">{t('new')}</span>
+            </div>
+            <h3>{t('Arrived through automatic updates and not yet part of a numbered release.')}</h3>
+            <ChangeGroups groups={UNRELEASED_GROUPS} />
+          </article>
+        )}
         {CHANGELOG.map((entry, index) => (
-          <article className={`cl-entry ${index === 0 ? 'latest' : ''}`} key={entry.version}>
+          <article className={`cl-entry ${index === 0 && UNRELEASED_GROUPS.length === 0 ? 'latest' : ''}`} key={entry.version}>
             <div className="cl-entry-head">
               <div className="cl-version">
                 <IconWave size={13} />
@@ -62,18 +78,7 @@ export function Changelog() {
               {index === 0 && <span className="cl-badge">current</span>}
             </div>
             <h3>{entry.headline}</h3>
-            <div className="cl-groups">
-              {entry.groups.map((group) => (
-                <div className="cl-group" key={group.title}>
-                  <div className="cl-group-title">{group.title}</div>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <ChangeGroups groups={entry.groups} />
           </article>
         ))}
       </div>
@@ -85,4 +90,30 @@ export function Changelog() {
       </div>
     </div>
   );
+}
+
+function ChangeGroups({ groups }: { groups: { title: string; items: string[] }[] }) {
+  return (
+    <div className="cl-groups">
+      {groups.map((group) => (
+        <div className="cl-group" key={group.title}>
+          <div className="cl-group-title">{group.title}</div>
+          <ul>
+            {group.items.map((item) => (
+              <li key={item}>{inlineMarkdown(item)}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Renders the two inline marks the changelog uses: **bold** and `code`. */
+export function inlineMarkdown(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <b key={i}>{part.slice(2, -2)}</b>;
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>;
+    return part;
+  });
 }
