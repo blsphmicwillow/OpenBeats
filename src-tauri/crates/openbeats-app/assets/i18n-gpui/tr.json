@@ -33,5 +33,10 @@
   "Output": "Çıkış",
   "Sends": "Gönderimler",
   "Sidechain": "Sidechain",
-  "Auto": "Otomatik"
+  "Auto": "Otomatik",
+  "Step": "Adım",
+  "Bar": "Ölçü",
+  "Add scene": "Sahne ekle",
+  "Stop all": "Tümünü durdur",
+  "Click a slot to launch it · right-click puts the current pattern in it": "Başlatmak için bir yuvaya tıklayın · sağ tık mevcut paterni yerleştirir"
 }

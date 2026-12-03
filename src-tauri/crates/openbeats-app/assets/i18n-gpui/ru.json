@@ -33,5 +33,10 @@
   "Output": "Выход",
   "Sends": "Посылы",
   "Sidechain": "Сайдчейн",
-  "Auto": "Авто"
+  "Auto": "Авто",
+  "Step": "Шаг",
+  "Bar": "Такт",
+  "Add scene": "Добавить сцену",
+  "Stop all": "Остановить всё",
+  "Click a slot to launch it · right-click puts the current pattern in it": "Щёлкните слот для запуска · правый щелчок помещает в него текущий паттерн"
 }

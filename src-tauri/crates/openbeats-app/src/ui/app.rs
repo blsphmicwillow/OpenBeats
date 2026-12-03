@@ -55,6 +55,7 @@ pub enum Tab {
     PianoRoll,
     Playlist,
     Mixer,
+    Session,
     History,
     Settings,
 }
@@ -183,6 +184,11 @@ pub struct Studio {
     /// History tab: snapshots and the one being compared.
     pub snapshots: openbeats_app::snapshots::Snapshots,
     pub comparing: Option<String>,
+    /// Session view: what plays, whether it drives the transport, and the
+    /// session clock in steps since it started.
+    pub live: openbeats_app::session::Live,
+    pub session_on: bool,
+    pub session_clock: u64,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
@@ -224,6 +230,9 @@ impl Studio {
             selected_strip: 0,
             snapshots: Default::default(),
             comparing: None,
+            live: Default::default(),
+            session_on: false,
+            session_clock: 0,
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
         }
@@ -313,7 +322,9 @@ impl Studio {
         if !self.playing {
             return;
         }
-        let snapshot = if self.song_mode {
+        let snapshot = if self.session_on {
+            openbeats_app::session::playback(&self.project, &self.live, self.session_clock)
+        } else if self.song_mode {
             song_playback(&self.project, self.step)
         } else {
             pattern_playback(&self.project, self.step)
@@ -332,12 +343,14 @@ impl Studio {
             }
             self.playing = false;
             self.peak = 0.0;
+            self.session_on = false;
+            self.live = Default::default();
         } else {
             self.playing = true;
             self.step = 0;
             self.push_playback();
             if self.playing {
-                self.poll(cx);
+                self.poll_transport(cx);
             }
         }
         cx.notify();
@@ -351,7 +364,7 @@ impl Studio {
     }
 
     /// Follows the engine playhead and level while the transport rolls.
-    fn poll(&mut self, cx: &mut Context<Self>) {
+    pub fn poll_transport(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| loop {
             cx.background_executor()
                 .timer(Duration::from_millis(33))
@@ -363,6 +376,9 @@ impl Studio {
                     }
                     if let Some(engine) = &studio.engine {
                         let snap = engine.snapshot();
+                        if studio.session_on {
+                            studio.session_tick(snap.step);
+                        }
                         studio.step = snap.step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
                         if !snap.last_error.is_empty() {
@@ -944,6 +960,7 @@ impl Studio {
             .child(self.tab_button(Tab::Rack, "Channel rack", cx))
             .child(self.tab_button(Tab::PianoRoll, "Piano roll", cx))
             .child(self.tab_button(Tab::Mixer, "Mixer", cx))
+            .child(self.tab_button(Tab::Session, "Session", cx))
             .child(self.tab_button(Tab::History, "History", cx))
             .child(div().flex_1())
             .child(
@@ -1004,6 +1021,7 @@ impl Render for Studio {
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
             Tab::Mixer => self.render_mixer(cx).into_any_element(),
+            Tab::Session => self.render_session(cx).into_any_element(),
             Tab::History => self.render_history(cx).into_any_element(),
             Tab::Settings => self.render_settings(cx).into_any_element(),
         };

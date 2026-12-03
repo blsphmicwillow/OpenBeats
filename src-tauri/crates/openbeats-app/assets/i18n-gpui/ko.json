@@ -33,5 +33,10 @@
   "Output": "출력",
   "Sends": "센드",
   "Sidechain": "사이드체인",
-  "Auto": "자동"
+  "Auto": "자동",
+  "Step": "스텝",
+  "Bar": "마디",
+  "Add scene": "씬 추가",
+  "Stop all": "모두 정지",
+  "Click a slot to launch it · right-click puts the current pattern in it": "슬롯을 클릭하면 실행 · 오른쪽 클릭하면 현재 패턴을 넣습니다"
 }

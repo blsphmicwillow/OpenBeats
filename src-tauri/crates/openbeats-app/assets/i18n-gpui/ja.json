@@ -33,5 +33,10 @@
   "Output": "出力",
   "Sends": "センド",
   "Sidechain": "サイドチェイン",
-  "Auto": "自動"
+  "Auto": "自動",
+  "Step": "ステップ",
+  "Bar": "小節",
+  "Add scene": "シーンを追加",
+  "Stop all": "すべて停止",
+  "Click a slot to launch it · right-click puts the current pattern in it": "スロットをクリックで再生 · 右クリックで現在のパターンを配置"
 }

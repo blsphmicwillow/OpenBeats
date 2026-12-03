@@ -33,5 +33,10 @@
   "Output": "Wyjście",
   "Sends": "Wysyłki",
   "Sidechain": "Sidechain",
-  "Auto": "Automatyczna"
+  "Auto": "Automatyczna",
+  "Step": "Krok",
+  "Bar": "Takt",
+  "Add scene": "Dodaj scenę",
+  "Stop all": "Zatrzymaj wszystko",
+  "Click a slot to launch it · right-click puts the current pattern in it": "Kliknij slot, aby go uruchomić · prawy przycisk wstawia bieżący pattern"
 }

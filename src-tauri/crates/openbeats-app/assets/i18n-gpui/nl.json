@@ -33,5 +33,10 @@
   "Output": "Uitgang",
   "Sends": "Sends",
   "Sidechain": "Sidechain",
-  "Auto": "Automatisch"
+  "Auto": "Automatisch",
+  "Step": "Stap",
+  "Bar": "Maat",
+  "Add scene": "Scène toevoegen",
+  "Stop all": "Alles stoppen",
+  "Click a slot to launch it · right-click puts the current pattern in it": "Klik op een slot om het te starten · rechtsklik zet het huidige patroon erin"
 }
