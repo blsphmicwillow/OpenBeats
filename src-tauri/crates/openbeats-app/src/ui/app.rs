@@ -232,6 +232,9 @@ pub struct Studio {
     pub analyzer: super::analyzer::AnalyzerState,
     pub selected_marker: Option<String>,
     pub text_edit: Option<TextEdit>,
+    /// A snapshot left by a session that ended with unsaved work.
+    pub recovery_offer: Option<String>,
+    recovery_last: String,
 }
 
 impl Studio {
@@ -285,6 +288,9 @@ impl Studio {
             analyzer: Default::default(),
             selected_marker: None,
             text_edit: None,
+            recovery_offer: openbeats_app::recovery::default_path()
+                .and_then(|p| openbeats_app::recovery::read(&p)),
+            recovery_last: String::new(),
         }
     }
 
@@ -475,7 +481,7 @@ impl Studio {
 
     // ---- Files ----
 
-    fn load(&mut self, project: Project, path: Option<PathBuf>) {
+    pub(crate) fn load(&mut self, project: Project, path: Option<PathBuf>) {
         self.project = project;
         self.history.clear();
         self.dirty = false;
@@ -1282,6 +1288,7 @@ impl Render for Studio {
                 .absolute()
                 .size_0(),
             )
+            .children(self.recovery_banner(cx))
             .child(self.top_bar(cx))
             .child(div().flex_1().min_h_0().flex().flex_col().child(body))
             .child(
@@ -1366,5 +1373,89 @@ impl Studio {
             }
         }
         cx.notify();
+    }
+}
+
+impl Studio {
+    /// Every 30 s: snapshot unsaved work, or drop the snapshot once saved.
+    pub fn start_recovery(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(30))
+                .await;
+            let job = this.update(cx, |studio, _| studio.recovery_job());
+            let Ok(job) = job else { break };
+            if let (Some(path), Some(text)) = (openbeats_app::recovery::default_path(), job) {
+                cx.background_executor()
+                    .spawn(async move {
+                        match text {
+                            Some(text) => {
+                                if let Err(e) = openbeats_app::recovery::write(&path, &text) {
+                                    eprintln!(
+                                        "openbeats: could not write the recovery snapshot: {e}"
+                                    );
+                                }
+                            }
+                            None => openbeats_app::recovery::clear(&path),
+                        }
+                    })
+                    .await;
+            }
+        })
+        .detach();
+    }
+
+    /// `Some(Some(text))` to write, `Some(None)` to clear, `None` for nothing.
+    fn recovery_job(&mut self) -> Option<Option<String>> {
+        if self.recovery_offer.is_some() {
+            return None;
+        }
+        if !self.dirty {
+            return (!std::mem::take(&mut self.recovery_last).is_empty()).then_some(None);
+        }
+        let text = ProjectFile::new(self.project.clone()).to_text();
+        if text == self.recovery_last {
+            return None;
+        }
+        self.recovery_last = text.clone();
+        Some(Some(text))
+    }
+
+    fn recovery_banner(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
+        self.recovery_offer.as_ref()?;
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .px_3()
+                .py_1()
+                .bg(rgb(super::widgets::theme::RAISED))
+                .child(self.tr("Recover unsaved work from the last session?"))
+                .child(
+                    super::widgets::button("recover", self.tr("Restore"), true).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            if let Some(text) = this.recovery_offer.take() {
+                                if let Ok(file) = ProjectFile::parse(&text) {
+                                    this.load(file.project, None);
+                                    this.dirty = true;
+                                }
+                            }
+                            cx.notify();
+                        }),
+                    ),
+                )
+                .child(
+                    super::widgets::button("recover-no", self.tr("Discard"), false).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.recovery_offer = None;
+                            if let Some(p) = openbeats_app::recovery::default_path() {
+                                openbeats_app::recovery::clear(&p);
+                            }
+                            cx.notify();
+                        }),
+                    ),
+                ),
+        )
     }
 }

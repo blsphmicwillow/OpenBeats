@@ -53,5 +53,7 @@
   "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Beweeg een knop of fader op je MIDI-controller… (Shift+klik verwijdert een koppeling)",
   "Marker": "Marker",
   "Add marker": "Marker toevoegen",
-  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+slepen op de liniaal stelt de lus in; sleep de randen om aan te passen. M voegt een marker toe; Alt+←/→ springt tussen markers."
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+slepen op de liniaal stelt de lus in; sleep de randen om aan te passen. M voegt een marker toe; Alt+←/→ springt tussen markers.",
+  "Recover unsaved work from the last session?": "Niet-opgeslagen werk van de vorige sessie herstellen?",
+  "Discard": "Verwerpen"
 }

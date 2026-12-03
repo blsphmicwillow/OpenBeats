@@ -15,6 +15,7 @@ pub mod model;
 pub mod note_tools;
 pub mod playback;
 pub mod presets;
+pub mod recovery;
 pub mod render;
 pub mod session;
 pub mod settings;

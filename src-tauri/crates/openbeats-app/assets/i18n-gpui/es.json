@@ -53,5 +53,7 @@
   "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Mueve un mando o fader de tu controlador MIDI… (Mayús+clic elimina un vínculo)",
   "Marker": "Marcador",
   "Add marker": "Añadir marcador",
-  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Mayús+arrastrar en la regla define el bucle; arrastra sus extremos para ajustarlo. M añade un marcador; Alt+←/→ salta entre marcadores."
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Mayús+arrastrar en la regla define el bucle; arrastra sus extremos para ajustarlo. M añade un marcador; Alt+←/→ salta entre marcadores.",
+  "Recover unsaved work from the last session?": "¿Recuperar el trabajo sin guardar de la última sesión?",
+  "Discard": "Descartar"
 }

@@ -53,5 +53,7 @@
   "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDIコントローラーのつまみかフェーダーを動かしてください…（Shift+クリックで解除）",
   "Marker": "マーカー",
   "Add marker": "マーカーを追加",
-  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "ルーラーをShift+ドラッグでループを設定し、端をドラッグして調整します。Mでマーカーを追加、Alt+←/→でマーカー間を移動します。"
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "ルーラーをShift+ドラッグでループを設定し、端をドラッグして調整します。Mでマーカーを追加、Alt+←/→でマーカー間を移動します。",
+  "Recover unsaved work from the last session?": "前回のセッションの未保存の作業を復元しますか？",
+  "Discard": "破棄"
 }

@@ -53,5 +53,7 @@
   "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "请转动 MIDI 控制器上的旋钮或推子…（Shift+单击移除关联）",
   "Marker": "标记",
   "Add marker": "添加标记",
-  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "在标尺上按住 Shift 拖动可设置循环，拖动两端可调整。M 添加标记；Alt+←/→ 在标记间跳转。"
+  "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "在标尺上按住 Shift 拖动可设置循环，拖动两端可调整。M 添加标记；Alt+←/→ 在标记间跳转。",
+  "Recover unsaved work from the last session?": "恢复上次会话中未保存的工作？",
+  "Discard": "丢弃"
 }
