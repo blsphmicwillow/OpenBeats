@@ -11,6 +11,7 @@ use openbeats_app::history::History;
 use openbeats_app::i18n;
 use openbeats_app::model::{Project, ProjectFile};
 use openbeats_app::playback::{pattern_playback, song_playback};
+use openbeats_app::render::{encode_for_path, render, Range};
 use openbeats_app::settings::Settings;
 use openbeats_audio::engine::NativeEngine;
 use std::cell::Cell;
@@ -35,6 +36,7 @@ actions!(
         ShowPianoRoll,
         ShowMixer,
         ToggleSongMode,
+        ExportAudio,
     ]
 );
 
@@ -117,6 +119,7 @@ pub struct Studio {
     pub roll_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_scroll: f64,
+    pub exporting: bool,
 }
 
 impl Studio {
@@ -146,6 +149,7 @@ impl Studio {
             roll_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_scroll: 0.0,
+            exporting: false,
         }
     }
 
@@ -401,6 +405,56 @@ impl Studio {
                 self.status = format!("{}: {err}", self.tr("Could not save the project")).into()
             }
         }
+    }
+
+    /// Renders the song (or the pattern in pattern mode) to a WAV or FLAC file.
+    pub fn export_audio(&mut self, _: &ExportAudio, _: &mut Window, cx: &mut Context<Self>) {
+        if self.exporting {
+            return;
+        }
+        let name = format!("{}.wav", safe_name(&self.project.name));
+        let dir = self
+            .path
+            .as_ref()
+            .and_then(|p| p.parent().map(PathBuf::from))
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        let picked = cx.prompt_for_new_path(&dir, Some(&name));
+        let project = self.project.clone();
+        let range = if self.song_mode {
+            Range::Song
+        } else {
+            Range::Pattern
+        };
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = picked.await else {
+                return;
+            };
+            this.update(cx, |s, cx| {
+                s.exporting = true;
+                s.status = s.tr("Exporting…");
+                cx.notify();
+            })
+            .ok();
+            let target = path.clone();
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let pcm = render(&project, range, |_| true)?;
+                    let bytes = encode_for_path(&pcm, &target)?;
+                    std::fs::write(&target, bytes).map_err(|e| e.to_string())
+                })
+                .await;
+            this.update(cx, |s, cx| {
+                s.exporting = false;
+                s.status = match result {
+                    Ok(()) => format!("{} {}", s.tr("Exported"), path.display()).into(),
+                    Err(err) => format!("{}: {err}", s.tr("Export failed")).into(),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     // ---- Drags ----
@@ -703,6 +757,10 @@ impl Studio {
                     .on_click(cx.listener(|this, _, w, cx| this.open_project(&OpenProject, w, cx))),
             )
             .child(
+                button("export", self.tr("Export"), self.exporting)
+                    .on_click(cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx))),
+            )
+            .child(
                 button("save", self.tr("Save"), self.dirty)
                     .on_click(cx.listener(|this, _, w, cx| this.save_project(&SaveProject, w, cx))),
             )
@@ -763,6 +821,7 @@ impl Render for Studio {
             .on_action(cx.listener(Self::undo))
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::toggle_song_mode))
+            .on_action(cx.listener(Self::export_audio))
             .on_action(cx.listener(|this, _: &ShowPlaylist, _, cx| {
                 this.tab = Tab::Playlist;
                 cx.notify()

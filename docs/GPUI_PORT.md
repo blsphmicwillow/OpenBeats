@@ -26,7 +26,7 @@ screen into `src-tauri/crates/openbeats-app`.
 
 Space play/stop · L song/pattern · Up/Down tempo · Ctrl/Cmd+Z undo ·
 Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redo · Ctrl/Cmd+S save (Shift: save as) ·
-Ctrl/Cmd+O open · Ctrl/Cmd+N new · F5 playlist · F6 channel rack ·
+Ctrl/Cmd+O open · Ctrl/Cmd+N new · Ctrl/Cmd+R export · F5 playlist · F6 channel rack ·
 F7 piano roll · F9 mixer.
 
 ## Run it
@@ -68,7 +68,7 @@ React app for that area, with tests.
 | Browser: samples, packs, import, preview | `Browser.tsx` | |
 | Recording: MIDI input, MIDI learn, audio recording, count-in | `src/lib/midi*.ts` | |
 | Analyzer, reference track, CPU meter | `Analyzer.tsx` | |
-| Export: WAV/MP3, stems, project bundle | `ExportDialog.tsx` | |
+| Export: WAV/MP3, stems, project bundle | `ExportDialog.tsx` | WAV and FLAC of the song or pattern done (native offline render); MP3/OGG/M4A, stems, bundle to come |
 | Settings, audio devices, keymap, themes | `SettingsDialog.tsx` | Language and recent projects done |
 | Languages (13 locales) | `src/i18n` | Done: web dictionaries exported to `assets/i18n`, GPUI-only strings in `assets/i18n-gpui`, coverage test |
 | Tutorial, changelog tab, help | `Tutorial.tsx` | |

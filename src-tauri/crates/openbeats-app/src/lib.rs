@@ -10,4 +10,5 @@ pub mod i18n;
 pub mod model;
 pub mod playback;
 pub mod presets;
+pub mod render;
 pub mod settings;

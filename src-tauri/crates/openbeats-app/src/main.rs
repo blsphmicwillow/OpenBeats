@@ -22,6 +22,7 @@ fn main() {
             KeyBinding::new("up", TempoUp, None),
             KeyBinding::new("down", TempoDown, None),
             KeyBinding::new("l", ToggleSongMode, None),
+            KeyBinding::new("secondary-r", ExportAudio, None),
             KeyBinding::new("f5", ShowPlaylist, None),
             KeyBinding::new("f6", ShowRack, None),
             KeyBinding::new("f7", ShowPianoRoll, None),
