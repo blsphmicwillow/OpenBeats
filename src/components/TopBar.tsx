@@ -10,6 +10,7 @@ import type { MenuItem } from '../model/types';
 import {
   IconCopy,
   IconDownload,
+  IconSliders,
   IconFolder,
   IconGear,
   IconHelp,
@@ -506,7 +507,7 @@ export function TopBar() {
           onMouseEnter={() => hint('Render the arrangement offline to WAV, FLAC, MP3, OGG or M4A.')}
         >
           <IconDownload size={13} />
-          {ui.exporting ? 'Rendering…' : 'Bounce'}
+          <span className="tb-label">{ui.exporting ? 'Rendering…' : 'Bounce'}</span>
         </button>
         <button
           className={`tbtn ${ui.browserOpen ? 'active' : ''}`}
@@ -518,7 +519,8 @@ export function TopBar() {
           <IconFolder size={13} />
         </button>
         <button className="tbtn" onClick={() => setUI({ pluginsOpen: true })} data-tour="plugins" title={t('Browse VST3/CLAP plugins')} aria-label={t('Open plugin library')}>
-          Plugins
+          <IconSliders size={13} />
+          <span className="tb-label">Plugins</span>
         </button>
         <button className="tbtn" onClick={() => setUI({ settingsOpen: true })} title={t('Settings (F11)')} aria-label={t('Open settings')} data-tour="settings">
           <IconGear size={13} />
