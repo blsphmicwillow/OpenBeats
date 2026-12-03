@@ -10,6 +10,12 @@ export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
     ],
   },
   {
+    title: "Languages",
+    items: [
+      "Four new interface languages: **Português (Portugal)**, **Русский**, **Türkçe** and **한국어**, for fourteen in all. Every string in the app, including the new tour, is translated, and the coverage test now guards all thirteen translations.",
+    ],
+  },
+  {
     title: "Tutorial",
     items: [
       "The guided tour is rewritten for today's OpenBeats: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.",
