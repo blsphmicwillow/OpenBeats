@@ -39,7 +39,8 @@
     "qa:stepgraph": "node scripts/qa-stepgraph.mjs",
     "qa:reference": "node scripts/qa-reference.mjs",
     "qa:sidechain": "node scripts/qa-sidechain.mjs",
-    "qa:chordstamp": "node scripts/qa-chordstamp.mjs"
+    "qa:chordstamp": "node scripts/qa-chordstamp.mjs",
+    "qa:tutorial": "node scripts/qa-tutorial.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",

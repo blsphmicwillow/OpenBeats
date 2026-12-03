@@ -3,7 +3,7 @@ import { useApp } from '../store';
 import { APP_VERSION, APP_TAGLINE } from '../lib/version';
 import { CHANGELOG } from '../lib/changelog';
 import { UNRELEASED_GROUPS } from '../lib/changelogUnreleased';
-import type { ReactNode } from 'react';
+import { richText } from '../ui/richText';
 import { openExternal } from '../lib/native';
 import { IconDownload, IconWave } from '../ui/icons';
 
@@ -100,7 +100,7 @@ function ChangeGroups({ groups }: { groups: { title: string; items: string[] }[]
           <div className="cl-group-title">{group.title}</div>
           <ul>
             {group.items.map((item) => (
-              <li key={item}>{inlineMarkdown(item)}</li>
+              <li key={item}>{richText(item)}</li>
             ))}
           </ul>
         </div>
@@ -109,11 +109,3 @@ function ChangeGroups({ groups }: { groups: { title: string; items: string[] }[]
   );
 }
 
-/** Renders the two inline marks the changelog uses: **bold** and `code`. */
-export function inlineMarkdown(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <b key={i}>{part.slice(2, -2)}</b>;
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>;
-    return part;
-  });
-}

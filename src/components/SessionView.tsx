@@ -51,7 +51,7 @@ export function SessionView() {
   };
 
   return (
-    <div className="session-view">
+    <div className="session-view" data-tour="session">
       <div className="session-toolbar">
         <label className="session-quantize">
           {t('Launch')}

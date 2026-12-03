@@ -306,6 +306,7 @@ export function TopBar() {
         </button>
         <button
           className={`tbtn rec ${transport.record ? 'active' : ''}`}
+          data-tour="record"
           onClick={toggleRecord}
           title={t('Record arm (R)')}
           aria-label={t('Record arm')}
@@ -456,6 +457,7 @@ export function TopBar() {
       <div className="tb-group master-group">
         <button
           className="meter-button"
+          data-tour="analyzer"
           onClick={() => setUI({ analyzerOpen: !ui.analyzerOpen })}
           title={t('Master analyzer')}
           aria-label={t('Master analyzer')}
