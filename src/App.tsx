@@ -31,6 +31,7 @@ const HistoryPanel = lazy(() =>
   import('./components/HistoryPanel').then((m) => ({ default: m.HistoryPanel })),
 );
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+const SlicerDialog = lazy(() => import('./components/SlicerDialog').then((m) => ({ default: m.SlicerDialog })));
 const MasterAnalyzer = lazy(() => import('./components/MasterAnalyzer').then((m) => ({ default: m.MasterAnalyzer })));
 const FixMyMix = lazy(() => import('./components/FixMyMix').then((m) => ({ default: m.FixMyMix })));
 const HumToMelody = lazy(() => import('./components/HumToMelody').then((m) => ({ default: m.HumToMelody })));
@@ -513,6 +514,7 @@ export default function App() {
         {ui.inspireOpen && <InspireDialog />}
         {ui.clipProcessOpen && <ClipProcessDialog />}
         {ui.spectralOpen && <SpectralEditor />}
+        {ui.slicerOpen && <SlicerDialog />}
         {ui.exchangeOpen && <ExchangeDialog />}
         {ui.exportOpen && <ExportDialog />}
         {ui.projectHubOpen && <ProjectHub />}

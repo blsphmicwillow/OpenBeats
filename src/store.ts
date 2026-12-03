@@ -42,6 +42,7 @@ import {
 } from './model/freeze';
 import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
 import { freeRecordingTrack } from './model/recordTake';
+import { quantizeSlices, sliceAudioClip } from './model/slicer';
 import { splitAudioClip, splitPatternClip } from './model/clipSplit';
 import {
   pasteAudioClip,
@@ -338,6 +339,8 @@ export interface AppState {
   cutClip(id: string): boolean;
   pasteClipAt(atStep: number): string | null;
   splitClipAt(id: string, atStep: number): boolean;
+  /** Cuts an audio clip at timeline ticks into contiguous clips, optionally snapping each start to a grid. One undo step. */
+  sliceAudioClipAt(id: string, ticks: number[], snapSteps?: number | null): string[];
   addAudioClip(clip: AudioClip): void;
   updateAudioClip(id: string, patch: Partial<AudioClip>, coalesce?: string): void;
   /** Batch edit audio clips in one history entry. */
@@ -587,6 +590,7 @@ export const useApp = create<AppState>((set, get) => ({
     freezing: null,
     clipProcessOpen: null,
     spectralOpen: null,
+    slicerOpen: null,
     clipProcessKind: null,
     exchangeOpen: false,
     exportOpen: false,
@@ -1389,6 +1393,19 @@ export const useApp = create<AppState>((set, get) => ({
     });
     if (newId) get().toast('Clip pasted at the playhead');
     return newId;
+  },
+
+  sliceAudioClipAt(id, ticks, snapSteps) {
+    const clip = get().project.audioClips.find((c) => c.id === id);
+    if (!clip) return [];
+    let parts = sliceAudioClip(clip, ticks, () => uid('ac'));
+    if (parts.length < 2) return [];
+    if (snapSteps) parts = quantizeSlices(parts, snapSteps);
+    get().patchProject((p) => {
+      const index = p.audioClips.findIndex((c) => c.id === id);
+      if (index >= 0) p.audioClips.splice(index, 1, ...parts);
+    });
+    return parts.map((part) => part.id);
   },
 
   splitClipAt(id, atStep) {

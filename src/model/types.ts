@@ -490,6 +490,8 @@ export interface UIState {
   clipProcessOpen: string | null;
   /** Audio clip open in the spectral editor, if any. */
   spectralOpen: string | null;
+  /** Audio clip id open in the Slicer. */
+  slicerOpen: string | null;
   /** Process preselected when the dialog opens (e.g. from “Separate stems…”). */
   clipProcessKind: 'stretch' | 'pitch' | 'denoise' | 'amplify' | 'invert' | 'dc' | 'stems' | null;
   exchangeOpen: boolean;

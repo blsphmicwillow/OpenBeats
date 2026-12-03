@@ -12,6 +12,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### Slicer
+
+- **Slice…** on any Playlist audio clip cuts it into separate clips at its transients (with a sensitivity control) or every 1/16 to 1 bar. The waveform preview shows each cut before you commit.
+- **Snap slices to** a 1/16, 1/8 or 1/4 grid moves each slice onto the beat without stretching it, which tightens a loose drum loop. Slicing is one undo step, and the slices play on both engines like any other clip.
+
 ### Master analyzer
 
 - A floating **Master analyzer** (click the master meter, or **View → Master analyzer**) stays open while you work. It shows a log-frequency spectrum with peak hold and a stereo field (goniometer).

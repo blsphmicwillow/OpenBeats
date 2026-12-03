@@ -651,6 +651,11 @@ export function Playlist() {
         onClick: () => useApp.getState().setUI({ spectralOpen: clip.id }),
       },
       {
+        label: t('Slice…'),
+        disabled: useApp.getState().ui.clipProcessing !== null,
+        onClick: () => useApp.getState().setUI({ slicerOpen: clip.id }),
+      },
+      {
         label: t('Separate stems…'),
         disabled: useApp.getState().ui.clipProcessing !== null,
         onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id, clipProcessKind: 'stems' }),
