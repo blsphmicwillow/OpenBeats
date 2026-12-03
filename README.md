@@ -3,7 +3,7 @@
 **An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, built with a Rust/Tauri desktop shell, a native Rust/CPAL audio engine and a React/Web Audio front end. Linux, Windows and macOS.
 
 [![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/OpenBeats?label=release&color=ffa31a)](https://github.com/blsphmicwillow/OpenBeats/releases/latest)
-[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.1)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
+[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.2)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
@@ -52,21 +52,21 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 
 ---
 
-## Install OpenBeats 1.1.1
+## Install OpenBeats 1.1.2
 
 Every package is built by GitHub Actions and attached to the
-[1.1.1 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.1).
+[1.1.2 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.2).
 No account is required.
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (in this repo) | `cd packaging/arch && yay -Bi .` , see below |
-| Linux (any) | `OpenBeats_1.1.1_amd64.AppImage` | `chmod +x`, then run it |
-| Debian / Ubuntu | `OpenBeats_1.1.1_amd64.deb` | `sudo apt install ./OpenBeats_1.1.1_amd64.deb` |
-| Fedora / RPM | `OpenBeats-1.1.1-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.1_x64-setup.exe` | Run the installer (or use the `.msi`) |
-| macOS (Apple silicon) | `OpenBeats_1.1.1_aarch64.dmg` | Open the DMG and drag OpenBeats to Applications |
-| macOS (Intel) | `OpenBeats_1.1.1_x64.dmg` | Open the DMG and drag OpenBeats to Applications |
+| Linux (any) | `OpenBeats_1.1.2_amd64.AppImage` | `chmod +x`, then run it |
+| Debian / Ubuntu | `OpenBeats_1.1.2_amd64.deb` | `sudo apt install ./OpenBeats_1.1.2_amd64.deb` |
+| Fedora / RPM | `OpenBeats-1.1.2-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm` |
+| Windows 10/11 | `OpenBeats_1.1.2_x64-setup.exe` | Run the installer (or use the `.msi`) |
+| macOS (Apple silicon) | `OpenBeats_1.1.2_aarch64.dmg` | Open the DMG and drag OpenBeats to Applications |
+| macOS (Intel) | `OpenBeats_1.1.2_x64.dmg` | Open the DMG and drag OpenBeats to Applications |
 | Source | `git clone` | [docs/BUILDING.md](docs/BUILDING.md) |
 
 1.1.1 is the first release with an Intel-Mac DMG.
@@ -76,7 +76,7 @@ Full per-platform commands, dependencies and troubleshooting are in
 ### Arch Linux with `yay`
 
 The AUR-ready package lives in [`packaging/arch`](packaging/arch). It installs
-the official 1.1.1 AppImage under `/opt/openbeats`, creates
+the official 1.1.2 AppImage under `/opt/openbeats`, creates
 `/usr/bin/openbeats`, and declares the GTK, GStreamer and PulseAudio runtime it needs.
 
 **Install from this repository now** (works without the AUR):
@@ -122,14 +122,14 @@ ssh -T aur@aur.archlinux.org   # must greet you; needs an AUR SSH key
 git clone ssh://aur@aur.archlinux.org/openbeats-bin.git
 cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO openbeats-bin/
 cd openbeats-bin && git add PKGBUILD .SRCINFO
-git commit -m "openbeats-bin 1.1.1" && git push
+git commit -m "openbeats-bin 1.1.2" && git push
 ```
 
 ### AppImage (portable Linux)
 
 ```bash
 curl -L -o OpenBeats.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.AppImage
+  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.AppImage
 chmod +x OpenBeats.AppImage
 ./OpenBeats.AppImage
 ```
@@ -144,8 +144,8 @@ and retry; `--appimage-extract-and-run` also bypasses the FUSE mount.
 ### Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.deb
-sudo apt install ./OpenBeats_1.1.1_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.deb
+sudo apt install ./OpenBeats_1.1.2_amd64.deb
 openbeats
 ```
 
@@ -156,7 +156,7 @@ should not need to install audio plugins by hand.
 ### Fedora
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm
+sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm
 openbeats
 ```
 
@@ -165,7 +165,7 @@ server, so no separate multimedia package list is required.
 
 ### Windows
 
-1. Download `OpenBeats_1.1.1_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `OpenBeats_1.1.2_x64-setup.exe` (or the `.msi`) from the release.
 2. Run it. Current installers use the WebView2 download bootstrapper: if
    WebView2 is missing, setup downloads it once, so allow network access on the
    first install.
@@ -174,7 +174,7 @@ server, so no separate multimedia package list is required.
 
 ### macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.1_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.1_x64.dmg` (Intel) and open it.
+1. Download `OpenBeats_1.1.2_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.2_x64.dmg` (Intel) and open it.
 2. Drag **OpenBeats** into **Applications**.
 3. The DMG is not notarised, so on first launch use **Control-click → Open**, or
    run `xattr -dr com.apple.quarantine /Applications/OpenBeats.app`.
@@ -253,7 +253,7 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Yes, from 1.1.1: `OpenBeats_1.1.1_x64.dmg`, next to the Apple silicon DMG. CI
+Yes, from 1.1.1: `OpenBeats_1.1.2_x64.dmg`, next to the Apple silicon DMG. CI
 builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
@@ -267,15 +267,16 @@ updates automatically**. deb/rpm installs ask for your password once per update.
 Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
 the app only notifies you and links to the release.
 
-**What is new in 1.1.1?**
-Audio-clip editing: time stretch, pitch shift, noise reduction, amplify, invert
-and DC removal on any Playlist audio clip, a **spectral editor**, and on-device
-**stem separation** (drums, bass, vocals, other). Every edit runs off the UI
-thread and one Undo restores the original. History can compare any snapshot with
-the current project. Six new languages (Italiano, Português (Brasil), Nederlands,
-Polski, 日本語, 简体中文), an Intel Mac DMG, and Lizard (lizardman124) credited
-as a main developer. Since 1.1.1, `main` also ships signed automatic updates and
-a window that always fits when resized. The full list is in
+**What is new in 1.1.2?**
+Everything that reached `main` through automatic updates since 1.1.1, in one
+installer: a **Session** clip launcher, **MIDI keyboard** input and recording
+with count-in, **audio recording** onto the Playlist, a **master analyzer** with
+LUFS, the **slicer**, **stem export**, **sidechain ducking**, a loudness-matched
+**reference track**, **MIDI learn**, a step **velocity graph**, piano roll
+selection tools, chord stamps and ghost notes, mixer folders and strip freeze, and
+signed automatic updates. Four more languages (Português (Portugal), Русский,
+Türkçe, 한국어), a rewritten guided tour, and fixes for export mixing, stem
+sidechains and the top bar at mid-size windows. The full list is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ---

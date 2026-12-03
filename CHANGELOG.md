@@ -5,6 +5,8 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-03
+
 ### Fixed
 
 - The top bar fits the window again. Between 1024 and 1919 px wide it ran wider than the screen, so Bounce, Plugins, Settings and Help scrolled out of reach (at 1440 px the bar needed about 1710 px). It now sheds the GPL chip, the logo wordmark, the Bounce and Plugins labels (their icons stay), the time signature and undo/redo, in that order, as the window narrows.
