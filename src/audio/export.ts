@@ -162,10 +162,13 @@ export function duckTimes(
 ): number[] {
   const key = strip.sidechain;
   if (!key || key.amount <= 0 || !duckTargets(project, key.from).some((s) => s.id === strip.id)) return [];
+  // A frozen key plays from its freeze buffer, so the mix schedules no ducks
+  // for it; stems have to follow the same rule to sum back.
+  const frozen = frozenChannelIds(project, true);
   const times: number[] = [];
   for (const event of events) {
     const channel = project.channels.find((candidate) => candidate.id === event.channelId);
-    if (!channel || channel.mixer !== key.from || !isChannelAudible(project, channel.id)) continue;
+    if (!channel || channel.mixer !== key.from || frozen.has(channel.id) || !isChannelAudible(project, channel.id)) continue;
     times.push(event.step * stepSec + swingOffset(event.step, project.swing, stepSec));
   }
   return times.sort((a, b) => a - b);
@@ -216,8 +219,8 @@ async function renderMixerStrip(
   processPlugin: OfflinePluginProcessor,
   anySolo: boolean,
   frozenChannels: Set<string>,
-  duckProject: Project = project,
-  duckEvents: ReturnType<typeof songEvents> = events,
+  duckProject: Project,
+  duckEvents: ReturnType<typeof songEvents>,
 ): Promise<AudioBuffer> {
   const OfflineCtor = offlineContextConstructor();
   const frozen = activeFrozenStrips(project, true).has(strip.id);
@@ -668,10 +671,12 @@ export async function renderSongToBuffer(
 
   if (opts.duckSource) {
     // Schedule the pump from the song as heard, not from this stem, where the
-    // key strip's channels are muted.
+    // key strip's channels are muted. A frozen key schedules no ducks in the
+    // mix, so it must not duck the stems either.
+    const duckFrozen = frozenChannelIds(opts.duckSource, true);
     for (const event of songEvents(opts.duckSource)) {
       const channel = opts.duckSource.channels.find((c) => c.id === event.channelId);
-      if (!channel || !isChannelAudible(opts.duckSource, channel.id)) continue;
+      if (!channel || duckFrozen.has(channel.id) || !isChannelAudible(opts.duckSource, channel.id)) continue;
       const when = event.step * stepSec + swingOffset(event.step, project.swing, stepSec);
       scheduleDucks(graph, project, channel.mixer, when);
     }
