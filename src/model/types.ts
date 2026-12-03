@@ -423,6 +423,8 @@ export interface Settings {
   /** Native output/input choice and per-device levels. */
   audio: AudioPreferences;
   midi: MidiPreferences;
+  /** Bars of metronome before a recording starts: 0 (off), 1 or 2. */
+  countInBars: 0 | 1 | 2;
   reduceMotion: boolean;
   /** Stronger borders and text for low-vision use. */
   highContrast: boolean;

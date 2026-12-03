@@ -770,4 +770,8 @@ export const de: Record<string, string> = {
   "Minor 9": "Moll 9",
   "Power (5th)": "Power (Quinte)",
   "Octave": "Oktave",
+  "Recording count-in": "Einzähler bei Aufnahme",
+  "Clicks before recording starts, then playback begins.": "Klicks vor dem Aufnahmestart, danach beginnt die Wiedergabe.",
+  "2 bars": "2 Takte",
+  "Count-in": "Einzähler",
 };

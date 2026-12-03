@@ -770,4 +770,8 @@ export const zhCN: Record<string, string> = {
   "Minor 9": "小九",
   "Power (5th)": "强力（五度）",
   "Octave": "八度",
+  "Recording count-in": "录音预备拍",
+  "Clicks before recording starts, then playback begins.": "录音开始前先播放节拍声，然后开始播放。",
+  "2 bars": "2 小节",
+  "Count-in": "预备拍",
 };

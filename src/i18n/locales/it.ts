@@ -770,4 +770,8 @@ export const it: Record<string, string> = {
   "Minor 9": "Minore 9",
   "Power (5th)": "Power (quinta)",
   "Octave": "Ottava",
+  "Recording count-in": "Conteggio prima della registrazione",
+  "Clicks before recording starts, then playback begins.": "Click prima dell'inizio della registrazione, poi parte la riproduzione.",
+  "2 bars": "2 battute",
+  "Count-in": "Conteggio",
 };

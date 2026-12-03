@@ -899,6 +899,7 @@ export function SettingsDialog() {
 function MidiPanel() {
   const t = useT();
   const midi = useApp((s) => s.settings.midi);
+  const countInBars = useApp((s) => s.settings.countInBars);
   const patchSettings = useApp((s) => s.patchSettings);
   const [devices, setDevices] = useState<string[] | null>(null);
   const [error, setError] = useState('');
@@ -965,6 +966,23 @@ function MidiPanel() {
           <button className="btn ghost" disabled={!supported} onClick={refresh}>
             {t('Refresh')}
           </button>
+        </div>
+      </div>
+      <div className="field">
+        <div className="field-label">
+          {t('Recording count-in')}
+          <small>{t('Clicks before recording starts, then playback begins.')}</small>
+        </div>
+        <div className="field-control">
+          <select
+            aria-label={t('Recording count-in')}
+            value={countInBars}
+            onChange={(e) => patchSettings({ countInBars: Number(e.target.value) as 0 | 1 | 2 })}
+          >
+            <option value={0}>{t('Off')}</option>
+            <option value={1}>{t('1 bar')}</option>
+            <option value={2}>{t('2 bars')}</option>
+          </select>
         </div>
       </div>
       <div className="field">

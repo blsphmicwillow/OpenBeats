@@ -770,4 +770,8 @@ export const ja: Record<string, string> = {
   "Minor 9": "マイナー9",
   "Power (5th)": "パワー（5度）",
   "Octave": "オクターブ",
+  "Recording count-in": "録音前のカウントイン",
+  "Clicks before recording starts, then playback begins.": "録音開始前にクリックを鳴らし、その後再生が始まります。",
+  "2 bars": "2小節",
+  "Count-in": "カウントイン",
 };

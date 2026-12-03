@@ -613,6 +613,7 @@ export function defaultSettings(): Settings {
     autosaveMinutes: 2,
     discordRpc: true,
     midi: { enabled: true, device: '', snapRecording: true },
+    countInBars: 0,
     keymap: { ...DEFAULT_KEYMAP },
     tutorialDone: false,
     sweepDemo: false,

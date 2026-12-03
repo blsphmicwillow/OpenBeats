@@ -296,6 +296,11 @@ export function TopBar() {
         >
           <IconPlay />
         </button>
+        {transport.countIn !== null && (
+          <span className="count-in" role="status" aria-label={t('Count-in')}>
+            {transport.countIn}
+          </span>
+        )}
         <button className="tbtn" onClick={rewind} title={t('Stop and return to the start')} aria-label={t('Stop')} onMouseEnter={() => hint('Stop and return to bar 1.')}>
           <IconStop />
         </button>

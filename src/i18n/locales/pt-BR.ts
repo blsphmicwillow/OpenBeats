@@ -770,4 +770,8 @@ export const ptBR: Record<string, string> = {
   "Minor 9": "Menor 9",
   "Power (5th)": "Power (quinta)",
   "Octave": "Oitava",
+  "Recording count-in": "Contagem antes da gravação",
+  "Clicks before recording starts, then playback begins.": "Cliques antes de a gravação começar; depois a reprodução inicia.",
+  "2 bars": "2 compassos",
+  "Count-in": "Contagem",
 };
