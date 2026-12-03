@@ -11,6 +11,17 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 - Stem export keeps sidechain ducking. Each stem used to derive its ducks from its own muted copy of the song, where the key strip is silent, so a ducked stem lost the pump and no longer summed to the mix. The schedule now comes from the whole song, and a frozen key strip leaves stems un-ducked exactly as it leaves the mix. Soloing a channel no longer removes the pump either, since stems ignore solos.
 - Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.
 
+### Step chance, ratchets and conditions
+
+- Right-click a lit step in the Channel rack for **Chance** (100/75/50/25/10%), **Ratchet** (×2 to ×8 retriggers inside the step) and **Condition** (play only on loop 1 of 2, 2 of 4, 8 of 8 …). The step's lit part shows its chance and a corner tag shows a ratchet or condition.
+- Chance is seeded, so playback, the desktop engine and every export play the same take. **Re-roll chance steps** in the same menu rolls them all again, as one undo step.
+- Right-clicking a step no longer clears the whole channel straight away; **Clear notes in this pattern** is in the step menu instead.
+
+### Engine parity
+
+- The desktop engine now swings odd 16ths exactly as the browser engine and WAV export do. It used to ignore **Swing**.
+- Notes between grid lines (1/32, 1/64 and triplet positions from the piano roll) now start on time in both engines. The browser engine skipped them, and the desktop engine rounded them to the nearest 16th.
+
 ### Session view
 
 - **Follow actions**: right-click a slot → **Follow action** to make a track move on by itself after 1, 2, 4, 8 or 16 bars: to the next or previous slot (wrapping round), the first, a random one, any other one, the same slot again, or stop. Slots show their action as a small badge, and a launch you queue yourself always wins.

@@ -7,7 +7,17 @@ import { StepGraph } from './StepGraph';
 import { IconGear, IconPiano, IconPlus } from '../ui/icons';
 import { PRESETS } from '../model/defaults';
 import { frozenChannelIds } from '../model/freeze';
-import type { Channel, PresetId } from '../model/types';
+import type { Channel, MenuItem, Note, PresetId } from '../model/types';
+import {
+  CHANCE_PRESETS,
+  CONDITION_PRESETS,
+  noteChance,
+  noteCondition,
+  noteRatchet,
+  stepLogicLabel,
+} from '../model/stepLogic';
+
+const RATCHETS = [1, 2, 3, 4, 6, 8];
 
 export function ChannelRack() {
   const t = useT();
@@ -61,6 +71,63 @@ export function ChannelRack() {
   const linkedMenu = (e: React.MouseEvent) => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     openMenu(rect.left, rect.bottom + 3, presetMenuItems(true));
+  };
+
+  /**
+   * Right-click on a step: chance, ratchet and trig condition for a lit
+   * step; for an empty one, only the channel-wide actions.
+   */
+  const stepMenu = (e: React.MouseEvent, channel: Channel, step: number, note: Note | undefined) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const { setStepLogic, rerollChance } = useApp.getState();
+    const items: MenuItem[] = [];
+    if (note) {
+      const chance = noteChance(note);
+      const ratchet = noteRatchet(note);
+      const cond = noteCondition(note);
+      items.push(
+        {
+          label: `${t('Chance')}: ${Math.round(chance * 100)}%`,
+          submenu: CHANCE_PRESETS.map((value) => ({
+            label: `${Math.round(value * 100)}%`,
+            checked: Math.abs(chance - value) < 0.001,
+            onClick: () => setStepLogic(channel.id, step, { chance: value }),
+          })),
+        },
+        {
+          label: `${t('Ratchet')}: ×${ratchet}`,
+          submenu: RATCHETS.map((value) => ({
+            label: value === 1 ? t('Off') : `×${value}`,
+            checked: ratchet === value,
+            onClick: () => setStepLogic(channel.id, step, { ratchet: value }),
+          })),
+        },
+        {
+          label: `${t('Condition')}: ${cond ? `${cond.n}:${cond.of}` : t('Always')}`,
+          submenu: [
+            { label: t('Always'), checked: !cond, onClick: () => setStepLogic(channel.id, step, { cond: undefined }) },
+            { separator: true },
+            ...CONDITION_PRESETS.map((value) => ({
+              label: t('Loop {n} of {of}', { n: value.n, of: value.of }),
+              checked: cond?.n === value.n && cond?.of === value.of,
+              onClick: () => setStepLogic(channel.id, step, { cond: value }),
+            })),
+          ],
+        },
+        {
+          label: t('Reset step'),
+          disabled: !stepLogicLabel(note),
+          onClick: () => setStepLogic(channel.id, step, { chance: 1, ratchet: 1, cond: undefined }),
+        },
+        { separator: true },
+      );
+    }
+    items.push(
+      { label: t('Re-roll chance steps'), onClick: () => rerollChance() },
+      { label: t('Clear notes in this pattern'), danger: true, onClick: () => clearChannelSteps(channel.id) },
+    );
+    openMenu(e.clientX, e.clientY, items);
   };
 
   const rowMenu = (e: React.MouseEvent, channel: Channel) => {
@@ -269,24 +336,31 @@ export function ChannelRack() {
 
                 <div className="chan-steps" data-tour="steps" role="group" aria-label={`${channel.name} steps`}>
                   {Array.from({ length: totalSteps }, (_, step) => {
-                    const on = notes.some((n) => Math.abs(n.start - step) < 0.01);
+                    const note = notes.find((n) => Math.abs(n.start - step) < 0.01);
+                    const on = Boolean(note);
+                    const logic = note ? stepLogicLabel(note) : '';
+                    const chance = note ? noteChance(note) : 1;
                     return (
                       <button
                         key={step}
-                        className={`step ${step % 4 === 0 ? 'beat' : ''} ${on ? 'on' : ''} ${playStep === step ? 'playhead' : ''}`}
-                        style={{ opacity: visible ? 1 : 0.35 }}
+                        className={`step ${step % 4 === 0 ? 'beat' : ''} ${on ? 'on' : ''} ${playStep === step ? 'playhead' : ''} ${logic ? 'has-logic' : ''}`}
+                        style={{
+                          opacity: visible ? 1 : 0.35,
+                          ...(logic ? { ['--chance' as string]: String(chance) } : {}),
+                        }}
+                        data-logic={logic ? (note!.ratchet && note!.ratchet > 1 ? `×${note!.ratchet}` : noteCondition(note!) ? '◐' : '%') : undefined}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!on) previewChannel(channel);
                           toggleStep(channel.id, step);
                         }}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          clearChannelSteps(channel.id);
-                        }}
-                        title={`Step ${step + 1} — click to toggle, right-click clears the channel`}
-                        aria-label={`${channel.name} step ${step + 1}${on ? ', active' : ''}`}
+                        onContextMenu={(e) => stepMenu(e, channel, step, note)}
+                        title={
+                          logic
+                            ? t('Step {step}: {logic}. Right-click for chance, ratchet and condition.', { step: step + 1, logic })
+                            : t('Step {step}: click to toggle, right-click for chance, ratchet and condition.', { step: step + 1 })
+                        }
+                        aria-label={`${channel.name} step ${step + 1}${on ? ', active' : ''}${logic ? `, ${logic}` : ''}`}
                         aria-pressed={on}
                       />
                     );

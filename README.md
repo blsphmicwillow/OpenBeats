@@ -293,6 +293,7 @@ a window that always fits when resized. The full list is in
 - **Sidechain ducking** , any mixer insert can duck from another (kick → bass), with a depth knob, in the desktop engine and in Web Audio.
 - **Reference track A/B** , flip between your mix and a finished song in sync with the transport, with loudness matching so you compare the balance and not the volume.
 - **Step graph** , draw per-step velocities under the channel rack's step buttons, with one undo per stroke.
+- **Step chance, ratchets and conditions** , right-click a step for a seeded play chance, ×2–×8 retriggers, or a loop condition such as 1:4; playback, the desktop engine and exports all agree.
 - **MIDI learn** , right-click a fader or knob, move a control on your MIDI controller, and it drives that fader or knob from then on.
 - **Stem export** , one 32-bit WAV per mixer insert (and one for audio clips), pre-master and the same length, in a single `.zip`.
 - **Session view (clip launcher)**, a scenes × tracks grid of pattern slots with bar-, beat- or 1/16-quantized launching, scene launch and per-track stop, per-slot **follow actions** (next, previous, first, random, other, again or stop after N bars), and **Capture to Playlist** to record a performance as clips.

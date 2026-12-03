@@ -209,7 +209,15 @@ pub struct Sequencer {
     last_emitted: Option<u32>,
     playing: bool,
     finished: bool,
+    /// Triggers that start after their step line (swing, notes between grid
+    /// lines, ratchets), with the frames left until they sound.
+    pending: Vec<(f64, Trigger)>,
 }
+
+/// Most delayed triggers held at once; beyond this they sound on the step.
+const PENDING_CAPACITY: usize = 256;
+/// Same limit as the Web Audio scheduler's swing clamp.
+const MAX_SWING: f32 = 0.85;
 
 impl Sequencer {
     pub fn new(project: PlaybackProject, sample_rate: f32) -> Self {
@@ -228,6 +236,7 @@ impl Sequencer {
             last_emitted: None,
             playing: true,
             finished: false,
+            pending: Vec::with_capacity(PENDING_CAPACITY),
         }
     }
 
@@ -268,6 +277,7 @@ impl Sequencer {
         self.last_emitted = None;
         self.playing = true;
         self.finished = false;
+        self.pending.clear();
     }
 
     /// Advances by one frame and returns the triggers that start on the new step.
@@ -284,11 +294,34 @@ impl Sequencer {
             return;
         }
         self.frame_in_step += 1.0;
+        if !self.pending.is_empty() {
+            let mut i = 0;
+            while i < self.pending.len() {
+                self.pending[i].0 -= 1.0;
+                if self.pending[i].0 <= 0.0 {
+                    triggers.push(self.pending.swap_remove(i).1);
+                } else {
+                    i += 1;
+                }
+            }
+        }
         if self.frame_in_step < self.samples_per_step {
             return;
         }
         self.frame_in_step -= self.samples_per_step;
         self.advance_step(triggers);
+    }
+
+    /// Frames after the step line that a note starting at `start` sounds:
+    /// its offset inside the step plus swing on odd steps, as Web Audio does.
+    fn delay_frames(&self, start: f32, step: u32) -> f64 {
+        let inside = (start - step as f32).clamp(0.0, 0.999);
+        let swing = if step % 2 == 1 {
+            0.5 * self.project.swing.clamp(0.0, MAX_SWING)
+        } else {
+            0.0
+        };
+        (inside + swing) as f64 * self.samples_per_step
     }
 
     fn advance_step(&mut self, triggers: &mut Vec<Trigger>) {
@@ -305,8 +338,18 @@ impl Sequencer {
         let audible = self.project.audible();
         let step_sec = self.samples_per_step as f32 / self.sample_rate;
 
-        for note in &self.notes {
-            if note.start.round() as u32 != current {
+        for n in 0..self.notes.len() {
+            let note = &self.notes[n];
+            // A note belongs to the step it starts in; the remainder (and
+            // swing) delays it inside that step. Float noise next to a grid
+            // line snaps onto it, as in the Web Audio sequencer.
+            let raw = note.start.max(0.0);
+            let start = if (raw - raw.round()).abs() < 0.001 {
+                raw.round()
+            } else {
+                raw
+            };
+            if start.floor() as u32 != current {
                 continue;
             }
             let Some(index) = self
@@ -320,14 +363,20 @@ impl Sequencer {
             if !audible.get(index).copied().unwrap_or(false) {
                 continue;
             }
-            triggers.push(Trigger {
+            let trigger = Trigger {
                 channel_index: index,
                 pitch: note.pitch,
                 velocity: note.vel,
                 duration_sec: (note.len.max(0.25) * step_sec * 0.96).max(0.01),
                 gain: note.gain.max(0.0),
                 pan: note.pan.clamp(-1.0, 1.0),
-            });
+            };
+            let delay = self.delay_frames(start, current);
+            if delay >= 1.0 && self.pending.len() < PENDING_CAPACITY {
+                self.pending.push((delay, trigger));
+            } else {
+                triggers.push(trigger);
+            }
         }
 
         self.step += 1;
@@ -445,6 +494,92 @@ mod tests {
         let mut p = project();
         p.bpm = 0.0;
         assert!(PlaybackProject::from_json(&serde_json::to_string(&p).unwrap()).is_err());
+    }
+
+    fn note(pitch: u8, start: f32) -> PlaybackNote {
+        PlaybackNote {
+            channel: "kick".into(),
+            pitch,
+            start,
+            len: 0.5,
+            vel: 1.0,
+            gain: 1.0,
+            pan: 0.0,
+        }
+    }
+
+    /// Frame index of every trigger, by pitch, over `frames` ticks.
+    fn fire_frames(seq: &mut Sequencer, frames: usize) -> Vec<(usize, u8)> {
+        let mut out = Vec::new();
+        let mut buf = Vec::new();
+        for frame in 0..frames {
+            seq.tick_into(&mut buf);
+            out.extend(buf.iter().map(|t| (frame, t.pitch)));
+        }
+        out
+    }
+
+    #[test]
+    fn notes_between_grid_lines_sound_at_their_offset() {
+        // 8 steps per second at 8 kHz: 1000 frames per step.
+        let mut p = project();
+        p.notes = vec![
+            note(36, 0.0),
+            note(40, 2.0),
+            note(41, 2.5),
+            note(42, 3.25),
+            note(43, 4.0 + 1.0 / 3.0),
+            note(44, 4.999_99),
+        ];
+        let mut seq = Sequencer::new(p, 8_000.0);
+        let fired = fire_frames(&mut seq, 8_000);
+        let at = |pitch: u8| {
+            fired
+                .iter()
+                .find(|(_, p)| *p == pitch)
+                .map(|(f, _)| *f)
+                .unwrap()
+        };
+        let zero = at(36);
+        assert_eq!(at(40) - zero, 2_000);
+        // Ratchet retriggers and 1/64 notes no longer snap to the step.
+        assert!((at(41) as i64 - zero as i64 - 2_500).abs() <= 1);
+        assert!((at(42) as i64 - zero as i64 - 3_250).abs() <= 1);
+        // Triplet ratchets keep their thirds; float noise snaps to the line.
+        assert!((at(43) as i64 - zero as i64 - 4_333).abs() <= 1);
+        assert_eq!(at(44) - zero, 5_000);
+    }
+
+    #[test]
+    fn swing_delays_odd_steps_like_web_audio() {
+        let mut p = project();
+        p.swing = 0.5;
+        p.notes = vec![note(36, 0.0), note(37, 1.0), note(38, 2.0)];
+        let mut seq = Sequencer::new(p, 8_000.0);
+        let fired = fire_frames(&mut seq, 8_000);
+        let at = |pitch: u8| {
+            fired
+                .iter()
+                .find(|(_, p)| *p == pitch)
+                .map(|(f, _)| *f)
+                .unwrap()
+        };
+        let zero = at(36);
+        // Odd 16ths move by half a step × swing; even ones stay on the grid.
+        assert!((at(37) as i64 - zero as i64 - 1_250).abs() <= 1);
+        assert_eq!(at(38) - zero, 2_000);
+    }
+
+    #[test]
+    fn seeking_drops_triggers_still_waiting_inside_a_step() {
+        let mut p = project();
+        p.notes = vec![note(41, 0.5)];
+        let mut seq = Sequencer::new(p, 8_000.0);
+        // Reach step 0's line: the note is now waiting 500 frames.
+        let early = fire_frames(&mut seq, 1_100);
+        assert!(early.is_empty());
+        seq.seek(8);
+        assert!(fire_frames(&mut seq, 2_000).is_empty());
     }
 
     #[test]
