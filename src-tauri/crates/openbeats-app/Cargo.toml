@@ -21,7 +21,7 @@ required-features = ["ui"]
 # The window. Off for `cargo test` so the model and conversion tests build
 # without GPU or windowing libraries.
 default = ["ui"]
-ui = ["dep:gpui", "dep:env_logger", "openbeats-audio/device"]
+ui = ["dep:gpui", "dep:env_logger", "dep:midir", "openbeats-audio/device"]
 
 [dependencies]
 openbeats-audio = { path = "../openbeats-audio", features = ["decode", "mp3"] }
@@ -32,6 +32,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 gpui = { version = "0.2.2", optional = true }
 env_logger = { version = "0.11", optional = true }
+# MIDI keyboard input (the Tauri shell uses the same crate).
+midir = { version = "0.10", optional = true }
 
 # Its own workspace while the Tauri app still ships (see docs/GPUI_PORT.md).
 [workspace]

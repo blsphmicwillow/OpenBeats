@@ -189,6 +189,16 @@ pub struct Studio {
     pub live: openbeats_app::session::Live,
     pub session_on: bool,
     pub session_clock: u64,
+    /// MIDI keyboard: open ports, Record, the take being recorded (take,
+    /// channel, wrote yet), when the playhead last moved, and MIDI learn.
+    pub midi: Option<super::midi_input::MidiIn>,
+    pub recording: bool,
+    pub take: Option<(openbeats_app::midi::Take, String, bool)>,
+    pub step_at: Instant,
+    pub midi_learn: Option<openbeats_app::midi::Target>,
+    /// Port and output device names, listed on demand in Settings.
+    pub midi_ports: Vec<String>,
+    pub audio_devices: Vec<String>,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
@@ -233,6 +243,13 @@ impl Studio {
             live: Default::default(),
             session_on: false,
             session_clock: 0,
+            midi: None,
+            recording: false,
+            take: None,
+            step_at: Instant::now(),
+            midi_learn: None,
+            midi_ports: Vec::new(),
+            audio_devices: Vec::new(),
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
         }
@@ -280,6 +297,14 @@ impl Studio {
         cx.notify();
     }
 
+    /// An edit that joins the previous undo step (the rest of a MIDI take).
+    pub fn edit_quiet(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Project)) {
+        f(&mut self.project);
+        self.dirty = true;
+        self.push_playback();
+        cx.notify();
+    }
+
     pub fn undo(&mut self, _: &Undo, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(prev) = self.history.undo(&self.project) {
             self.project = prev;
@@ -310,7 +335,7 @@ impl Studio {
 
     // ---- Transport ----
 
-    fn engine(&mut self) -> Result<&NativeEngine, String> {
+    pub fn engine(&mut self) -> Result<&NativeEngine, String> {
         if self.engine.is_none() {
             self.engine = Some(NativeEngine::start()?);
         }
@@ -378,6 +403,9 @@ impl Studio {
                         let snap = engine.snapshot();
                         if studio.session_on {
                             studio.session_tick(snap.step);
+                        }
+                        if snap.step != studio.step {
+                            studio.note_step_advanced();
                         }
                         studio.step = snap.step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
@@ -1040,6 +1068,17 @@ impl Studio {
             .child(
                 button("export", self.tr("Export"), self.exporting)
                     .on_click(cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx))),
+            )
+            .child(
+                button("record", self.tr("Record"), self.recording).on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.recording = !this.recording;
+                        if !this.recording {
+                            this.finish_take(cx);
+                        }
+                        cx.notify();
+                    },
+                )),
             )
             .child(
                 button("export-stems", self.tr("Stems"), false)

@@ -290,6 +290,20 @@ pub fn song_playback(project: &Project, start_step: u32) -> Result<PlaybackProje
     Ok(snapshot)
 }
 
+/// One channel as the engine needs it, for auditions and live MIDI.
+pub fn channel_playback(
+    project: &Project,
+    id: &str,
+) -> Option<openbeats_audio::sequencer::PlaybackChannel> {
+    let snap = pattern_snapshot_json(project, 0);
+    let ch = snap["channels"]
+        .as_array()?
+        .iter()
+        .find(|c| c["id"] == id)?
+        .clone();
+    serde_json::from_value(ch).ok()
+}
+
 /// The engine request for the current pattern.
 pub fn pattern_playback(project: &Project, start_step: u32) -> Result<PlaybackProject, String> {
     PlaybackProject::from_json(&pattern_snapshot_json(project, start_step).to_string())

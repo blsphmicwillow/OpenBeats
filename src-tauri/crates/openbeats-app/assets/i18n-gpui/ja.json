@@ -40,5 +40,15 @@
   "Stop all": "すべて停止",
   "Click a slot to launch it · right-click puts the current pattern in it": "スロットをクリックで再生 · 右クリックで現在のパターンを配置",
   "Stems": "ステム",
-  "Exported {count} stems to {folder}": "{count} 個のステムを {folder} に書き出しました"
+  "Exported {count} stems to {folder}": "{count} 個のステムを {folder} に書き出しました",
+  "No MIDI input found": "MIDI入力が見つかりません",
+  "MIDI input: {names}": "MIDI入力: {names}",
+  "Linked to {link}": "{link} に割り当てました",
+  "Record": "録音",
+  "Output device": "出力デバイス",
+  "No MIDI input connected": "MIDI入力は接続されていません",
+  "Connect all": "すべて接続",
+  "Disconnect": "切断",
+  "MIDI learn": "MIDIラーン",
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDIコントローラーのつまみかフェーダーを動かしてください…（Shift+クリックで解除）"
 }

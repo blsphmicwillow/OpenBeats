@@ -441,6 +441,25 @@ impl Studio {
                             }),
                     )
             })
+            .child(self.learn_buttons(
+                vec![
+                    (
+                        "Volume",
+                        openbeats_app::midi::Target::Strip {
+                            id: sid,
+                            param: "gain",
+                        },
+                    ),
+                    (
+                        "Pan",
+                        openbeats_app::midi::Target::Strip {
+                            id: sid,
+                            param: "pan",
+                        },
+                    ),
+                ],
+                cx,
+            ))
             .child(div().flex().flex_col().gap_1().children(fx_rows))
             .child(row().child(label(self.tr("Add effect"))).children(add_fx))
             .into_any_element()
@@ -519,8 +538,110 @@ impl Studio {
                     .child(if device.is_empty() {
                         self.tr("The audio device opens when you press Play.")
                     } else {
-                        SharedString::from(device)
-                    }),
+                        SharedString::from(device.clone())
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_1()
+                            .child(button("list-devices", self.tr("Output device"), false).on_click(cx.listener(
+                                |this, _, _, cx| {
+                                    this.audio_devices = openbeats_audio::engine::NativeEngine::devices();
+                                    cx.notify();
+                                },
+                            )))
+                            .children(self.audio_devices.iter().map(|d| {
+                                let name = d.clone();
+                                button(SharedString::from(format!("dev-{d}")), d.clone(), *d == device).on_click(
+                                    cx.listener(move |this, _, _, cx| {
+                                        let picked = name.clone();
+                                        let result = this.engine().and_then(|e| e.select_device(Some(picked)));
+                                        if let Err(err) = result {
+                                            this.status = err.into();
+                                        }
+                                        cx.notify();
+                                    }),
+                                )
+                            })),
+                    ),
             )
+            .child(
+                panel()
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_2()
+                    .child(div().text_color(rgb(theme::MUTED)).child(self.tr("MIDI input")))
+                    .child(match &self.midi {
+                        Some(m) if !m.opened.is_empty() => SharedString::from(m.opened.join(", ")),
+                        _ => self.tr("No MIDI input connected"),
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_1()
+                            .child(button("midi-all", self.tr("Connect all"), false).on_click(cx.listener(
+                                |this, _, _, cx| this.connect_midi("", cx),
+                            )))
+                            .child(button("midi-list", self.tr("Refresh"), false).on_click(cx.listener(|this, _, _, cx| {
+                                this.midi_ports = super::midi_input::ports();
+                                cx.notify();
+                            })))
+                            .when(self.midi.is_some(), |d| {
+                                d.child(button("midi-off", self.tr("Disconnect"), false).on_click(cx.listener(
+                                    |this, _, _, cx| this.disconnect_midi(cx),
+                                )))
+                            })
+                            .children(self.midi_ports.iter().map(|port| {
+                                let name = port.clone();
+                                button(SharedString::from(format!("midi-{port}")), port.clone(), false)
+                                    .on_click(cx.listener(move |this, _, _, cx| this.connect_midi(&name, cx)))
+                            })),
+                    )
+                    .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
+                        "Play the selected channel from a MIDI keyboard. Turn on Record and play to record into the current pattern.",
+                    ))),
+            )
+    }
+
+    /// "MIDI learn" buttons for some knobs: click, then move a controller.
+    pub fn learn_buttons(
+        &self,
+        targets: Vec<(&'static str, openbeats_app::midi::Target)>,
+        cx: &Context<Self>,
+    ) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_1()
+            .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr("MIDI learn")))
+            .children(targets.into_iter().map(|(label, target)| {
+                let waiting = self.midi_learn.as_ref() == Some(&target);
+                let linked = openbeats_app::midi::link_label(&self.project, &target);
+                let text = match (&linked, waiting) {
+                    (_, true) => format!("{} …", self.tr(label)),
+                    (Some(l), _) => format!("{} · {l}", self.tr(label)),
+                    (None, _) => self.tr(label).to_string(),
+                };
+                let key = format!("learn-{:?}", target.to_json());
+                let t = target.clone();
+                button(SharedString::from(key), text, waiting || linked.is_some()).on_click(cx.listener(
+                    move |this, ev: &gpui::ClickEvent, _, cx| {
+                        if ev.modifiers().shift {
+                            let t = t.clone();
+                            this.edit(None, cx, move |p| openbeats_app::midi::unlink(p, &t));
+                        } else {
+                            this.midi_learn = if this.midi_learn.as_ref() == Some(&t) { None } else { Some(t.clone()) };
+                            if this.midi_learn.is_some() {
+                                this.status = this.tr("Move a knob or fader on your MIDI controller… (Shift+click removes a link)");
+                            }
+                            cx.notify();
+                        }
+                    },
+                ))
+            }))
     }
 }

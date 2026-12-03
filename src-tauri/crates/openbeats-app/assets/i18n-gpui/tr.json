@@ -40,5 +40,15 @@
   "Stop all": "Tümünü durdur",
   "Click a slot to launch it · right-click puts the current pattern in it": "Başlatmak için bir yuvaya tıklayın · sağ tık mevcut paterni yerleştirir",
   "Stems": "Stemler",
-  "Exported {count} stems to {folder}": "{count} stem {folder} klasörüne aktarıldı"
+  "Exported {count} stems to {folder}": "{count} stem {folder} klasörüne aktarıldı",
+  "No MIDI input found": "MIDI girişi bulunamadı",
+  "MIDI input: {names}": "MIDI girişi: {names}",
+  "Linked to {link}": "{link} ile bağlandı",
+  "Record": "Kayıt",
+  "Output device": "Çıkış aygıtı",
+  "No MIDI input connected": "Bağlı MIDI girişi yok",
+  "Connect all": "Tümünü bağla",
+  "Disconnect": "Bağlantıyı kes",
+  "MIDI learn": "MIDI öğrenme",
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "MIDI denetleyicinizde bir düğme veya fader oynatın… (Shift+tık bağlantıyı kaldırır)"
 }

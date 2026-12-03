@@ -490,6 +490,32 @@ impl Studio {
                     )
                     .children(inserts),
             )
+            .child(self.learn_buttons(
+                vec![
+                    (
+                        "Volume",
+                        openbeats_app::midi::Target::Channel {
+                            id: id.clone(),
+                            param: "gain",
+                        },
+                    ),
+                    (
+                        "Pan",
+                        openbeats_app::midi::Target::Channel {
+                            id: id.clone(),
+                            param: "pan",
+                        },
+                    ),
+                    (
+                        "Tone",
+                        openbeats_app::midi::Target::Channel {
+                            id: id.clone(),
+                            param: "tone",
+                        },
+                    ),
+                ],
+                cx,
+            ))
             .child(
                 div()
                     .text_xs()

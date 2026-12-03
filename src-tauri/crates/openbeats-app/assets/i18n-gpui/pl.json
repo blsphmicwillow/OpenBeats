@@ -40,5 +40,15 @@
   "Stop all": "Zatrzymaj wszystko",
   "Click a slot to launch it · right-click puts the current pattern in it": "Kliknij slot, aby go uruchomić · prawy przycisk wstawia bieżący pattern",
   "Stems": "Stemy",
-  "Exported {count} stems to {folder}": "Wyeksportowano {count} stemów do {folder}"
+  "Exported {count} stems to {folder}": "Wyeksportowano {count} stemów do {folder}",
+  "No MIDI input found": "Nie znaleziono wejścia MIDI",
+  "MIDI input: {names}": "Wejście MIDI: {names}",
+  "Linked to {link}": "Połączono z {link}",
+  "Record": "Nagrywaj",
+  "Output device": "Urządzenie wyjściowe",
+  "No MIDI input connected": "Brak podłączonego wejścia MIDI",
+  "Connect all": "Połącz wszystkie",
+  "Disconnect": "Rozłącz",
+  "MIDI learn": "MIDI learn",
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Porusz pokrętłem lub suwakiem kontrolera MIDI… (Shift+klik usuwa powiązanie)"
 }

@@ -180,6 +180,25 @@ impl Project {
         }
     }
 
+    /// Writes recorded MIDI notes into the current pattern, wrapped into its
+    /// length (`writeTakeNotes`).
+    pub fn write_take(&mut self, channel: &str, notes: &[crate::midi::RecordedNote]) {
+        let length = self.pattern_steps(&self.current_pattern).max(1) as f64;
+        if let Some(p) = self.current_pattern_mut() {
+            let list = p.notes.entry(channel.into()).or_default();
+            for n in notes {
+                list.push(Note {
+                    id: uid("n"),
+                    pitch: n.pitch as f64,
+                    start: n.start.rem_euclid(length),
+                    len: n.len,
+                    vel: n.vel,
+                    extra: Map::new(),
+                });
+            }
+        }
+    }
+
     pub fn add_note(
         &mut self,
         channel: &str,

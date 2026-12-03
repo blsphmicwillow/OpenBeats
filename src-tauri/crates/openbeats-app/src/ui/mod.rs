@@ -1,5 +1,6 @@
 pub mod app;
 pub mod history;
+pub mod midi_input;
 pub mod mixer;
 pub mod piano_roll;
 pub mod playlist;

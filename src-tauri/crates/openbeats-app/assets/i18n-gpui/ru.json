@@ -40,5 +40,15 @@
   "Stop all": "Остановить всё",
   "Click a slot to launch it · right-click puts the current pattern in it": "Щёлкните слот для запуска · правый щелчок помещает в него текущий паттерн",
   "Stems": "Стемы",
-  "Exported {count} stems to {folder}": "Экспортировано стемов: {count} в {folder}"
+  "Exported {count} stems to {folder}": "Экспортировано стемов: {count} в {folder}",
+  "No MIDI input found": "MIDI-вход не найден",
+  "MIDI input: {names}": "MIDI-вход: {names}",
+  "Linked to {link}": "Привязано к {link}",
+  "Record": "Запись",
+  "Output device": "Устройство вывода",
+  "No MIDI input connected": "MIDI-вход не подключён",
+  "Connect all": "Подключить все",
+  "Disconnect": "Отключить",
+  "MIDI learn": "MIDI-обучение",
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Покрутите ручку или фейдер на MIDI-контроллере… (Shift+щелчок удаляет привязку)"
 }

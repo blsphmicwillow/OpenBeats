@@ -40,5 +40,15 @@
   "Stop all": "Alles stoppen",
   "Click a slot to launch it · right-click puts the current pattern in it": "Klik op een slot om het te starten · rechtsklik zet het huidige patroon erin",
   "Stems": "Stems",
-  "Exported {count} stems to {folder}": "{count} stems geëxporteerd naar {folder}"
+  "Exported {count} stems to {folder}": "{count} stems geëxporteerd naar {folder}",
+  "No MIDI input found": "Geen MIDI-ingang gevonden",
+  "MIDI input: {names}": "MIDI-ingang: {names}",
+  "Linked to {link}": "Gekoppeld aan {link}",
+  "Record": "Opnemen",
+  "Output device": "Uitvoerapparaat",
+  "No MIDI input connected": "Geen MIDI-ingang verbonden",
+  "Connect all": "Alles verbinden",
+  "Disconnect": "Verbreken",
+  "MIDI learn": "MIDI-learn",
+  "Move a knob or fader on your MIDI controller… (Shift+click removes a link)": "Beweeg een knop of fader op je MIDI-controller… (Shift+klik verwijdert een koppeling)"
 }

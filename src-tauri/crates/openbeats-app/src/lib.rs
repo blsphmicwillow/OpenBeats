@@ -9,6 +9,7 @@ pub mod effects;
 pub mod history;
 pub mod i18n;
 pub mod media;
+pub mod midi;
 pub mod model;
 pub mod note_tools;
 pub mod playback;
