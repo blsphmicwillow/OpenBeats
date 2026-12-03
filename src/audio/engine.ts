@@ -139,6 +139,8 @@ export class AudioEngine {
   private key = '';
   private songMode = true;
   private automationActive = false;
+  /** Reference A/B: the mix is silenced while the reference plays. */
+  private mixMuted = false;
   error: string | null = null;
 
   /**
@@ -200,6 +202,7 @@ export class AudioEngine {
     this.disposeGraph();
     const frozen = activeFrozenStrips(project, songMode);
     this.graph = buildGraph(this.ctx, project, frozen);
+    if (this.mixMuted) this.graph.master.gain.value = 0;
     this.key = topologyKey(project, frozen);
     this.sync(project, songMode);
   }
@@ -251,7 +254,7 @@ export class AudioEngine {
         if (built) built.update(fx.params);
       });
     }
-    this.graph.master.gain.setTargetAtTime(project.masterGain, now, 0.02);
+    this.graph.master.gain.setTargetAtTime(this.mixMuted ? 0 : project.masterGain, now, 0.02);
   }
 
   /** Starts Web Audio automation for the arrangement pass beginning at `fromStep`. */
@@ -280,7 +283,13 @@ export class AudioEngine {
   }
 
   setMasterGain(value: number) {
-    if (this.ctx && this.graph) this.graph.master.gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
+    if (this.ctx && this.graph) this.graph.master.gain.setTargetAtTime(this.mixMuted ? 0 : value, this.ctx.currentTime, 0.02);
+  }
+
+  /** Silences the mix (for reference A/B) without touching the project. */
+  setMixMuted(muted: boolean, masterGain: number) {
+    this.mixMuted = muted;
+    if (this.ctx && this.graph) this.graph.master.gain.setTargetAtTime(muted ? 0 : masterGain, this.ctx.currentTime, 0.02);
   }
 
   /** RMS-ish level 0..1 for a strip, decayed so meters fall smoothly. */

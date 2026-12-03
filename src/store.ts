@@ -16,6 +16,7 @@ import type {
   Settings,
   Strip,
   UIState,
+  ReferenceTrack,
 } from './model/types';
 import {
   blankProject,
@@ -92,6 +93,16 @@ import {
 } from './audio/export';
 import { renderStemsZip } from './audio/stemRender';
 import { setStepVelocities as applyStepVelocities } from './model/stepGraph';
+import { matchGain, referenceOffset } from './model/reference';
+import { integratedLoudness } from './audio/loudness';
+import {
+  decodeReference,
+  playReference,
+  referencePlaying,
+  setReferenceBuffer,
+  setReferenceGain,
+  stopReference,
+} from './audio/reference';
 import { ccToValue, learnLink, linkLabel, linksForCc, normalizeMidiLinks, unlinkTarget, type MidiTarget } from './model/midiLearn';
 import { masterBuffer, type MasterTarget } from './lib/mastering';
 import {
@@ -101,6 +112,7 @@ import {
   nativeHasPlaylistMedia,
   playlistMediaExtension,
   processNativeClapOffline,
+  setNativeMasterGain,
 } from './lib/nativeAudio';
 import { exportFormat, type ExportFormatId } from './lib/exportFormats';
 import { checkForUpdate } from './lib/updates';
@@ -284,6 +296,8 @@ export interface AppState {
   history: History;
   /** What the Session view is playing and has queued (runtime only). */
   session: SessionLive;
+  /** Reference track for A/B (runtime only; the audio is not saved with the project). */
+  reference: ReferenceTrack | null;
   audioReady: boolean;
   audioError: string | null;
   lastSaved: number | null;
@@ -434,6 +448,13 @@ export interface AppState {
   exportStems(opts: { sampleRate: number }): Promise<boolean>;
   /** Starts MIDI learn for a control (null cancels); the next controller move links to it. */
   learnMidi(target: MidiTarget | null): void;
+  /** Loads a reference song for A/B and measures its loudness and the mix's. */
+  loadReference(file: File): Promise<void>;
+  /** Renders the mix offline to measure its integrated loudness for matching. */
+  measureMixLoudness(): Promise<void>;
+  clearReference(): void;
+  /** A/B: 'mix' plays the project, 'ref' silences it and plays the reference in sync. */
+  setReferenceAB(side: 'mix' | 'ref'): void;
   unlinkMidi(target: MidiTarget): void;
   importSongFile(file: File): Promise<void>;
   importSampleFiles(files: File[], replaceSelected?: boolean): Promise<void>;
@@ -639,6 +660,8 @@ export const useApp = create<AppState>((set, get) => ({
     exporting: null,
     midiLearn: null,
     stepGraph: false,
+    referenceAB: 'mix',
+    referenceMatch: true,
     toast: null,
   },
   transport: {
@@ -652,6 +675,7 @@ export const useApp = create<AppState>((set, get) => ({
     anchorTime: 0,
   },
   session: emptyLive(0),
+  reference: null,
   history: { past: [], future: [] },
   audioReady: false,
   audioError: null,
@@ -2316,6 +2340,47 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
+  async loadReference(file) {
+    try {
+      const { buffer, lufs } = await decodeReference(file);
+      setReferenceBuffer(buffer);
+      set({ reference: { name: file.name, lufs, duration: buffer.duration, mixLufs: null, measuring: false } });
+      await get().measureMixLoudness();
+    } catch (err) {
+      console.warn('Could not load the reference', err);
+      get().toast(`Could not read “${file.name}” as audio`);
+    }
+  },
+
+  async measureMixLoudness() {
+    const current = get().reference;
+    if (!current) return;
+    set({ reference: { ...current, measuring: true } });
+    let mixLufs: number | null = null;
+    try {
+      const rendered = await renderSongToBuffer(get().project, { sampleRate: 44100, tailSeconds: 0.5 });
+      const left = rendered.getChannelData(0);
+      const right = rendered.numberOfChannels > 1 ? rendered.getChannelData(1) : left;
+      const lufs = integratedLoudness(left, right, rendered.sampleRate);
+      mixLufs = Number.isFinite(lufs) ? lufs : null;
+    } catch (err) {
+      console.warn('Could not measure the mix', err);
+    }
+    const latest = get().reference;
+    if (latest) set({ reference: { ...latest, mixLufs, measuring: false } });
+    if (mixLufs === null) get().toast('The mix is silent, so the reference plays at its own level');
+  },
+
+  clearReference() {
+    setReferenceBuffer(null);
+    set((s) => ({ reference: null, ui: { ...s.ui, referenceAB: 'mix' } }));
+  },
+
+  setReferenceAB(side) {
+    if (side === 'ref' && !get().reference) return;
+    get().setUI({ referenceAB: side });
+  },
+
   learnMidi(target) {
     get().setUI({ midiLearn: target });
     if (target) get().toast('MIDI learn: move a knob or fader on your controller');
@@ -3025,6 +3090,48 @@ export function watchAudioTakes(): () => void {
     if (!edge) return;
     // Serialise so a quick stop/start never overlaps two takes.
     takeBusy = takeBusy.then(edge === 'start' ? beginAudioTake : endAudioTake);
+  });
+}
+
+/** Gain the reference plays at: matched to the mix when matching is on. */
+function referenceGain(state: AppState): number {
+  const ref = state.reference;
+  if (!ref || !state.ui.referenceMatch) return 1;
+  return matchGain(ref.lufs, ref.mixLufs);
+}
+
+/**
+ * Keeps reference A/B in step with the transport: while B is selected the mix
+ * is silenced and the reference plays from the song position. Call once.
+ */
+export function watchReference(): () => void {
+  let lastStep = -1;
+  return useApp.subscribe((state, prev) => {
+    const listening = Boolean(state.reference) && state.ui.referenceAB === 'ref';
+    const wasListening = Boolean(prev.reference) && prev.ui.referenceAB === 'ref';
+    const playing = state.transport.playing;
+    const masterGain = state.project.masterGain;
+    // The native engine takes its master gain from the snapshot at Play, so
+    // re-apply the mute whenever playback starts as well as on A/B changes.
+    if (listening !== wasListening || (playing && !prev.transport.playing) || masterGain !== prev.project.masterGain) {
+      engine.setMixMuted(listening, masterGain);
+      if (nativeShell()) void setNativeMasterGain(listening ? 0 : masterGain).catch(() => undefined);
+    }
+    const shouldPlay = listening && playing;
+    const step = state.transport.step;
+    const jumped = playing && step < lastStep;
+    lastStep = playing ? step : -1;
+    if (!shouldPlay) {
+      if (referencePlaying()) stopReference();
+      return;
+    }
+    const gain = referenceGain(state);
+    if (!referencePlaying() || jumped || !wasListening) {
+      const seconds = transportPositionSteps() * stepsToSeconds(1, state.project.bpm);
+      playReference(referenceOffset(seconds, state.reference!.duration), gain);
+    } else if (gain !== referenceGain(prev)) {
+      setReferenceGain(gain);
+    }
   });
 }
 

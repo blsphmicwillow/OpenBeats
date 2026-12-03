@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockLoudness, correlation, LoudnessMeter, peakDb, spectrumDb } from './loudness';
+import { blockLoudness, correlation, integratedLoudness, LoudnessMeter, peakDb, spectrumDb } from './loudness';
 
 function sine(freq: number, dbfs: number, sr: number, seconds: number, phase = 0): Float32Array {
   const amp = 10 ** (dbfs / 20);
@@ -84,5 +84,24 @@ describe('decodeScopeBytes', () => {
     expect([...block.left]).toEqual([0.5, 0.25]);
     expect([...block.right]).toEqual([-0.5, -0.25]);
     expect(decodeScopeBytes(new ArrayBuffer(4))).toBeNull();
+  });
+});
+
+describe('integratedLoudness', () => {
+  it('reads a whole stereo -18 dBFS tone as -18 LUFS and silence as -Infinity', () => {
+    const tone = sine(1000, -18, 48_000, 5);
+    expect(integratedLoudness(tone, tone, 48_000)).toBeCloseTo(-18, 0);
+    const silent = new Float32Array(48_000);
+    expect(integratedLoudness(silent, silent, 48_000)).toBe(-Infinity);
+  });
+
+  it('gates out a long quiet intro', () => {
+    const sr = 44_100;
+    const quiet = sine(1000, -50, sr, 10);
+    const loud = sine(1000, -14, sr, 5);
+    const both = new Float32Array(quiet.length + loud.length);
+    both.set(quiet);
+    both.set(loud, quiet.length);
+    expect(integratedLoudness(both, both, sr)).toBeCloseTo(-14, 0);
   });
 });

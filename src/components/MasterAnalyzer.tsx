@@ -4,6 +4,7 @@ import { isNativePlaying, useApp } from '../store';
 import { correlation, LoudnessMeter, peakDb, spectrumDb } from '../audio/loudness';
 import { readMasterScope } from '../audio/masterScope';
 import { masterProfile } from '../lib/mastering';
+import { ReferencePanel } from './ReferencePanel';
 
 const BANDS = 96;
 const FLOOR_DB = -90;
@@ -237,6 +238,7 @@ export function MasterAnalyzer() {
           <dd className={readout.correlation < 0 ? 'over' : ''}>{readout.correlation.toFixed(2)}</dd>
         </div>
       </dl>
+      <ReferencePanel />
       <p className="analyzer-note">{t('Measures while the transport plays. Loudness follows ITU-R BS.1770 / EBU R128.')}</p>
     </section>
   );
