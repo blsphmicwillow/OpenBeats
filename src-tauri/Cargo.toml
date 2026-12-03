@@ -1,6 +1,6 @@
 [package]
 name = "openbeats"
-version = "1.1.1"
+version = "1.1.2"
 description = "OpenBeats — open-source beatmaking studio"
 authors = ["OpenBeats contributors"]
 edition = "2021"

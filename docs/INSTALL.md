@@ -1,18 +1,18 @@
-# Installing OpenBeats 1.1.1
+# Installing OpenBeats 1.1.2
 
 OpenBeats is a native desktop app for Linux, Windows and macOS. Every installer
 on this page is built and tested by GitHub Actions and attached to the
-[v1.1.1 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.1).
+[v1.1.2 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.2).
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (local package) | `cd packaging/arch && yay -Bi .` |
-| Linux (any x86_64) | `OpenBeats_1.1.1_amd64.AppImage` | `chmod +x`, then run |
-| Debian / Ubuntu | `OpenBeats_1.1.1_amd64.deb` | `sudo apt install ./OpenBeats_1.1.1_amd64.deb` |
-| Fedora / RHEL | `OpenBeats-1.1.1-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.1_x64-setup.exe` or `.msi` | Run the installer |
-| macOS (Apple silicon) | `OpenBeats_1.1.1_aarch64.dmg` | Open the DMG, drag to Applications |
-| macOS (Intel) | `OpenBeats_1.1.1_x64.dmg` | Open the DMG, drag to Applications |
+| Linux (any x86_64) | `OpenBeats_1.1.2_amd64.AppImage` | `chmod +x`, then run |
+| Debian / Ubuntu | `OpenBeats_1.1.2_amd64.deb` | `sudo apt install ./OpenBeats_1.1.2_amd64.deb` |
+| Fedora / RHEL | `OpenBeats-1.1.2-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm` |
+| Windows 10/11 | `OpenBeats_1.1.2_x64-setup.exe` or `.msi` | Run the installer |
+| macOS (Apple silicon) | `OpenBeats_1.1.2_aarch64.dmg` | Open the DMG, drag to Applications |
+| macOS (Intel) | `OpenBeats_1.1.2_x64.dmg` | Open the DMG, drag to Applications |
 | Source | `git clone` | [Build from source](#build-from-source) |
 
 1.1.1 is the first release with an Intel-Mac installer.
@@ -28,14 +28,14 @@ check the file before running it.
 Linux and macOS:
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/SHA256SUMS.txt
+curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 Windows PowerShell:
 
 ```powershell
-Get-FileHash .\OpenBeats_1.1.1_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\OpenBeats_1.1.2_x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the printed hash with the matching line in `SHA256SUMS.txt`. Download
@@ -44,7 +44,7 @@ assets from the release page over HTTPS rather than a mirror.
 ## Arch Linux
 
 The package lives in [`packaging/arch`](../packaging/arch) and is named
-`openbeats-bin`. It installs the official 1.1.1 AppImage under `/opt/openbeats`,
+`openbeats-bin`. It installs the official 1.1.2 AppImage under `/opt/openbeats`,
 creates `/usr/bin/openbeats`, and installs the desktop entry and icon.
 
 ### Install from this repository
@@ -93,7 +93,7 @@ yay -Rns openbeats-bin
 
 ```bash
 curl -L -o OpenBeats.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.AppImage
+  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.AppImage
 chmod +x OpenBeats.AppImage
 ./OpenBeats.AppImage
 ```
@@ -116,8 +116,8 @@ install FUSE 3, or bypass the mount:
 ## Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.1/OpenBeats_1.1.1_amd64.deb
-sudo apt install ./OpenBeats_1.1.1_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.deb
+sudo apt install ./OpenBeats_1.1.2_amd64.deb
 openbeats
 ```
 
@@ -132,7 +132,7 @@ PulseAudio-compatible server. Uninstall with `sudo apt remove open-beats`.
 ## Fedora / RHEL
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.1-1.x86_64.rpm
+sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm
 openbeats
 ```
 
@@ -142,7 +142,7 @@ server, so no separate multimedia package list is required. Uninstall with
 
 ## Windows 10/11
 
-1. Download `OpenBeats_1.1.1_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `OpenBeats_1.1.2_x64-setup.exe` (or the `.msi`) from the release.
 2. Run the installer. Administrators can deploy the `.msi` instead.
 3. The installer uses the WebView2 download bootstrapper. If WebView2 is
    missing, setup downloads the Evergreen Runtime once; allow network access on
@@ -156,7 +156,7 @@ required. Uninstall from **Settings → Apps → OpenBeats**.
 
 ## macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.1_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.1_x64.dmg` (Intel).
+1. Download `OpenBeats_1.1.2_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.2_x64.dmg` (Intel).
 2. Open the DMG and drag **OpenBeats** to **Applications**.
 3. The build is not notarised. On first launch, Control-click the app, choose
    **Open**, then confirm. Alternatively clear the quarantine flag:
@@ -235,7 +235,7 @@ cd src-tauri && cargo fmt --all -- --check
 | Blank window on Windows | Reinstall with the current installer so the WebView2 bootstrapper can run, and allow network access during setup. |
 | macOS says the app is damaged | Clear quarantine with the `xattr` command above; do not disable Gatekeeper globally. |
 | App is already running / an old version opens | Close every OpenBeats window and relaunch. Remove an old extracted AppImage if you installed both forms. |
-| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.1.1. See [PLUGINS.md](PLUGINS.md). |
+| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.1.2. See [PLUGINS.md](PLUGINS.md). |
 | No sound on Linux | Confirm `pactl info` lists a sink and that `pipewire-pulse` or `pulseaudio` is running; the AppImage cannot bundle the system sound server. |
 
 ## Where data lives
