@@ -95,6 +95,7 @@ import { renderStemsZip } from './audio/stemRender';
 import { setStepVelocities as applyStepVelocities } from './model/stepGraph';
 import { matchGain, referenceOffset } from './model/reference';
 import { normalizeSidechain } from './model/sidechain';
+import { countInClicks, countInSeconds, normalizeCountIn, wantsCountIn } from './model/countIn';
 import { integratedLoudness } from './audio/loudness';
 import {
   decodeReference,
@@ -114,6 +115,7 @@ import {
   playlistMediaExtension,
   processNativeClapOffline,
   setNativeMasterGain,
+  nativePlayMetronome,
 } from './lib/nativeAudio';
 import { exportFormat, type ExportFormatId } from './lib/exportFormats';
 import { checkForUpdate } from './lib/updates';
@@ -225,6 +227,7 @@ export function normalizeSettings(raw: Partial<Settings> | null): Settings {
         : null,
     autosaveMinutes: minutes,
     audio,
+    countInBars: normalizeCountIn(raw.countInBars),
     midi: {
       enabled: raw.midi?.enabled !== false,
       device: typeof raw.midi?.device === 'string' ? raw.midi.device : '',
@@ -291,6 +294,8 @@ export interface AppState {
     recordAudio: boolean;
     /** Session view is driving playback (clip launcher). */
     sessionMode: boolean;
+    /** Beats left in a recording count-in, or null when not counting in. */
+    countIn: number | null;
     step: number;
     anchorStep: number;
     anchorTime: number;
@@ -483,6 +488,58 @@ let nextTime = 0;
 let frozenFallback = new Set<number>();
 
 let lastCoalesceKey: string | null = null;
+/** Timers of a running count-in; cleared by stop(). */
+let countInTimers: ReturnType<typeof setTimeout>[] = [];
+/** Set for the play() call that ends a count-in, so it does not count in again. */
+let skipCountIn = false;
+
+function cancelCountIn() {
+  countInTimers.forEach(clearTimeout);
+  countInTimers = [];
+  if (useApp.getState().transport.countIn !== null) {
+    useApp.setState((s) => ({ transport: { ...s.transport, countIn: null } }));
+  }
+}
+
+/** Clicks one or two bars, then starts playback (and so the recording). */
+function startCountIn(fromStep: number | undefined) {
+  const { settings, project } = useApp.getState();
+  const clicks = countInClicks(settings.countInBars, project.bpm);
+  useApp.setState((s) => ({ transport: { ...s.transport, countIn: clicks.length } }));
+  const native = nativeShell();
+  const schedule = async () => {
+    // Web Audio clicks are sample-timed; native ones go out on timers.
+    // Each Web Audio click is queued by a timer that fires `lead` early, so
+    // stopping the count-in cancels the clicks that have not sounded yet.
+    const lead = 0.06;
+    let base = 0;
+    if (!native) {
+      await useApp.getState().initAudio();
+      if (useApp.getState().transport.countIn === null) return;
+      base = (engine.ctx?.currentTime ?? 0) + lead;
+    }
+    for (const click of clicks) {
+      countInTimers.push(
+        setTimeout(() => {
+          if (native) void nativePlayMetronome(click.accent).catch(() => undefined);
+          else engine.click(base + click.at, click.accent);
+        }, click.at * 1000),
+        setTimeout(() => {
+          useApp.setState((s) => ({ transport: { ...s.transport, countIn: click.beatsLeft } }));
+        }, (lead + click.at) * 1000),
+      );
+    }
+    countInTimers.push(
+      setTimeout(() => {
+        countInTimers = [];
+        useApp.setState((s) => ({ transport: { ...s.transport, countIn: null } }));
+        skipCountIn = true;
+        useApp.getState().play(fromStep);
+      }, (lead + countInSeconds(settings.countInBars, project.bpm)) * 1000),
+    );
+  };
+  void schedule();
+}
 let lastCoalesceAt = 0;
 
 function interleaveBuffer(buffer: AudioBuffer): Float32Array {
@@ -672,6 +729,7 @@ export const useApp = create<AppState>((set, get) => ({
     record: false,
     recordAudio: false,
     sessionMode: false,
+    countIn: null,
     step: 0,
     anchorStep: 0,
     anchorTime: 0,
@@ -814,11 +872,17 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   togglePlay() {
-    if (get().transport.playing) get().stop();
+    if (get().transport.playing || get().transport.countIn !== null) get().stop();
     else get().play();
   },
 
   play(fromStep) {
+    if (get().transport.countIn !== null) return;
+    if (!skipCountIn && wantsCountIn(get().settings.countInBars, get().transport)) {
+      startCountIn(fromStep);
+      return;
+    }
+    skipCountIn = false;
     const start = Math.max(0, fromStep ?? get().transport.step);
     const { project, transport } = get();
     const launch = (prepared: Project) => {
@@ -863,6 +927,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   stop() {
+    cancelCountIn();
     if (playTimer) {
       clearInterval(playTimer);
       playTimer = null;

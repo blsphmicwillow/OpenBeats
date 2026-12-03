@@ -8,6 +8,7 @@ Ordered by impact, not by promise. Nothing here has a date.
 - **Model-based stem separation** — 1.1.1 ships on-device DSP separation (drums/bass/vocals/other); a small bundled source-separation model would separate dense acoustic mixes more cleanly.
 - **WASM wavetable synth** — replace the oscillator engine with a wavetable oscillator behind the same `Instrument` interface, with user wavetable import.
 ## Done
+- **Recording count-in** — one or two bars of metronome before a MIDI or audio take, cancelled by Play or Stop.
 - **Session view (clip launcher)** — a scenes × tracks grid of pattern slots with bar-, beat- or 1/16-quantized launching, scene launch and per-track stop.
 - **Mixer folders and strip freeze** — group strips under collapsible folders; freeze a channel-fed strip in Song mode so its instruments and inserts stop running while its fader, pan, mute, solo, sends, routing and automation stay live.
 

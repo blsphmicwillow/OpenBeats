@@ -9,6 +9,11 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 
 - Song export now honours each mixer strip's fader, pan, mute and solo. Before this, the offline render (browser WAV export, and desktop export of projects without CLAP inserts) started every strip at unity, centred and unmuted. Only automated faders and pans were applied.
 
+### Recording count-in
+
+- **Recording count-in** in Settings → Audio → MIDI adds one or two bars of clicks before a take: arm Record (or the 🎙 button), press Play, and the countdown runs beside the Play button before the take starts.
+- Play or Stop during the count-in cancels it, including clicks that have not sounded yet, so a false start costs nothing. Session launches and playback that is already rolling never count in.
+
 ### Piano roll
 
 - Select many notes: Shift+drag a box, Shift+click to add or remove, Ctrl+A for all. Drag or resize the whole selection at once.

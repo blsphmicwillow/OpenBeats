@@ -770,4 +770,8 @@ export const nl: Record<string, string> = {
   "Minor 9": "Mineur 9",
   "Power (5th)": "Power (kwint)",
   "Octave": "Octaaf",
+  "Recording count-in": "Aftellen bij opnemen",
+  "Clicks before recording starts, then playback begins.": "Klikken voordat de opname start, daarna begint het afspelen.",
+  "2 bars": "2 maten",
+  "Count-in": "Aftellen",
 };
