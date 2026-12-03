@@ -511,6 +511,8 @@ export interface UIState {
   exporting: null | { progress: number };
   /** The control waiting for a MIDI controller move, if MIDI learn is on. */
   midiLearn: MidiTarget | null;
+  /** Shows the velocity graph under the selected channel's steps. */
+  stepGraph: boolean;
   toast: string | null;
 }
 

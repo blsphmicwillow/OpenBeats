@@ -725,4 +725,9 @@ export const fr: Record<string, string> = {
   "Cancel MIDI learn": "Annuler l'apprentissage MIDI",
   "Link to MIDI controller": "Lier à un contrôleur MIDI",
   "Remove MIDI link ({link})": "Supprimer le lien MIDI ({link})",
+  "{channel} velocity graph": "Graphe de vélocité de {channel}",
+  "Velocity": "Vélocité",
+  "Step {step} velocity": "Vélocité du pas {step}",
+  "Velocity graph for the selected channel": "Graphe de vélocité du canal sélectionné",
+  "Graph": "Graphe",
 };

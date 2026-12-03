@@ -725,4 +725,9 @@ export const ptBR: Record<string, string> = {
   "Cancel MIDI learn": "Cancelar MIDI learn",
   "Link to MIDI controller": "Vincular a um controlador MIDI",
   "Remove MIDI link ({link})": "Remover vínculo MIDI ({link})",
+  "{channel} velocity graph": "Gráfico de velocity de {channel}",
+  "Velocity": "Velocity",
+  "Step {step} velocity": "Velocity do passo {step}",
+  "Velocity graph for the selected channel": "Gráfico de velocity do canal selecionado",
+  "Graph": "Gráfico",
 };

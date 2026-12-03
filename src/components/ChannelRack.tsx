@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { channelNotes, currentPattern, previewChannel, useApp } from '../store';
 import { Knob } from '../ui/Knob';
 import { Meter } from '../ui/Meter';
+import { StepGraph } from './StepGraph';
 import { IconGear, IconPiano, IconPlus } from '../ui/icons';
 import { PRESETS } from '../model/defaults';
 import { frozenChannelIds } from '../model/freeze';
@@ -162,6 +163,14 @@ export function ChannelRack() {
         >
           ▾
         </button>
+        <button
+          className={`tbtn small ${ui.stepGraph ? 'on' : ''}`}
+          onClick={() => setUI({ stepGraph: !ui.stepGraph })}
+          aria-pressed={ui.stepGraph}
+          title={t('Velocity graph for the selected channel')}
+        >
+          {t('Graph')}
+        </button>
         <button className="tbtn small" onClick={addMenu} title={t('Add channel')}>
           <IconPlus size={10} /> Ch
         </button>
@@ -284,6 +293,9 @@ export function ChannelRack() {
                   })}
                 </div>
               </div>
+              {ui.stepGraph && project.selectedChannel === channel.id && (
+                <StepGraph channel={channel} notes={notes} totalSteps={totalSteps} />
+              )}
             </div>
           );
         })}

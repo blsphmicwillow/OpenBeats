@@ -91,6 +91,7 @@ import {
   renderSongToWavWithPlugins,
 } from './audio/export';
 import { renderStemsZip } from './audio/stemRender';
+import { setStepVelocities as applyStepVelocities } from './model/stepGraph';
 import { ccToValue, learnLink, linkLabel, linksForCc, normalizeMidiLinks, unlinkTarget, type MidiTarget } from './model/midiLearn';
 import { masterBuffer, type MasterTarget } from './lib/mastering';
 import {
@@ -335,6 +336,8 @@ export interface AppState {
   relinkChannel(channelId: string): void;
   toggleStep(channelId: string, step: number): void;
   clearChannelSteps(channelId: string): void;
+  /** Step graph: sets the velocity of the notes on each step (empty steps stay empty). */
+  setStepVelocities(channelId: string, points: { step: number; vel: number }[], coalesce?: string): void;
 
   selectPattern(id: string): void;
   addPattern(): void;
@@ -635,6 +638,7 @@ export const useApp = create<AppState>((set, get) => ({
     autoUpdate: { phase: 'idle' },
     exporting: null,
     midiLearn: null,
+    stepGraph: false,
     toast: null,
   },
   transport: {
@@ -1194,6 +1198,17 @@ export const useApp = create<AppState>((set, get) => ({
       else notes.push(makeNote(ch.root + (ch.transpose ?? 0), step, ch.stepLen, 0.85));
       pat.notes[channelId] = notes;
     });
+  },
+
+  setStepVelocities(channelId, points, coalesce) {
+    get().patchProject(
+      (p) => {
+        const pat = currentPattern(p);
+        if (!pat?.notes[channelId]) return;
+        pat.notes[channelId] = applyStepVelocities(pat.notes[channelId], points);
+      },
+      { coalesce },
+    );
   },
 
   clearChannelSteps(channelId) {
