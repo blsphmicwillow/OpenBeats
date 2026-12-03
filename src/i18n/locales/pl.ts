@@ -774,4 +774,8 @@ export const pl: Record<string, string> = {
   "Clicks before recording starts, then playback begins.": "Kliknięcia przed startem nagrania, potem rusza odtwarzanie.",
   "2 bars": "2 takty",
   "Count-in": "Odliczanie",
+  "In this build": "W tej kompilacji",
+  "Since {version}": "Od {version}",
+  "new": "nowe",
+  "Arrived through automatic updates and not yet part of a numbered release.": "Dotarło przez automatyczne aktualizacje i nie jest jeszcze częścią numerowanego wydania.",
 };

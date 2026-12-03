@@ -774,4 +774,8 @@ export const ja: Record<string, string> = {
   "Clicks before recording starts, then playback begins.": "録音開始前にクリックを鳴らし、その後再生が始まります。",
   "2 bars": "2小節",
   "Count-in": "カウントイン",
+  "In this build": "このビルドの内容",
+  "Since {version}": "{version} 以降",
+  "new": "新着",
+  "Arrived through automatic updates and not yet part of a numbered release.": "自動アップデートで届いた内容で、まだ番号付きリリースには含まれていません。",
 };

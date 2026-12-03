@@ -23,6 +23,7 @@
     "plugins:check": "node scripts/validate-plugins.mjs",
     "plugins:fetch": "node scripts/fetch-plugins.mjs",
     "docs:check": "node scripts/check-docs.mjs",
+    "changelog:sync": "node scripts/sync-changelog.mjs",
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
