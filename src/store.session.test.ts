@@ -30,7 +30,7 @@ describe('Session view store', () => {
     useApp.getState().launchSessionSlot(0, 0);
     let state = useApp.getState();
     expect(state.transport.sessionMode).toBe(true);
-    expect(state.session.active[0]).toEqual({ pattern: a, start: 0 });
+    expect(state.session.active[0]).toEqual({ pattern: a, start: 0, scene: 0 });
 
     // Pretend the transport is rolling: the next launch waits for the boundary.
     useApp.setState((s) => ({ transport: { ...s.transport, playing: true } }));

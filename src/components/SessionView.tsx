@@ -2,6 +2,27 @@ import type React from 'react';
 import { useT } from '../i18n/useT';
 import { sessionGrid, useApp } from '../store';
 import type { MenuItem } from '../model/types';
+import { FOLLOW_BARS, FOLLOW_KINDS, type FollowAction, type FollowKind } from '../model/session';
+
+const FOLLOW_LABELS: Record<FollowKind, string> = {
+  next: 'Next',
+  previous: 'Previous',
+  first: 'First',
+  random: 'Random',
+  other: 'Any other',
+  again: 'Play again',
+  stop: 'Stop',
+};
+
+const FOLLOW_ICONS: Record<FollowKind, string> = {
+  next: '↓',
+  previous: '↑',
+  first: '⤒',
+  random: '⚄',
+  other: '⇄',
+  again: '↻',
+  stop: '■',
+};
 
 const QUANTIZE: { steps: number; label: string }[] = [
   { steps: 16, label: '1 bar' },
@@ -23,6 +44,28 @@ export function SessionView() {
   const openMenu = useApp((s) => s.openMenu);
   const grid = sessionGrid(project);
   const running = playing && sessionMode;
+  const capture = useApp((s) => s.sessionCapture);
+
+  const followMenu = (track: number, scene: number): MenuItem[] => {
+    const current = grid.follow[track]?.[scene] ?? null;
+    const set = (follow: FollowAction | null) => useApp.getState().setSessionFollow(track, scene, follow);
+    return [
+      { label: t('Keep looping'), checked: !current, onClick: () => set(null) },
+      { separator: true },
+      ...FOLLOW_KINDS.map((action) => ({
+        label: `${FOLLOW_ICONS[action]}  ${t(FOLLOW_LABELS[action])}`,
+        checked: current?.action === action,
+        onClick: () => set({ action, bars: current?.bars ?? 4 }),
+      })),
+      { separator: true },
+      ...FOLLOW_BARS.map((bars) => ({
+        label: t('After {count} bars', { count: bars }),
+        checked: current?.bars === bars,
+        disabled: !current,
+        onClick: () => current && set({ ...current, bars }),
+      })),
+    ];
+  };
 
   const patternMenu = (track: number, scene: number, current: string | null): MenuItem[] => [
     ...project.patterns.map((pattern) => ({
@@ -33,6 +76,7 @@ export function SessionView() {
     ...(current
       ? [
           { separator: true },
+          { label: t('Follow action'), submenu: followMenu(track, scene) },
           {
             label: t('Edit in Piano roll'),
             onClick: () => {
@@ -74,8 +118,17 @@ export function SessionView() {
         <button className="btn ghost small" disabled={!running} onClick={() => useApp.getState().stopSession()}>
           ■ {t('Stop all clips')}
         </button>
+        <button
+          className={`btn small ${capture.armed ? 'session-capture armed' : 'ghost session-capture'}`}
+          aria-pressed={capture.armed}
+          title={t('Record what you launch into the Playlist. The take is written when you stop.')}
+          onClick={() => useApp.getState().toggleSessionCapture()}
+        >
+          ● {t('Capture to Playlist')}
+          {capture.armed && capture.spans.length > 0 && <span className="session-capture-count">{capture.spans.length}</span>}
+        </button>
         <span className="hinttext">
-          {t('Click a slot to launch it, right-click to choose its pattern. Launches wait for the next bar or beat.')}
+          {t('Click a slot to launch it, right-click to choose its pattern or follow action. Launches wait for the next bar or beat.')}
         </span>
       </div>
       <div
@@ -114,6 +167,7 @@ export function SessionView() {
                   </button>
                 );
               }
+              const follow = grid.follow[index]?.[scene] ?? null;
               return (
                 <button
                   key={track.id}
@@ -130,6 +184,17 @@ export function SessionView() {
                     {active ? '▶' : queued ? '◷' : '▷'}
                   </span>
                   {pattern.name}
+                  {follow && (
+                    <span
+                      className="session-follow"
+                      title={t('Follow action: {action} after {count} bars', {
+                        action: t(FOLLOW_LABELS[follow.action]),
+                        count: follow.bars,
+                      })}
+                    >
+                      {FOLLOW_ICONS[follow.action]} {follow.bars}
+                    </span>
+                  )}
                 </button>
               );
             })}
