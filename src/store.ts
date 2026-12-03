@@ -299,6 +299,8 @@ export interface AppState {
   addNote(channelId: string, note: Omit<Note, 'id'>): void;
   updateNote(channelId: string, noteId: string, patch: Partial<Note>, coalesce?: string): void;
   removeNote(channelId: string, noteId: string): void;
+  /** Replaces a channel's notes in the current pattern with `transform(notes)`; one undo step (or coalesced). */
+  applyNoteTool(channelId: string, transform: (notes: Note[]) => Note[], coalesce?: string): void;
   addNotes(channelId: string, notes: Omit<Note, 'id'>[]): void;
   transposeChannel(channelId: string, semitones: number): void;
 
@@ -1159,6 +1161,17 @@ export const useApp = create<AppState>((set, get) => ({
       if (!pat?.notes[channelId]) return;
       pat.notes[channelId] = pat.notes[channelId].filter((n) => n.id !== noteId);
     });
+  },
+
+  applyNoteTool(channelId, transform, coalesce) {
+    get().patchProject(
+      (p) => {
+        const pat = currentPattern(p);
+        if (!pat) return;
+        pat.notes[channelId] = transform(pat.notes[channelId] ?? []);
+      },
+      { coalesce },
+    );
   },
 
   addNotes(channelId, incoming) {

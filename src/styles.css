@@ -1409,6 +1409,19 @@ textarea {
 .pr-note.selected {
   box-shadow: 0 0 0 1.5px var(--text), 0 2px 6px #0009;
 }
+.pr-note.ghost {
+  opacity: 0.22;
+  pointer-events: none;
+  box-shadow: none;
+  border-style: dashed;
+}
+.pr-box {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
 .pr-note span {
   font-size: 8px;
   color: #000c;
