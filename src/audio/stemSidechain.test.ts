@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { duckTimes } from './export';
 import { songEvents, stepsToSeconds } from './sequencer';
 import { demoProject } from '../model/defaults';
-import { stemProjects } from '../model/stemExport';
+import { stemDuckSource, stemProjects } from '../model/stemExport';
 
 describe('stem sidechain schedule', () => {
   it('takes duck triggers from the whole song, not from the muted stem', () => {
@@ -32,5 +32,20 @@ describe('stem sidechain schedule', () => {
 
     kick.frozen = { sample_id: 'kick-freeze' } as never;
     expect(duckTimes(project, bass, songEvents(project), stepSec)).toHaveLength(0);
+  });
+
+  it('keeps ducking while another channel is soloed, because stems ignore solos', () => {
+    const project = demoProject();
+    const kick = project.strips.find((strip) => strip.id === 1)!;
+    const bass = project.strips.find((strip) => strip.id === 6)!;
+    bass.sidechain = { from: kick.id, amount: 0.8 };
+    project.channels.find((channel) => channel.mixer === 7)!.solo = true;
+    const stepSec = stepsToSeconds(1, project.bpm);
+
+    // The live mix follows the solo, so the muted key schedules no ducks.
+    expect(duckTimes(project, bass, songEvents(project), stepSec)).toHaveLength(0);
+    // Stems ignore solos, so their schedule must still find the key.
+    const source = stemDuckSource(project);
+    expect(duckTimes(source, bass, songEvents(source), stepSec).length).toBeGreaterThan(0);
   });
 });

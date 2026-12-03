@@ -46,6 +46,18 @@ export function stemProjects(source: Project): StemPlan[] {
   return plans;
 }
 
+/**
+ * The song as the stems hear it. Stem export ignores solos, so the duck
+ * schedule must ignore them too: otherwise soloing any channel mutes the key
+ * for the schedule and every stem loses its pump.
+ */
+export function stemDuckSource(source: Project): Project {
+  return {
+    ...source,
+    channels: source.channels.map((channel) => ({ ...channel, solo: false })),
+  };
+}
+
 export function stemFileName(index: number, name: string): string {
   const safe = name.replace(/[^\w\- ]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Stem';
   return `${String(index + 1).padStart(2, '0')} ${safe}.wav`;
