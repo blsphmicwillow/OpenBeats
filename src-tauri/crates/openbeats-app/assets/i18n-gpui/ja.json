@@ -66,5 +66,11 @@
   "Search samples": "サンプルを検索",
   "{count} samples": "{count} 個のサンプル",
   "Selected channel: {name}": "選択中のチャンネル: {name}",
-  "The mix is silent, so the reference plays at its own level": "ミックスが無音のため、リファレンスは元の音量で再生されます"
+  "The mix is silent, so the reference plays at its own level": "ミックスが無音のため、リファレンスは元の音量で再生されます",
+  "Stop recording": "録音を停止",
+  "Record audio": "オーディオを録音",
+  "Monitor input": "入力をモニター",
+  "Recording audio…": "オーディオを録音中…",
+  "Take": "テイク",
+  "Take added to the Playlist": "テイクをプレイリストに追加しました"
 }

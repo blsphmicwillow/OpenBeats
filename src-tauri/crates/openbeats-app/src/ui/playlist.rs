@@ -439,6 +439,34 @@ impl Studio {
                             },
                         )),
                     )
+                    .child(
+                        button(
+                            "rec-audio",
+                            if self.audio_take.is_some() {
+                                self.tr("Stop recording")
+                            } else {
+                                self.tr("Record audio")
+                            },
+                            self.audio_take.is_some(),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_audio_record(cx))),
+                    )
+                    .child(
+                        button("monitor", self.tr("Monitor input"), self.monitor)
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_monitor(cx))),
+                    )
+                    .children(self.input_level().map(|level| {
+                        div()
+                            .w(px(48.))
+                            .h(px(6.))
+                            .bg(rgb(theme::STEP_OFF))
+                            .child(
+                                div()
+                                    .h_full()
+                                    .w(px(48. * level.clamp(0.0, 1.0)))
+                                    .bg(rgb(if level >= 0.99 { theme::WARN } else { theme::GOOD })),
+                            )
+                    }))
                     .child(button("add-marker", self.tr("Add marker"), false).on_click(
                         cx.listener(|this, _, w, cx| this.add_marker(&super::app::AddMarker, w, cx)),
                     ))

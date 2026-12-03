@@ -66,5 +66,11 @@
   "Search samples": "Samples suchen",
   "{count} samples": "{count} Samples",
   "Selected channel: {name}": "Gewählter Kanal: {name}",
-  "The mix is silent, so the reference plays at its own level": "Der Mix ist stumm, daher spielt die Referenz in ihrer eigenen Lautstärke"
+  "The mix is silent, so the reference plays at its own level": "Der Mix ist stumm, daher spielt die Referenz in ihrer eigenen Lautstärke",
+  "Stop recording": "Aufnahme stoppen",
+  "Record audio": "Audio aufnehmen",
+  "Monitor input": "Eingang abhören",
+  "Recording audio…": "Audio wird aufgenommen…",
+  "Take": "Take",
+  "Take added to the Playlist": "Take zur Playlist hinzugefügt"
 }

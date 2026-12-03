@@ -243,6 +243,10 @@ pub struct Studio {
     /// Listening to B (the reference) instead of the mix.
     pub reference_b: bool,
     pub reference_match: bool,
+    pub input: Option<openbeats_audio::io::InputCapture>,
+    pub monitor: bool,
+    /// The step an audio take started at, while recording.
+    pub audio_take: Option<u32>,
     /// A snapshot left by a session that ended with unsaved work.
     pub recovery_offer: Option<String>,
     recovery_last: String,
@@ -307,6 +311,9 @@ impl Studio {
             reference_measuring: false,
             reference_b: false,
             reference_match: true,
+            input: None,
+            monitor: false,
+            audio_take: None,
             recovery_offer: openbeats_app::recovery::default_path()
                 .and_then(|p| openbeats_app::recovery::read(&p)),
             recovery_last: String::new(),
@@ -436,6 +443,7 @@ impl Studio {
             self.peak = 0.0;
             self.session_on = false;
             self.live = Default::default();
+            self.finish_audio_take(cx);
         } else {
             self.playing = true;
             self.step = 0;

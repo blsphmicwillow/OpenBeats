@@ -66,5 +66,11 @@
   "Search samples": "Szukaj sampli",
   "{count} samples": "Sampli: {count}",
   "Selected channel: {name}": "Wybrany kanał: {name}",
-  "The mix is silent, so the reference plays at its own level": "Miks jest cichy, więc referencja gra na własnym poziomie"
+  "The mix is silent, so the reference plays at its own level": "Miks jest cichy, więc referencja gra na własnym poziomie",
+  "Stop recording": "Zatrzymaj nagrywanie",
+  "Record audio": "Nagraj audio",
+  "Monitor input": "Odsłuch wejścia",
+  "Recording audio…": "Nagrywanie audio…",
+  "Take": "Ujęcie",
+  "Take added to the Playlist": "Ujęcie dodane do playlisty"
 }

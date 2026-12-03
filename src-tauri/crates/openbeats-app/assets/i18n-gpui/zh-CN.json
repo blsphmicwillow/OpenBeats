@@ -66,5 +66,11 @@
   "Search samples": "搜索采样",
   "{count} samples": "{count} 个采样",
   "Selected channel: {name}": "已选通道：{name}",
-  "The mix is silent, so the reference plays at its own level": "混音无声，因此参考曲以其原始音量播放"
+  "The mix is silent, so the reference plays at its own level": "混音无声，因此参考曲以其原始音量播放",
+  "Stop recording": "停止录音",
+  "Record audio": "录制音频",
+  "Monitor input": "监听输入",
+  "Recording audio…": "正在录制音频…",
+  "Take": "录音",
+  "Take added to the Playlist": "录音已添加到播放列表"
 }

@@ -66,5 +66,11 @@
   "Search samples": "Поиск сэмплов",
   "{count} samples": "Сэмплов: {count}",
   "Selected channel: {name}": "Выбранный канал: {name}",
-  "The mix is silent, so the reference plays at its own level": "Микс беззвучен, поэтому референс звучит на своей громкости"
+  "The mix is silent, so the reference plays at its own level": "Микс беззвучен, поэтому референс звучит на своей громкости",
+  "Stop recording": "Остановить запись",
+  "Record audio": "Записать аудио",
+  "Monitor input": "Прослушивать вход",
+  "Recording audio…": "Идёт запись аудио…",
+  "Take": "Дубль",
+  "Take added to the Playlist": "Дубль добавлен в плейлист"
 }

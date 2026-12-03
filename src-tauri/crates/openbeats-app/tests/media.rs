@@ -123,6 +123,12 @@ fn imported_audio_plays_in_song_mode_and_renders() {
     let mix = reference::mix_lufs(&with_audio).unwrap();
     assert!(mix.is_some_and(|m| m.is_finite()));
 
+    // A recorded take lands in the cache like an imported file.
+    let take = media::import_take(&vec![0.25; 44_100], 44_100, 1, "Take 1").unwrap();
+    assert!((take.seconds - 1.0).abs() < 0.01);
+    assert_eq!(take.name, "Take 1.wav");
+    assert!(media::import_take(&[], 44_100, 1, "x").is_err());
+
     assert!(media::extension("x.MP3", "").unwrap() == "mp3");
     assert!(media::extension("x", "audio/x-wav").unwrap() == "wav");
     assert!(media::extension("x.txt", "text/plain").is_err());

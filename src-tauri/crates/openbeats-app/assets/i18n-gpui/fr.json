@@ -66,5 +66,11 @@
   "Search samples": "Rechercher des échantillons",
   "{count} samples": "{count} échantillons",
   "Selected channel: {name}": "Canal sélectionné : {name}",
-  "The mix is silent, so the reference plays at its own level": "Le mix est silencieux, la référence joue donc à son propre niveau"
+  "The mix is silent, so the reference plays at its own level": "Le mix est silencieux, la référence joue donc à son propre niveau",
+  "Stop recording": "Arrêter l’enregistrement",
+  "Record audio": "Enregistrer l’audio",
+  "Monitor input": "Écouter l’entrée",
+  "Recording audio…": "Enregistrement audio…",
+  "Take": "Prise",
+  "Take added to the Playlist": "Prise ajoutée à la Playlist"
 }

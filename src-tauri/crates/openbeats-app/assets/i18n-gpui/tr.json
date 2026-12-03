@@ -66,5 +66,11 @@
   "Search samples": "Örnek ara",
   "{count} samples": "{count} örnek",
   "Selected channel: {name}": "Seçili kanal: {name}",
-  "The mix is silent, so the reference plays at its own level": "Miks sessiz, bu yüzden referans kendi seviyesinde çalıyor"
+  "The mix is silent, so the reference plays at its own level": "Miks sessiz, bu yüzden referans kendi seviyesinde çalıyor",
+  "Stop recording": "Kaydı durdur",
+  "Record audio": "Ses kaydet",
+  "Monitor input": "Girişi izle",
+  "Recording audio…": "Ses kaydediliyor…",
+  "Take": "Kayıt",
+  "Take added to the Playlist": "Kayıt çalma listesine eklendi"
 }

@@ -66,5 +66,11 @@
   "Search samples": "Cerca campioni",
   "{count} samples": "{count} campioni",
   "Selected channel: {name}": "Canale selezionato: {name}",
-  "The mix is silent, so the reference plays at its own level": "Il mix è muto, quindi il riferimento suona al suo livello"
+  "The mix is silent, so the reference plays at its own level": "Il mix è muto, quindi il riferimento suona al suo livello",
+  "Stop recording": "Ferma registrazione",
+  "Record audio": "Registra audio",
+  "Monitor input": "Monitora ingresso",
+  "Recording audio…": "Registrazione audio…",
+  "Take": "Ripresa",
+  "Take added to the Playlist": "Ripresa aggiunta alla Playlist"
 }

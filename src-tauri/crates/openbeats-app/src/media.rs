@@ -107,8 +107,14 @@ pub fn import(path: &Path) -> Result<Imported, String> {
         .and_then(|n| n.to_str())
         .unwrap_or("audio")
         .to_string();
-    let ext = extension(&name, "")?;
     let bytes = std::fs::read(path).map_err(|e| format!("could not read {name}: {e}"))?;
+    import_bytes(&name, bytes)
+}
+
+/// Caches in-memory audio (a recorded take, say) as if it were a file.
+pub fn import_bytes(name: &str, bytes: Vec<u8>) -> Result<Imported, String> {
+    let name = name.to_string();
+    let ext = extension(&name, "")?;
     let hash = format!("{:x}", Sha256::digest(&bytes));
     let target = path_for(&hash, &ext)?;
     if !target.exists() {
@@ -245,4 +251,18 @@ pub fn sample_data(media_ref: &Value) -> Option<Arc<openbeats_audio::synth::Samp
         channels: d.channels as usize,
         sample_rate: d.sample_rate as f32,
     }))
+}
+
+/// Caches a recorded take (interleaved PCM) as a 24-bit WAV.
+pub fn import_take(
+    samples: &[f32],
+    sample_rate: u32,
+    channels: u16,
+    name: &str,
+) -> Result<Imported, String> {
+    if samples.is_empty() {
+        return Err("nothing was captured".into());
+    }
+    let bytes = openbeats_audio::export::wav_bytes(samples, sample_rate, channels.max(1), 24);
+    import_bytes(&format!("{name}.wav"), bytes)
 }

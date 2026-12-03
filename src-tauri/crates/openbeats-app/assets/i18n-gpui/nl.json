@@ -66,5 +66,11 @@
   "Search samples": "Samples zoeken",
   "{count} samples": "{count} samples",
   "Selected channel: {name}": "Geselecteerd kanaal: {name}",
-  "The mix is silent, so the reference plays at its own level": "De mix is stil, dus de referentie speelt op haar eigen niveau"
+  "The mix is silent, so the reference plays at its own level": "De mix is stil, dus de referentie speelt op haar eigen niveau",
+  "Stop recording": "Opname stoppen",
+  "Record audio": "Audio opnemen",
+  "Monitor input": "Ingang beluisteren",
+  "Recording audio…": "Audio wordt opgenomen…",
+  "Take": "Take",
+  "Take added to the Playlist": "Take aan de playlist toegevoegd"
 }
