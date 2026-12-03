@@ -1,0 +1,1560 @@
+{
+  "format": "openbeats-project",
+  "version": 1,
+  "project": {
+    "version": 1,
+    "name": "Neon Drift (demo)",
+    "bpm": 118,
+    "swing": 0,
+    "beatsPerBar": 4,
+    "beatUnit": 4,
+    "channels": [
+      {
+        "id": "ch_mx7yr7az_1",
+        "name": "Kick",
+        "color": "#ff8a3d",
+        "mixer": 1,
+        "gain": 0.95,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 36,
+        "tone": 0.35,
+        "decay": 0.42,
+        "attack": 0,
+        "release": 0.1,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "kick"
+      },
+      {
+        "id": "ch_mx7yr7az_2",
+        "name": "Snare",
+        "color": "#ffc93c",
+        "mixer": 2,
+        "gain": 0.85,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 38,
+        "tone": 0.5,
+        "decay": 0.35,
+        "attack": 0,
+        "release": 0.1,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "snare"
+      },
+      {
+        "id": "ch_mx7yr7az_3",
+        "name": "Clap",
+        "color": "#6fd08c",
+        "mixer": 3,
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 39,
+        "tone": 0.55,
+        "decay": 0.3,
+        "attack": 0,
+        "release": 0.15,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "clap"
+      },
+      {
+        "id": "ch_mx7yr7az_4",
+        "name": "Hi-Hat",
+        "color": "#4cc9f0",
+        "mixer": 4,
+        "gain": 0.65,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 42,
+        "tone": 0.75,
+        "decay": 0.12,
+        "attack": 0,
+        "release": 0.05,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "hat"
+      },
+      {
+        "id": "ch_mx7yr7az_5",
+        "name": "Open Hat",
+        "color": "#7b8cff",
+        "mixer": 5,
+        "gain": 0.6,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 46,
+        "tone": 0.7,
+        "decay": 0.5,
+        "attack": 0,
+        "release": 0.2,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "openhat"
+      },
+      {
+        "id": "ch_mx7yr7az_6",
+        "name": "Bass",
+        "color": "#c77dff",
+        "mixer": 6,
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 33,
+        "tone": 0.32,
+        "decay": 0.5,
+        "attack": 0.02,
+        "release": 0.2,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "bass"
+      },
+      {
+        "id": "ch_mx7yr7az_7",
+        "name": "Lead",
+        "color": "#ff6b9d",
+        "mixer": 7,
+        "gain": 0.7,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 69,
+        "tone": 0.55,
+        "decay": 0.45,
+        "attack": 0.01,
+        "release": 0.25,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "lead"
+      },
+      {
+        "id": "ch_mx7yr7az_8",
+        "name": "Chords",
+        "color": "#f4a261",
+        "mixer": 8,
+        "gain": 0.62,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 57,
+        "tone": 0.45,
+        "decay": 0.6,
+        "attack": 0.12,
+        "release": 0.45,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "chords"
+      },
+      {
+        "id": "ch_mx7yr7az_9",
+        "name": "Pluck",
+        "color": "#8ecae6",
+        "mixer": 9,
+        "gain": 0.7,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 72,
+        "tone": 0.6,
+        "decay": 0.28,
+        "attack": 0.005,
+        "release": 0.2,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "pluck"
+      },
+      {
+        "id": "ch_mx7yr7az_a",
+        "name": "Riser",
+        "color": "#a3b18a",
+        "mixer": 10,
+        "gain": 0.5,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 60,
+        "tone": 0.6,
+        "decay": 0.9,
+        "attack": 0.5,
+        "release": 0.6,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "fx"
+      }
+    ],
+    "patterns": [
+      {
+        "id": "pat_mx7yr7az_q",
+        "name": "Drums A",
+        "color": "#ff8a3d",
+        "bars": 2,
+        "notes": {
+          "ch_mx7yr7az_1": [
+            {
+              "id": "n_mx7yr7az_r",
+              "pitch": 36,
+              "start": 0,
+              "len": 1,
+              "vel": 0.95
+            },
+            {
+              "id": "n_mx7yr7az_s",
+              "pitch": 36,
+              "start": 10,
+              "len": 1,
+              "vel": 0.95
+            },
+            {
+              "id": "n_mx7yr7az_t",
+              "pitch": 36,
+              "start": 16,
+              "len": 1,
+              "vel": 0.95
+            },
+            {
+              "id": "n_mx7yr7az_u",
+              "pitch": 36,
+              "start": 26,
+              "len": 1,
+              "vel": 0.95
+            },
+            {
+              "id": "n_mx7yr7az_v",
+              "pitch": 36,
+              "start": 30,
+              "len": 1,
+              "vel": 0.55
+            }
+          ],
+          "ch_mx7yr7az_2": [
+            {
+              "id": "n_mx7yr7az_w",
+              "pitch": 38,
+              "start": 8,
+              "len": 1,
+              "vel": 0.9
+            },
+            {
+              "id": "n_mx7yr7az_x",
+              "pitch": 38,
+              "start": 24,
+              "len": 1,
+              "vel": 0.9
+            },
+            {
+              "id": "n_mx7yr7az_y",
+              "pitch": 38,
+              "start": 14,
+              "len": 1,
+              "vel": 0.3
+            },
+            {
+              "id": "n_mx7yr7az_z",
+              "pitch": 38,
+              "start": 31,
+              "len": 1,
+              "vel": 0.4
+            }
+          ],
+          "ch_mx7yr7az_3": [
+            {
+              "id": "n_mx7yr7az_10",
+              "pitch": 39,
+              "start": 8,
+              "len": 1,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_11",
+              "pitch": 39,
+              "start": 24,
+              "len": 1,
+              "vel": 0.7
+            }
+          ],
+          "ch_mx7yr7az_4": [
+            {
+              "id": "n_mx7yr7az_12",
+              "pitch": 42,
+              "start": 0,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_13",
+              "pitch": 42,
+              "start": 2,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_14",
+              "pitch": 42,
+              "start": 4,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_15",
+              "pitch": 42,
+              "start": 6,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_16",
+              "pitch": 42,
+              "start": 8,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_17",
+              "pitch": 42,
+              "start": 10,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_18",
+              "pitch": 42,
+              "start": 12,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_19",
+              "pitch": 42,
+              "start": 14,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_1a",
+              "pitch": 42,
+              "start": 16,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_1b",
+              "pitch": 42,
+              "start": 18,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_1c",
+              "pitch": 42,
+              "start": 20,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_1d",
+              "pitch": 42,
+              "start": 22,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_1e",
+              "pitch": 42,
+              "start": 24,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_1f",
+              "pitch": 42,
+              "start": 26,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_1g",
+              "pitch": 42,
+              "start": 28,
+              "len": 1,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_1h",
+              "pitch": 42,
+              "start": 30,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_1i",
+              "pitch": 42,
+              "start": 15,
+              "len": 1,
+              "vel": 0.3
+            },
+            {
+              "id": "n_mx7yr7az_1j",
+              "pitch": 42,
+              "start": 23,
+              "len": 1,
+              "vel": 0.32
+            }
+          ],
+          "ch_mx7yr7az_5": [
+            {
+              "id": "n_mx7yr7az_1k",
+              "pitch": 46,
+              "start": 6,
+              "len": 2,
+              "vel": 0.5
+            },
+            {
+              "id": "n_mx7yr7az_1l",
+              "pitch": 46,
+              "start": 22,
+              "len": 2,
+              "vel": 0.45
+            }
+          ]
+        }
+      },
+      {
+        "id": "pat_mx7yr7az_1m",
+        "name": "Bassline",
+        "color": "#c77dff",
+        "bars": 2,
+        "notes": {
+          "ch_mx7yr7az_6": [
+            {
+              "id": "n_mx7yr7az_1n",
+              "pitch": 33,
+              "start": 0,
+              "len": 2,
+              "vel": 0.9
+            },
+            {
+              "id": "n_mx7yr7az_1o",
+              "pitch": 33,
+              "start": 3,
+              "len": 1,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_1p",
+              "pitch": 36,
+              "start": 6,
+              "len": 2,
+              "vel": 0.85
+            },
+            {
+              "id": "n_mx7yr7az_1q",
+              "pitch": 33,
+              "start": 10,
+              "len": 2,
+              "vel": 0.8
+            },
+            {
+              "id": "n_mx7yr7az_1r",
+              "pitch": 40,
+              "start": 12,
+              "len": 3,
+              "vel": 0.8
+            },
+            {
+              "id": "n_mx7yr7az_1s",
+              "pitch": 31,
+              "start": 16,
+              "len": 2,
+              "vel": 0.9
+            },
+            {
+              "id": "n_mx7yr7az_1t",
+              "pitch": 31,
+              "start": 19,
+              "len": 1,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_1u",
+              "pitch": 36,
+              "start": 22,
+              "len": 2,
+              "vel": 0.85
+            },
+            {
+              "id": "n_mx7yr7az_1v",
+              "pitch": 33,
+              "start": 24,
+              "len": 2,
+              "vel": 0.85
+            },
+            {
+              "id": "n_mx7yr7az_1w",
+              "pitch": 29,
+              "start": 26,
+              "len": 2,
+              "vel": 0.8
+            },
+            {
+              "id": "n_mx7yr7az_1x",
+              "pitch": 40,
+              "start": 28,
+              "len": 3,
+              "vel": 0.85
+            }
+          ]
+        }
+      },
+      {
+        "id": "pat_mx7yr7az_1y",
+        "name": "Chords",
+        "color": "#f4a261",
+        "bars": 4,
+        "notes": {
+          "ch_mx7yr7az_8": [
+            {
+              "id": "n_mx7yr7az_1z",
+              "pitch": 57,
+              "start": 0,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_20",
+              "pitch": 60,
+              "start": 0,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_21",
+              "pitch": 64,
+              "start": 0,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_22",
+              "pitch": 53,
+              "start": 16,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_23",
+              "pitch": 57,
+              "start": 16,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_24",
+              "pitch": 60,
+              "start": 16,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_25",
+              "pitch": 55,
+              "start": 32,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_26",
+              "pitch": 60,
+              "start": 32,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_27",
+              "pitch": 64,
+              "start": 32,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_28",
+              "pitch": 55,
+              "start": 48,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_29",
+              "pitch": 59,
+              "start": 48,
+              "len": 14,
+              "vel": 0.6
+            },
+            {
+              "id": "n_mx7yr7az_2a",
+              "pitch": 62,
+              "start": 48,
+              "len": 14,
+              "vel": 0.6
+            }
+          ]
+        }
+      },
+      {
+        "id": "pat_mx7yr7az_2b",
+        "name": "Lead",
+        "color": "#ff6b9d",
+        "bars": 2,
+        "notes": {
+          "ch_mx7yr7az_7": [
+            {
+              "id": "n_mx7yr7az_2c",
+              "pitch": 69,
+              "start": 0,
+              "len": 2,
+              "vel": 0.8
+            },
+            {
+              "id": "n_mx7yr7az_2d",
+              "pitch": 72,
+              "start": 2,
+              "len": 2,
+              "vel": 0.75
+            },
+            {
+              "id": "n_mx7yr7az_2e",
+              "pitch": 76,
+              "start": 4,
+              "len": 4,
+              "vel": 0.85
+            },
+            {
+              "id": "n_mx7yr7az_2f",
+              "pitch": 74,
+              "start": 8,
+              "len": 2,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_2g",
+              "pitch": 72,
+              "start": 10,
+              "len": 2,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_2h",
+              "pitch": 69,
+              "start": 12,
+              "len": 3,
+              "vel": 0.8
+            },
+            {
+              "id": "n_mx7yr7az_2i",
+              "pitch": 67,
+              "start": 16,
+              "len": 2,
+              "vel": 0.75
+            },
+            {
+              "id": "n_mx7yr7az_2j",
+              "pitch": 69,
+              "start": 18,
+              "len": 2,
+              "vel": 0.7
+            },
+            {
+              "id": "n_mx7yr7az_2k",
+              "pitch": 72,
+              "start": 20,
+              "len": 4,
+              "vel": 0.85
+            },
+            {
+              "id": "n_mx7yr7az_2l",
+              "pitch": 76,
+              "start": 26,
+              "len": 4,
+              "vel": 0.8
+            }
+          ],
+          "ch_mx7yr7az_9": [
+            {
+              "id": "n_mx7yr7az_2m",
+              "pitch": 81,
+              "start": 4,
+              "len": 1,
+              "vel": 0.4
+            },
+            {
+              "id": "n_mx7yr7az_2n",
+              "pitch": 84,
+              "start": 20,
+              "len": 1,
+              "vel": 0.35
+            }
+          ]
+        }
+      },
+      {
+        "id": "pat_mx7yr7az_2o",
+        "name": "Fill",
+        "color": "#6fd08c",
+        "bars": 1,
+        "notes": {
+          "ch_mx7yr7az_2": [
+            {
+              "id": "n_mx7yr7az_2p",
+              "pitch": 38,
+              "start": 0,
+              "len": 1,
+              "vel": 0.2
+            },
+            {
+              "id": "n_mx7yr7az_2q",
+              "pitch": 38,
+              "start": 1,
+              "len": 1,
+              "vel": 0.245
+            },
+            {
+              "id": "n_mx7yr7az_2r",
+              "pitch": 38,
+              "start": 2,
+              "len": 1,
+              "vel": 0.29000000000000004
+            },
+            {
+              "id": "n_mx7yr7az_2s",
+              "pitch": 38,
+              "start": 3,
+              "len": 1,
+              "vel": 0.335
+            },
+            {
+              "id": "n_mx7yr7az_2t",
+              "pitch": 38,
+              "start": 4,
+              "len": 1,
+              "vel": 0.38
+            },
+            {
+              "id": "n_mx7yr7az_2u",
+              "pitch": 38,
+              "start": 5,
+              "len": 1,
+              "vel": 0.425
+            },
+            {
+              "id": "n_mx7yr7az_2v",
+              "pitch": 38,
+              "start": 6,
+              "len": 1,
+              "vel": 0.47000000000000003
+            },
+            {
+              "id": "n_mx7yr7az_2w",
+              "pitch": 38,
+              "start": 7,
+              "len": 1,
+              "vel": 0.515
+            },
+            {
+              "id": "n_mx7yr7az_2x",
+              "pitch": 38,
+              "start": 8,
+              "len": 1,
+              "vel": 0.56
+            },
+            {
+              "id": "n_mx7yr7az_2y",
+              "pitch": 38,
+              "start": 9,
+              "len": 1,
+              "vel": 0.605
+            },
+            {
+              "id": "n_mx7yr7az_2z",
+              "pitch": 38,
+              "start": 10,
+              "len": 1,
+              "vel": 0.6499999999999999
+            },
+            {
+              "id": "n_mx7yr7az_30",
+              "pitch": 38,
+              "start": 11,
+              "len": 1,
+              "vel": 0.6950000000000001
+            },
+            {
+              "id": "n_mx7yr7az_31",
+              "pitch": 38,
+              "start": 12,
+              "len": 1,
+              "vel": 0.74
+            },
+            {
+              "id": "n_mx7yr7az_32",
+              "pitch": 38,
+              "start": 13,
+              "len": 1,
+              "vel": 0.7849999999999999
+            },
+            {
+              "id": "n_mx7yr7az_33",
+              "pitch": 38,
+              "start": 14,
+              "len": 1,
+              "vel": 0.8300000000000001
+            },
+            {
+              "id": "n_mx7yr7az_34",
+              "pitch": 38,
+              "start": 15,
+              "len": 1,
+              "vel": 0.875
+            }
+          ],
+          "ch_mx7yr7az_a": [
+            {
+              "id": "n_mx7yr7az_35",
+              "pitch": 60,
+              "start": 0,
+              "len": 16,
+              "vel": 0.5
+            }
+          ]
+        }
+      }
+    ],
+    "tracks": [
+      {
+        "id": "tr_mx7yr7az_36",
+        "name": "Drums",
+        "color": "#ff8a3d",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_mx7yr7az_37",
+        "name": "Bass",
+        "color": "#c77dff",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_mx7yr7az_38",
+        "name": "Chords",
+        "color": "#f4a261",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_mx7yr7az_39",
+        "name": "Lead",
+        "color": "#ff6b9d",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_mx7yr7az_3a",
+        "name": "FX",
+        "color": "#a3b18a",
+        "mute": false,
+        "solo": false,
+        "height": 76
+      }
+    ],
+    "clips": [
+      {
+        "id": "cl_mx7yr7az_3b",
+        "pattern": "pat_mx7yr7az_q",
+        "track": 0,
+        "start": 0,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3c",
+        "pattern": "pat_mx7yr7az_q",
+        "track": 0,
+        "start": 32,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3d",
+        "pattern": "pat_mx7yr7az_q",
+        "track": 0,
+        "start": 64,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3e",
+        "pattern": "pat_mx7yr7az_2o",
+        "track": 4,
+        "start": 96,
+        "len": 16
+      },
+      {
+        "id": "cl_mx7yr7az_3f",
+        "pattern": "pat_mx7yr7az_1m",
+        "track": 1,
+        "start": 0,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3g",
+        "pattern": "pat_mx7yr7az_1m",
+        "track": 1,
+        "start": 32,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3h",
+        "pattern": "pat_mx7yr7az_1m",
+        "track": 1,
+        "start": 64,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3i",
+        "pattern": "pat_mx7yr7az_1m",
+        "track": 1,
+        "start": 96,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3j",
+        "pattern": "pat_mx7yr7az_1y",
+        "track": 2,
+        "start": 0,
+        "len": 64
+      },
+      {
+        "id": "cl_mx7yr7az_3k",
+        "pattern": "pat_mx7yr7az_1y",
+        "track": 2,
+        "start": 64,
+        "len": 64
+      },
+      {
+        "id": "cl_mx7yr7az_3l",
+        "pattern": "pat_mx7yr7az_2b",
+        "track": 3,
+        "start": 32,
+        "len": 32
+      },
+      {
+        "id": "cl_mx7yr7az_3m",
+        "pattern": "pat_mx7yr7az_2b",
+        "track": 3,
+        "start": 96,
+        "len": 32
+      }
+    ],
+    "markers": [
+      {
+        "id": "mk_mx7yr7az_3n",
+        "name": "Intro",
+        "start": 0
+      },
+      {
+        "id": "mk_mx7yr7az_3o",
+        "name": "Groove",
+        "start": 32
+      },
+      {
+        "id": "mk_mx7yr7az_3p",
+        "name": "Chorus",
+        "start": 64
+      },
+      {
+        "id": "mk_mx7yr7az_3q",
+        "name": "Finale",
+        "start": 96
+      }
+    ],
+    "audioClips": [],
+    "strips": [
+      {
+        "id": 0,
+        "name": "Master",
+        "color": "#ff8a3d",
+        "gain": 0.9,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_o",
+            "type": "comp",
+            "bypass": false,
+            "params": {
+              "threshold": -20,
+              "ratio": 4,
+              "attack": 0.15,
+              "release": 0.35,
+              "makeup": 0,
+              "knee": 6
+            }
+          },
+          {
+            "id": "fx_mx7yr7az_p",
+            "type": "limiter",
+            "bypass": false,
+            "params": {
+              "threshold": -1,
+              "release": 0.25
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "name": "Kick",
+        "color": "#ff8a3d",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_b",
+            "type": "drive",
+            "bypass": false,
+            "params": {
+              "amount": 3,
+              "tone": 0.5,
+              "mix": 0.5
+            }
+          },
+          {
+            "id": "fx_mx7yr7az_c",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Snare",
+        "color": "#ffc93c",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.3
+          }
+        ],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_d",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "Clap",
+        "color": "#6fd08c",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.18
+          }
+        ],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_e",
+            "type": "reverb",
+            "bypass": false,
+            "params": {
+              "size": 0.3,
+              "decay": 0.55,
+              "damp": 0.45,
+              "mix": 0.12
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "name": "Hi-Hat",
+        "color": "#4cc9f0",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "name": "Open Hat",
+        "color": "#7b8cff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "name": "Bass",
+        "color": "#c77dff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_f",
+            "type": "comp",
+            "bypass": false,
+            "params": {
+              "threshold": -20,
+              "ratio": 4,
+              "attack": 0.15,
+              "release": 0.35,
+              "makeup": 0,
+              "knee": 6
+            }
+          },
+          {
+            "id": "fx_mx7yr7az_g",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "name": "Lead",
+        "color": "#ff6b9d",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_h",
+            "type": "delay",
+            "bypass": false,
+            "params": {
+              "time": 0.32,
+              "feedback": 0.3,
+              "tone": 0.5,
+              "mix": 0.22
+            }
+          },
+          {
+            "id": "fx_mx7yr7az_i",
+            "type": "eq10",
+            "bypass": false,
+            "params": {
+              "g0": 0,
+              "g1": 0,
+              "g2": 0,
+              "g3": 0,
+              "g4": 0,
+              "g5": 0,
+              "g6": 0,
+              "g7": 0,
+              "g8": 0,
+              "g9": 0
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "name": "Chords",
+        "color": "#f4a261",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.22
+          }
+        ],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_j",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "name": "Pluck",
+        "color": "#8ecae6",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "name": "Riser",
+        "color": "#a3b18a",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "name": "Drums Bus",
+        "color": "#8ecae6",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_k",
+            "type": "comp",
+            "bypass": false,
+            "params": {
+              "threshold": -20,
+              "ratio": 4,
+              "attack": 0.15,
+              "release": 0.35,
+              "makeup": 0,
+              "knee": 6
+            }
+          },
+          {
+            "id": "fx_mx7yr7az_l",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "name": "Music Bus",
+        "color": "#7b8cff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_m",
+            "type": "eq3",
+            "bypass": false,
+            "params": {
+              "low": 0,
+              "mid": 0,
+              "high": 0,
+              "freq": 1000
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "name": "Reverb FX",
+        "color": "#c77dff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [
+          {
+            "id": "fx_mx7yr7az_n",
+            "type": "reverb",
+            "bypass": false,
+            "params": {
+              "size": 0.7,
+              "decay": 0.75,
+              "damp": 0.45,
+              "mix": 1
+            }
+          }
+        ],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      }
+    ],
+    "currentPattern": "pat_mx7yr7az_q",
+    "masterGain": 0.85,
+    "metronome": false,
+    "loop": true,
+    "loopStart": 0,
+    "loopEnd": 128,
+    "selectedStrip": 1,
+    "selectedChannel": "ch_mx7yr7az_1",
+    "updatedAt": 1796327066555
+  }
+}

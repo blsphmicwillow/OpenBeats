@@ -10,6 +10,10 @@ members = [
   "src-tauri/crates/openbeats-clap-helper",
   "src-tauri/plughost-helper",
 ]
+# The GPUI app has its own workspace and lockfile while both front ends ship,
+# so its dependencies (gpui pins core-foundation exactly) never move the
+# Tauri app's locked versions. See docs/GPUI_PORT.md.
+exclude = ["src-tauri/crates/openbeats-app"]
 resolver = "2"
 
 [profile.release]
