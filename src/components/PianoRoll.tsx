@@ -12,6 +12,7 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 import { detectKey } from '../lib/theory';
 import { scrollAtEdges, type ScrollEdge } from '../lib/edgeScroll';
 import { chordAtStep } from '../lib/chords';
+import { CHORD_STAMPS, chordStamp, stampPitches } from '../model/chordStamp';
 import { keepPlayheadVisible } from '../lib/playheadFollow';
 import * as tools from '../model/noteTools';
 import type { MenuItem, Note } from '../model/types';
@@ -45,6 +46,7 @@ export function PianoRoll() {
   const [noteLen, setNoteLen] = useState(2);
   const [scale, setScale] = useState<keyof typeof SCALES>('Minor');
   const [root, setRoot] = useState(9); // A
+  const [stampId, setStampId] = useState('off');
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [ghosts, setGhosts] = useState(false);
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -59,6 +61,7 @@ export function PianoRoll() {
 
   const {
     addNote,
+    addNotes,
     updateNote,
     removeNote,
     applyNoteTool,
@@ -491,6 +494,24 @@ export function PianoRoll() {
             </option>
           ))}
         </select>
+        <span className="tb-group" title={t('Each click places this chord on the clicked note. "In key" stamps follow the key and scale.')}>
+          <span className="lbl">{t('stamp')}</span>
+          <select
+            className="mini-select"
+            aria-label={t('Chord stamp')}
+            value={stampId}
+            onChange={(e) => {
+              setStampId(e.target.value);
+              if (e.target.value !== 'off') hint(t('Click the grid to stamp a {chord} chord.', { chord: t(chordStamp(e.target.value).name) }));
+            }}
+          >
+            {CHORD_STAMPS.map((stamp) => (
+              <option key={stamp.id} value={stamp.id}>
+                {t(stamp.name)}
+              </option>
+            ))}
+          </select>
+        </span>
         <span className="chip" title="Estimated key across every pattern and channel">
           {detectedKey ?? 'no notes'}
         </span>
@@ -607,8 +628,15 @@ export function PianoRoll() {
               }
               const step = Math.max(0, snapStep((e.clientX - rect.left) / zoom));
               const pitch = HIGH - Math.floor((e.clientY - rect.top) / ROW_H);
-              addNote(channel.id, { pitch, start: step, len: noteLen, vel: 0.85 });
-              previewChannel({ ...channel, root: pitch });
+              const stamp = chordStamp(stampId);
+              if (stamp.id === 'off') {
+                addNote(channel.id, { pitch, start: step, len: noteLen, vel: 0.85 });
+                previewChannel({ ...channel, root: pitch });
+              } else {
+                const pitches = stampPitches(stamp, pitch, root, SCALES[scale] ?? []);
+                addNotes(channel.id, pitches.map((p) => ({ pitch: p, start: step, len: noteLen, vel: 0.85 })));
+                pitches.forEach((p) => previewChannel({ ...channel, root: p }));
+              }
             }}
             onContextMenu={(e) => e.preventDefault()}
           >

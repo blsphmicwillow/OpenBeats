@@ -289,6 +289,7 @@ a window that always fits when resized. The full list is in
 - **Audio recording into the Playlist** , arm Record and the 🎙 input arm, roll, and each take lands as an audio clip where you started, on the first free track.
 - **Master analyzer** , spectrum with peak hold, goniometer, EBU R128 momentary / short-term / integrated LUFS against your mastering target, sample peaks and phase correlation, on both engines.
 - **Slicer** , cut an audio clip at its transients or on a grid, and optionally snap each slice to the beat to tighten a loose loop.
+- **Chord stamps** , click once in the piano roll to place a whole chord, including diatonic triads and sevenths that follow the key and scale.
 - **Sidechain ducking** , any mixer insert can duck from another (kick → bass), with a depth knob, in the desktop engine and in Web Audio.
 - **Reference track A/B** , flip between your mix and a finished song in sync with the transport, with loudness matching so you compare the balance and not the volume.
 - **Step graph** , draw per-step velocities under the channel rack's step buttons, with one undo per stroke.
