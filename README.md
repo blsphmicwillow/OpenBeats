@@ -293,6 +293,7 @@ a window that always fits when resized. The full list is in
 - **Sidechain ducking** , any mixer insert can duck from another (kick → bass), with a depth knob, in the desktop engine and in Web Audio.
 - **Reference track A/B** , flip between your mix and a finished song in sync with the transport, with loudness matching so you compare the balance and not the volume.
 - **Step graph** , draw per-step velocities under the channel rack's step buttons, with one undo per stroke.
+- **Groove extraction** , take the timing and accents of a played part or an audio loop and apply that feel to any pattern.
 - **MIDI capture** , played a good idea without recording? The ⟲ button writes your last phrase from a MIDI or computer keyboard into the current pattern.
 - **Portable projects** , Collect & Save writes one `.obeatspack` with the project and every sample it uses; Relink finds moved media by name.
 - **Playlist folders** , group tracks under a collapsible header with folder mute/solo and a clip overview when collapsed.

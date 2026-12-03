@@ -6,6 +6,7 @@ import type {
   KeyAction,
   AutomationPoint,
   AutomationTarget,
+  Groove,
   Marker,
   MenuItem,
   Note,
@@ -42,7 +43,7 @@ import {
   freezeTailSeconds,
   frozenChannelIds,
 } from './model/freeze';
-import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
+import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, ticksToSeconds, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
 import { freeRecordingTrack } from './model/recordTake';
 import { quantizeSlices, sliceAudioClip } from './model/slicer';
 import {
@@ -75,6 +76,8 @@ import { markerLoopRange, nextMarker, normalizeMarkers, previousMarker } from '.
 import { normalizeAutomation, projectHasAutomation } from './model/automation';
 import { removeTrackAt } from './model/tracks';
 import { normalizeTrackFolders, regroupTracks } from './model/trackFolders';
+import { applyGroove, grooveFromOnsets, normalizeGrooves } from './model/groove';
+import { detectTransients } from './model/slicer';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
 import { BUNDLE_EXTENSION, buildBundle, matchRelinks, openBundle } from './lib/projectBundle';
 import { captureNotes, MidiCaptureBuffer, type CaptureEvent } from './model/midiCapture';
@@ -287,6 +290,9 @@ export function normalizeProject(raw: unknown): Project {
     selectedStrip: typeof p.selectedStrip === 'number' ? p.selectedStrip : 0,
     updatedAt: Date.now(),
   } as Project;
+  const grooves = normalizeGrooves(p.grooves);
+  if (grooves) project.grooves = grooves;
+  else delete project.grooves;
   normalizeTrackFolders(project);
   return project;
 }
@@ -382,6 +388,13 @@ export interface AppState {
   setStepLogic(channelId: string, step: number, patch: Partial<Pick<Note, 'chance' | 'ratchet' | 'cond'>>): void;
   /** New seed: every chance step rolls again, the same way on every playback and export. */
   rerollChance(): void;
+  /** Saves a groove with the project so the Piano roll can apply it. */
+  saveGroove(groove: Groove): void;
+  removeGroove(id: string): void;
+  /** Extracts a groove from an audio clip's hits at the project tempo. */
+  extractClipGroove(clipId: string): Groove | null;
+  /** Groove-quantizes every note of the current pattern (all channels). */
+  applyGrooveToPattern(groove: Groove, amount: number): void;
   /** Step graph: sets the velocity of the notes on each step (empty steps stay empty). */
   setStepVelocities(channelId: string, points: { step: number; vel: number }[], coalesce?: string): void;
 
@@ -1429,6 +1442,69 @@ export const useApp = create<AppState>((set, get) => ({
       p.seed = Math.floor(Math.random() * 1_000_000) + 1;
     });
     get().toast(translate(get().settings.language, 'Chance steps re-rolled'));
+  },
+
+  saveGroove(groove) {
+    get().patchProject((p) => {
+      p.grooves = [...(p.grooves ?? []).filter((g) => g.id !== groove.id), groove];
+    });
+    get().toast(translate(get().settings.language, 'Groove “{name}” saved', { name: groove.name }));
+  },
+
+  removeGroove(id) {
+    get().patchProject((p) => {
+      const left = (p.grooves ?? []).filter((g) => g.id !== id);
+      if (left.length) p.grooves = left;
+      else delete p.grooves;
+    });
+  },
+
+  extractClipGroove(clipId) {
+    const { project, settings } = get();
+    const say = (key: string) => get().toast(translate(settings.language, key));
+    const clip = project.audioClips?.find((c) => c.id === clipId);
+    const buffer = clip ? getSampleBuffer(clip.sample_id) : undefined;
+    if (!clip || !buffer) {
+      say('That clip’s audio is not loaded yet.');
+      return null;
+    }
+    if (clip.reversed || clip.stretch_ratio !== 1) {
+      say('Groove extraction needs an unstretched, forward clip.');
+      return null;
+    }
+    const sr = buffer.sampleRate;
+    const from = Math.floor(ticksToSeconds(clip.source_offset_ticks ?? 0, project.bpm) * sr);
+    const to = Math.min(buffer.length, from + Math.ceil(ticksToSeconds(clip.length_ticks, project.bpm) * sr));
+    const mono = new Float32Array(Math.max(0, to - from));
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < mono.length; i++) mono[i] += data[from + i] / buffer.numberOfChannels;
+    }
+    const window = Math.round(sr * 0.02);
+    const onsets = detectTransients(mono, sr, { sensitivity: 0.5 }).map((time) => {
+      const at = Math.floor(time * sr);
+      let level = 0;
+      for (let i = at; i < Math.min(mono.length, at + window); i++) level = Math.max(level, Math.abs(mono[i]));
+      return { time, level };
+    });
+    const groove = grooveFromOnsets(onsets, project.bpm, clip.name ? `${clip.name} groove` : 'Audio groove');
+    if (!groove) {
+      say('Not enough hits in that clip to take a groove from.');
+      return null;
+    }
+    get().saveGroove(groove);
+    return groove;
+  },
+
+  applyGrooveToPattern(groove, amount) {
+    get().patchProject((p) => {
+      const pat = currentPattern(p);
+      if (!pat) return;
+      for (const [channel, notes] of Object.entries(pat.notes)) {
+        pat.notes[channel] = applyGroove(notes, new Set(notes.map((n) => n.id)), groove, amount);
+      }
+    });
+    get().toast(translate(get().settings.language, 'Groove “{name}” applied', { name: groove.name }));
   },
 
   setStepVelocities(channelId, points, coalesce) {

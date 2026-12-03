@@ -20,15 +20,18 @@ interface PanelProps {
   /** Closes this submenu and returns focus to its parent row. */
   back?: () => void;
   autoFocus?: boolean;
+  /** The parent opened to the left, so keep going left while there is room. */
+  preferLeft?: boolean;
 }
 
 /**
  * One menu panel. Rows with a `submenu` open a flyout on hover, click,
  * Enter or →; ← or Escape inside a flyout returns to its parent row.
  */
-function MenuPanel({ items, x, y, flipX, close, back, autoFocus }: PanelProps) {
+function MenuPanel({ items, x, y, flipX, close, back, autoFocus, preferLeft }: PanelProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
+  const [leftward, setLeftward] = useState(false);
   const [open, setOpen] = useState<{ index: number; x: number; y: number; flipX: number; focus: boolean } | null>(null);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -37,9 +40,11 @@ function MenuPanel({ items, x, y, flipX, close, back, autoFocus }: PanelProps) {
     const w = el?.offsetWidth ?? 200;
     const h = el?.offsetHeight ?? 220;
     const fitsRight = flipX === undefined || x + w + 8 <= window.innerWidth;
-    setPos(clampToWindow(fitsRight ? x : flipX - w, y, w, h));
+    const goLeft = flipX !== undefined && (!fitsRight || (preferLeft && flipX - w >= 8));
+    setLeftward(Boolean(goLeft));
+    setPos(clampToWindow(goLeft ? flipX - w : x, y, w, h));
     if (autoFocus) el?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-  }, [x, y, flipX, autoFocus, items]);
+  }, [x, y, flipX, autoFocus, items, preferLeft]);
 
   const openSub = (index: number, focus: boolean) => {
     const row = rows.current[index];
@@ -133,6 +138,7 @@ function MenuPanel({ items, x, y, flipX, close, back, autoFocus }: PanelProps) {
           x={open.x}
           y={open.y}
           flipX={open.flipX}
+          preferLeft={leftward}
           close={close}
           autoFocus={open.focus}
           back={() => {
