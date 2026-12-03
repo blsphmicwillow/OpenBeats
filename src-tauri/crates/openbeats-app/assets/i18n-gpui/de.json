@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "Der Master-Kanal kann nicht eingefroren werden",
   "This strip has no channels to freeze": "Dieser Kanal hat keine Spuren zum Einfrieren",
   "A strip with a CLAP insert cannot be frozen yet": "Ein Kanal mit CLAP-Insert kann noch nicht eingefroren werden",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "Dieser Kanal wird von einem anderen gespeist; v1 friert nur Kanalzüge ein"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Dieser Kanal wird von einem anderen gespeist; v1 friert nur Kanalzüge ein",
+  "Drag over the spectrogram to pick a time and frequency range.": "Ziehe über das Spektrogramm, um einen Zeit- und Frequenzbereich zu wählen.",
+  "Gain": "Pegel",
+  "Apply to clip": "Auf Clip anwenden",
+  "Processed": "Bearbeitet:",
+  "Stretch": "Dehnen",
+  "Pitch": "Tonhöhe",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "Der Clip hat keine leise Stelle, aus der das Rauschen gelernt werden kann – er braucht eine Pause oder einen Vorlauf"
 }

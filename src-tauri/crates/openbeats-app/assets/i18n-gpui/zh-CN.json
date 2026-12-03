@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "主控轨不能冻结",
   "This strip has no channels to freeze": "此轨道没有可冻结的通道",
   "A strip with a CLAP insert cannot be frozen yet": "带有 CLAP 插件的轨道暂时无法冻结",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "此轨道由其他轨道送入信号，v1 只能冻结通道轨"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "此轨道由其他轨道送入信号，v1 只能冻结通道轨",
+  "Drag over the spectrogram to pick a time and frequency range.": "在频谱图上拖动以选择时间和频率范围。",
+  "Gain": "增益",
+  "Apply to clip": "应用到片段",
+  "Processed": "已处理：",
+  "Stretch": "拉伸",
+  "Pitch": "音高",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "片段中没有可用于学习噪声的安静部分——需要一段停顿或前奏"
 }

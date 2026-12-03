@@ -165,6 +165,24 @@ fn imported_audio_plays_in_song_mode_and_renders() {
     assert!(song.frozen(strip).is_none());
     assert_eq!(song.audio_clips.len(), clips + 1);
 
+    // Destructive processing writes a new file and retimes a stretch.
+    use openbeats_app::clip_dsp::{render_process, ClipProcess};
+    let mut p2 = with_audio.clone();
+    let cid = p2.audio_clips[0]["id"].as_str().unwrap().to_string();
+    let len = p2.audio_clips[0]["length_ticks"].as_f64().unwrap();
+    let file = render_process(&p2, &cid, &ClipProcess::Stretch(2.0)).unwrap();
+    assert_eq!(file.name, "tone (stretch ×2).wav");
+    assert!((file.seconds - 2.0).abs() < 0.01, "{}", file.seconds);
+    p2.apply_processed(&cid, &ClipProcess::Stretch(2.0), &file);
+    assert_eq!(
+        p2.audio_clips[0]["length_ticks"].as_f64(),
+        Some((len * 2.0).round())
+    );
+    assert_eq!(
+        p2.audio_clips[0]["media_ref"]["hash"],
+        file.media_ref["hash"]
+    );
+
     assert!(media::extension("x.MP3", "").unwrap() == "mp3");
     assert!(media::extension("x", "audio/x-wav").unwrap() == "wav");
     assert!(media::extension("x.txt", "text/plain").is_err());

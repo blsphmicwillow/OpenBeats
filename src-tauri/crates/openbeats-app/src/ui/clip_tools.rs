@@ -1,0 +1,187 @@
+//! Audio clip tools under the Playlist: destructive stretch, pitch, gain,
+//! noise reduction, polarity and DC, each one undoable step.
+
+use super::app::{Studio, ValueTarget};
+use super::rack::drag_value;
+use super::widgets::{button, panel, theme};
+use gpui::{div, prelude::*, rgb, Context};
+use openbeats_app::clip_dsp::{render_process, ClipProcess};
+
+impl Studio {
+    pub fn process_clip(&mut self, process: ClipProcess, cx: &mut Context<Self>) {
+        let Some(id) = self.selected_audio.clone() else {
+            return;
+        };
+        if self.processing {
+            return;
+        }
+        self.processing = true;
+        self.status = self.tr("Processing…");
+        let project = self.project.clone();
+        cx.spawn(async move |this, cx| {
+            let job = process.clone();
+            let clip = id.clone();
+            let done = cx
+                .background_executor()
+                .spawn(async move { render_process(&project, &clip, &job) })
+                .await;
+            this.update(cx, |s, cx| {
+                s.processing = false;
+                match done {
+                    Ok(file) => {
+                        s.edit(None, cx, |p| p.apply_processed(&id, &process, &file));
+                        s.status = format!("{} {}", s.tr("Processed"), file.name).into();
+                    }
+                    Err(e) => s.status = s.tr_dyn(&e),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub fn clip_tools(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
+        let id = self.selected_audio.as_ref()?;
+        let clip = self
+            .project
+            .audio_clips
+            .iter()
+            .find(|c| c["id"] == id.as_str())?;
+        let name = clip["name"].as_str().unwrap_or("audio").to_string();
+        let v = |k| self.ui_value(k);
+        let (ratio, cents, db) = (v("stretch"), v("cents"), v("amplify"));
+        let (reduction, sensitivity) = (v("reduction"), v("sensitivity"));
+        let apply = |key: &'static str, make: fn(&Studio) -> ClipProcess| {
+            button(key, self.tr("Apply"), false)
+                .when(self.processing, |b| b.opacity(0.4))
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    let p = make(s);
+                    s.process_clip(p, cx)
+                }))
+        };
+        let group = || {
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .px_2()
+                .border_l_1()
+                .border_color(rgb(theme::BORDER))
+        };
+        let dim = |t| div().text_xs().text_color(rgb(theme::MUTED)).child(t);
+        Some(
+            panel()
+                .p_2()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(div().child(name))
+                .child(
+                    group()
+                        .child(dim(self.tr("Stretch")))
+                        .child(drag_value(
+                            self,
+                            "pr-stretch",
+                            format!("×{ratio:.2}"),
+                            ValueTarget::Ui("stretch"),
+                            0.005,
+                            (0.25, 4.0),
+                            cx,
+                        ))
+                        .child(apply("pr-stretch-go", |s| {
+                            ClipProcess::Stretch(s.ui_value("stretch"))
+                        })),
+                )
+                .child(
+                    group()
+                        .child(dim(self.tr("Pitch")))
+                        .child(drag_value(
+                            self,
+                            "pr-pitch",
+                            format!("{cents:+.0}c"),
+                            ValueTarget::Ui("cents"),
+                            5.0,
+                            (-2400.0, 2400.0),
+                            cx,
+                        ))
+                        .child(apply("pr-pitch-go", |s| {
+                            ClipProcess::Pitch(s.ui_value("cents").round())
+                        })),
+                )
+                .child(
+                    group()
+                        .child(dim(self.tr("Amplify")))
+                        .child(drag_value(
+                            self,
+                            "pr-amp",
+                            format!("{db:+.1} dB"),
+                            ValueTarget::Ui("amplify"),
+                            0.1,
+                            (-24.0, 24.0),
+                            cx,
+                        ))
+                        .child(apply("pr-amp-go", |s| {
+                            ClipProcess::Amplify((s.ui_value("amplify") * 10.0).round() / 10.0)
+                        })),
+                )
+                .child(
+                    group()
+                        .child(dim(self.tr("Noise reduction")))
+                        .child(drag_value(
+                            self,
+                            "pr-red",
+                            format!("{reduction:.0} dB"),
+                            ValueTarget::Ui("reduction"),
+                            0.2,
+                            (0.0, 48.0),
+                            cx,
+                        ))
+                        .child(drag_value(
+                            self,
+                            "pr-sens",
+                            format!("{sensitivity:+.0} dB"),
+                            ValueTarget::Ui("sensitivity"),
+                            0.1,
+                            (-6.0, 18.0),
+                            cx,
+                        ))
+                        .child(apply("pr-denoise-go", |s| ClipProcess::Denoise {
+                            reduction_db: s.ui_value("reduction"),
+                            sensitivity_db: s.ui_value("sensitivity"),
+                        })),
+                )
+                .child(
+                    group()
+                        .child(
+                            button("pr-invert", self.tr("Invert polarity"), false).on_click(
+                                cx.listener(|s, _, _, cx| s.process_clip(ClipProcess::Invert, cx)),
+                            ),
+                        )
+                        .child(
+                            button("pr-dc", self.tr("Remove DC offset"), false).on_click(
+                                cx.listener(|s, _, _, cx| s.process_clip(ClipProcess::Dc, cx)),
+                            ),
+                        )
+                        .child(
+                            button(
+                                "pr-spectral",
+                                self.tr("Spectral editor"),
+                                self.spectral.is_some(),
+                            )
+                            .on_click(cx.listener(|s, _, _, cx| s.open_spectral(cx))),
+                        ),
+                )
+                .child(div().flex_1())
+                .child(
+                    button("pr-close", "✕", false).on_click(cx.listener(|s, _, _, cx| {
+                        s.selected_audio = None;
+                        s.spectral = None;
+                        cx.notify();
+                    })),
+                ),
+        )
+    }
+}

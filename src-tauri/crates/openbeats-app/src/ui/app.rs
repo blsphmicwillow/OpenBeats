@@ -81,6 +81,8 @@ pub enum ValueTarget {
     SidechainAmount(u32),
     /// Channel id and one of tone, attack, decay, release, root, stepLen.
     ChannelParam(String, &'static str),
+    /// A tool setting that is not part of the project (no undo step).
+    Ui(&'static str),
 }
 
 /// A channel's tone/envelope/root field by name (`ValueTarget::ChannelParam`).
@@ -164,6 +166,7 @@ pub enum Drag {
     LoopEdge {
         start: bool,
     },
+    SpectralBox,
 }
 
 /// What a text entry writes to when Enter is pressed.
@@ -249,6 +252,11 @@ pub struct Studio {
     pub audio_take: Option<u32>,
     /// The strip a freeze is rendering for.
     pub freezing: Option<u32>,
+    pub ui_values: std::collections::HashMap<&'static str, f64>,
+    pub selected_audio: Option<String>,
+    /// A clip process is rendering.
+    pub processing: bool,
+    pub spectral: Option<super::spectral::SpectralView>,
     /// A snapshot left by a session that ended with unsaved work.
     pub recovery_offer: Option<String>,
     recovery_last: String,
@@ -317,6 +325,10 @@ impl Studio {
             monitor: false,
             audio_take: None,
             freezing: None,
+            ui_values: Default::default(),
+            selected_audio: None,
+            processing: false,
+            spectral: None,
             recovery_offer: openbeats_app::recovery::default_path()
                 .and_then(|p| openbeats_app::recovery::read(&p)),
             recovery_last: String::new(),
@@ -771,6 +783,7 @@ impl Studio {
                 .map(|s| s.pan)
                 .unwrap_or(0.0),
             ValueTarget::MasterGain => p.master_gain,
+            ValueTarget::Ui(k) => self.ui_value(k),
             ValueTarget::Bpm => p.bpm,
             ValueTarget::EffectParam(strip, fx, key) => p
                 .strips
@@ -803,6 +816,11 @@ impl Studio {
     }
 
     fn set_value(&mut self, target: ValueTarget, v: f64, cx: &mut Context<Self>) {
+        if let ValueTarget::Ui(k) = target {
+            self.ui_values.insert(k, v);
+            cx.notify();
+            return;
+        }
         let key = format!("{target:?}");
         self.edit(Some(&key), cx, move |p| match target {
             ValueTarget::ChannelGain(id) => {
@@ -826,6 +844,7 @@ impl Studio {
                 }
             }
             ValueTarget::MasterGain => p.master_gain = v,
+            ValueTarget::Ui(_) => {}
             ValueTarget::Bpm => p.bpm = v.round(),
             ValueTarget::EffectParam(strip, fx, key) => p.set_effect_param(strip, &fx, &key, v),
             ValueTarget::Send(strip, i) => p.set_send(strip, i, v),
@@ -989,6 +1008,15 @@ impl Studio {
                     self.edit(Some(&format!("marker-{id}")), cx, |p| {
                         p.move_marker(&id, to)
                     });
+                }
+            }
+            Drag::SpectralBox => {
+                if let Some((px_, py_)) = self.spectral_point(x, y) {
+                    if let Some(sel) = self.spectral.as_mut().and_then(|v| v.selection.as_mut()) {
+                        sel.2 = px_;
+                        sel.3 = py_;
+                    }
+                    cx.notify();
                 }
             }
             Drag::LoopSet { anchor } => {
@@ -1498,5 +1526,18 @@ impl Studio {
                     ),
                 ),
         )
+    }
+}
+
+impl Studio {
+    /// A tool setting, with its default.
+    pub fn ui_value(&self, key: &str) -> f64 {
+        self.ui_values.get(key).copied().unwrap_or(match key {
+            "stretch" => 1.0,
+            "reduction" => 18.0,
+            "sensitivity" => 6.0,
+            "spectral_gain" => -30.0,
+            _ => 0.0,
+        })
     }
 }

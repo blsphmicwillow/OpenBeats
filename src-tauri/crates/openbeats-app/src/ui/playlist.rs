@@ -236,6 +236,7 @@ impl Studio {
             return;
         }
         if let Some((id, start, len)) = self.audio_at(step, track) {
+            self.selected_audio = Some(id.clone());
             if ev.button == MouseButton::Right {
                 self.edit(None, cx, |p| p.remove_audio_clip(&id));
             } else {
@@ -472,6 +473,8 @@ impl Studio {
                     ))
                     .children(self.marker_bar(cx)),
             )
+            .children(self.clip_tools(cx))
+            .children(self.render_spectral(cx))
             .child(
                 div()
                     .text_xs()

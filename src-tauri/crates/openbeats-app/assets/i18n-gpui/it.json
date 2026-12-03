@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "La traccia master non può essere congelata",
   "This strip has no channels to freeze": "Questa traccia non ha canali da congelare",
   "A strip with a CLAP insert cannot be frozen yet": "Una traccia con un insert CLAP non può ancora essere congelata",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "Questa traccia è alimentata da un’altra e la v1 congela solo le tracce dei canali"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Questa traccia è alimentata da un’altra e la v1 congela solo le tracce dei canali",
+  "Drag over the spectrogram to pick a time and frequency range.": "Trascina sullo spettrogramma per scegliere un intervallo di tempo e frequenza.",
+  "Gain": "Guadagno",
+  "Apply to clip": "Applica alla clip",
+  "Processed": "Elaborato:",
+  "Stretch": "Allunga",
+  "Pitch": "Intonazione",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "la clip non ha una parte silenziosa da cui imparare il rumore: serve una pausa o un attacco"
 }

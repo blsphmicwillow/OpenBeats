@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "Мастер-канал нельзя заморозить",
   "This strip has no channels to freeze": "У этого канала микшера нет каналов для заморозки",
   "A strip with a CLAP insert cannot be frozen yet": "Канал со вставкой CLAP пока нельзя заморозить",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "На этот канал подаётся сигнал с другого, а v1 замораживает только каналы инструментов"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "На этот канал подаётся сигнал с другого, а v1 замораживает только каналы инструментов",
+  "Drag over the spectrogram to pick a time and frequency range.": "Проведите по спектрограмме, чтобы выбрать диапазон времени и частот.",
+  "Gain": "Усиление",
+  "Apply to clip": "Применить к клипу",
+  "Processed": "Обработано:",
+  "Stretch": "Растяжение",
+  "Pitch": "Высота",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "в клипе нет тихого участка, по которому можно изучить шум — нужна пауза или вступление"
 }

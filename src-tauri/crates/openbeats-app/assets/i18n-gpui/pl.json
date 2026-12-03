@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "Ścieżki master nie można zamrozić",
   "This strip has no channels to freeze": "Ta ścieżka nie ma kanałów do zamrożenia",
   "A strip with a CLAP insert cannot be frozen yet": "Ścieżki z insertem CLAP nie można jeszcze zamrozić",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "Ta ścieżka jest zasilana przez inną, a v1 zamraża tylko ścieżki kanałów"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Ta ścieżka jest zasilana przez inną, a v1 zamraża tylko ścieżki kanałów",
+  "Drag over the spectrogram to pick a time and frequency range.": "Przeciągnij po spektrogramie, aby wybrać zakres czasu i częstotliwości.",
+  "Gain": "Wzmocnienie",
+  "Apply to clip": "Zastosuj do klipu",
+  "Processed": "Przetworzono:",
+  "Stretch": "Rozciągnij",
+  "Pitch": "Wysokość",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klip nie ma cichego fragmentu, z którego można poznać szum — potrzebna jest pauza lub wstęp"
 }

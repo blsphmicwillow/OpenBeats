@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "Het masterkanaal kan niet worden bevroren",
   "This strip has no channels to freeze": "Dit kanaal heeft geen kanalen om te bevriezen",
   "A strip with a CLAP insert cannot be frozen yet": "Een kanaal met een CLAP-insert kan nog niet worden bevroren",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "Dit kanaal wordt door een ander gevoed; v1 bevriest alleen kanaalstrips"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Dit kanaal wordt door een ander gevoed; v1 bevriest alleen kanaalstrips",
+  "Drag over the spectrogram to pick a time and frequency range.": "Sleep over het spectrogram om een tijd- en frequentiebereik te kiezen.",
+  "Gain": "Versterking",
+  "Apply to clip": "Op clip toepassen",
+  "Processed": "Bewerkt:",
+  "Stretch": "Rekken",
+  "Pitch": "Toonhoogte",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "de clip heeft geen stil stuk om de ruis van te leren — er is een pauze of aanloop nodig"
 }

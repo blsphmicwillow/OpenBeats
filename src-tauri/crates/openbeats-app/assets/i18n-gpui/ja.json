@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "マスタートラックはフリーズできません",
   "This strip has no channels to freeze": "このトラックにはフリーズするチャンネルがありません",
   "A strip with a CLAP insert cannot be frozen yet": "CLAPインサートのあるトラックはまだフリーズできません",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "このトラックは他のトラックから信号を受けています。v1ではチャンネルトラックのみフリーズできます"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "このトラックは他のトラックから信号を受けています。v1ではチャンネルトラックのみフリーズできます",
+  "Drag over the spectrogram to pick a time and frequency range.": "スペクトログラム上をドラッグして時間と周波数の範囲を選びます。",
+  "Gain": "ゲイン",
+  "Apply to clip": "クリップに適用",
+  "Processed": "処理しました:",
+  "Stretch": "ストレッチ",
+  "Pitch": "ピッチ",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "ノイズを学習できる静かな部分がクリップにありません。無音部分か前置きが必要です"
 }

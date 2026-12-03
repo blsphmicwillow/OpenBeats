@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "마스터 트랙은 프리즈할 수 없습니다",
   "This strip has no channels to freeze": "이 트랙에는 프리즈할 채널이 없습니다",
   "A strip with a CLAP insert cannot be frozen yet": "CLAP 인서트가 있는 트랙은 아직 프리즈할 수 없습니다",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "이 트랙은 다른 트랙에서 신호를 받습니다. v1은 채널 트랙만 프리즈합니다"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "이 트랙은 다른 트랙에서 신호를 받습니다. v1은 채널 트랙만 프리즈합니다",
+  "Drag over the spectrogram to pick a time and frequency range.": "스펙트로그램 위를 드래그해 시간과 주파수 범위를 고르세요.",
+  "Gain": "게인",
+  "Apply to clip": "클립에 적용",
+  "Processed": "처리됨:",
+  "Stretch": "스트레치",
+  "Pitch": "피치",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "노이즈를 학습할 조용한 구간이 클립에 없습니다. 쉼이나 도입부가 필요합니다"
 }

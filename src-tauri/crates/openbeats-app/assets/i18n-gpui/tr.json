@@ -82,5 +82,12 @@
   "The master strip cannot be frozen": "Ana kanal dondurulamaz",
   "This strip has no channels to freeze": "Bu kanalda dondurulacak kanal yok",
   "A strip with a CLAP insert cannot be frozen yet": "CLAP eklentili bir kanal henüz dondurulamaz",
-  "This strip is fed by another strip, and v1 freezes channel strips only": "Bu kanal başka bir kanaldan besleniyor; v1 yalnızca kanal şeritlerini dondurur"
+  "This strip is fed by another strip, and v1 freezes channel strips only": "Bu kanal başka bir kanaldan besleniyor; v1 yalnızca kanal şeritlerini dondurur",
+  "Drag over the spectrogram to pick a time and frequency range.": "Bir zaman ve frekans aralığı seçmek için spektrogram üzerinde sürükleyin.",
+  "Gain": "Kazanç",
+  "Apply to clip": "Klibe uygula",
+  "Processed": "İşlendi:",
+  "Stretch": "Esnet",
+  "Pitch": "Perde",
+  "the clip has no quiet section to learn the noise from — it needs a pause or a lead-in": "klipte gürültünün öğrenileceği sessiz bir bölüm yok — bir duraklama ya da giriş gerekiyor"
 }
