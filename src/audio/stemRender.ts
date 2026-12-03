@@ -25,12 +25,15 @@ export async function renderStemsZip(
   const plans = stemProjects(project);
   if (!plans.length) return null;
   const rendered: { name: string; channels: Float32Array[] }[] = [];
+  // A stem mutes the other strips, including the sidechain key, so its duck
+  // schedule has to come from the whole song.
+  const renderOpts = { sampleRate: opts.sampleRate, duckSource: project };
   for (const [index, plan] of plans.entries()) {
     opts.onProgress?.(index, plans.length);
     const buffer =
       opts.processPlugin && plan.project.strips.some((strip) => strip.clapPlugin)
-        ? await renderSongToBufferWithPlugins(plan.project, { sampleRate: opts.sampleRate }, opts.processPlugin)
-        : await renderSongToBuffer(plan.project, { sampleRate: opts.sampleRate });
+        ? await renderSongToBufferWithPlugins(plan.project, renderOpts, opts.processPlugin)
+        : await renderSongToBuffer(plan.project, renderOpts);
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice());
     rendered.push({ name: stemFileName(index, plan.name), channels });
   }
