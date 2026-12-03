@@ -725,4 +725,9 @@ export const ja: Record<string, string> = {
   "Cancel MIDI learn": "MIDI ラーンをキャンセル",
   "Link to MIDI controller": "MIDI コントローラーにリンク",
   "Remove MIDI link ({link})": "MIDI リンクを解除 ({link})",
+  "{channel} velocity graph": "{channel} のベロシティグラフ",
+  "Velocity": "ベロシティ",
+  "Step {step} velocity": "ステップ {step} のベロシティ",
+  "Velocity graph for the selected channel": "選択中のチャンネルのベロシティグラフ",
+  "Graph": "グラフ",
 };

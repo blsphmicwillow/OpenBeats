@@ -725,4 +725,9 @@ export const zhCN: Record<string, string> = {
   "Cancel MIDI learn": "取消 MIDI 学习",
   "Link to MIDI controller": "链接到 MIDI 控制器",
   "Remove MIDI link ({link})": "移除 MIDI 链接 ({link})",
+  "{channel} velocity graph": "{channel} 力度图",
+  "Velocity": "力度",
+  "Step {step} velocity": "第 {step} 步力度",
+  "Velocity graph for the selected channel": "所选通道的力度图",
+  "Graph": "图表",
 };

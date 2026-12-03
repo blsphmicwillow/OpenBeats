@@ -4106,3 +4106,60 @@ html, body { overflow: auto; }
     animation: none;
   }
 }
+
+/* Step graph: velocity bars under the selected channel's steps. */
+.step-graph {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
+}
+.step-graph-label {
+  width: 146px;
+  flex: 0 0 auto;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--dim);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+.step-graph-cells {
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px 5px 5px;
+  height: 52px;
+  box-sizing: border-box;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.graph-cell {
+  width: 19px;
+  flex: 0 0 auto;
+  position: relative;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--bg) 66%, var(--panel2));
+}
+.graph-cell.beat {
+  background: color-mix(in srgb, var(--panel3) 70%, var(--bg));
+}
+.graph-cell.empty {
+  opacity: 0.45;
+}
+.graph-bar {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--chan-color, var(--accent));
+  pointer-events: none;
+}

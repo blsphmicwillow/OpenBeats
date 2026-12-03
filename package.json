@@ -33,7 +33,8 @@
     "qa:slicer": "node scripts/qa-slicer.mjs",
     "qa:session": "node scripts/qa-session.mjs",
     "qa:stems": "node scripts/qa-stems.mjs",
-    "qa:midilearn": "node scripts/qa-midilearn.mjs"
+    "qa:midilearn": "node scripts/qa-midilearn.mjs",
+    "qa:stepgraph": "node scripts/qa-stepgraph.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",

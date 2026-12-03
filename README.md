@@ -289,6 +289,7 @@ a window that always fits when resized. The full list is in
 - **Audio recording into the Playlist** , arm Record and the 🎙 input arm, roll, and each take lands as an audio clip where you started, on the first free track.
 - **Master analyzer** , spectrum with peak hold, goniometer, EBU R128 momentary / short-term / integrated LUFS against your mastering target, sample peaks and phase correlation, on both engines.
 - **Slicer** , cut an audio clip at its transients or on a grid, and optionally snap each slice to the beat to tighten a loose loop.
+- **Step graph** , draw per-step velocities under the channel rack's step buttons, with one undo per stroke.
 - **MIDI learn** , right-click a fader or knob, move a control on your MIDI controller, and it drives that fader or knob from then on.
 - **Stem export** , one 32-bit WAV per mixer insert (and one for audio clips), pre-master and the same length, in a single `.zip`.
 - **Session view (clip launcher)** , a scenes × tracks grid of pattern slots with bar-, beat- or 1/16-quantized launching, scene launch and per-track stop.
