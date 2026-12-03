@@ -234,7 +234,9 @@ pub fn playback(
     live: &Live,
     clock: u64,
 ) -> Result<openbeats_audio::sequencer::PlaybackProject, String> {
-    openbeats_audio::sequencer::PlaybackProject::from_json(
+    let mut snapshot = openbeats_audio::sequencer::PlaybackProject::from_json(
         &snapshot_json(project, live, clock).to_string(),
-    )
+    )?;
+    crate::playback::attach_samples(project, &mut snapshot.channels);
+    Ok(snapshot)
 }

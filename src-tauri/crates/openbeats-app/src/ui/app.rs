@@ -61,6 +61,7 @@ pub enum Tab {
     Session,
     History,
     Analyzer,
+    Browser,
     Settings,
 }
 
@@ -169,6 +170,7 @@ pub enum Drag {
 #[derive(Clone, Debug, PartialEq)]
 pub enum TextTarget {
     Marker(String),
+    BrowserSearch,
 }
 
 pub struct TextEdit {
@@ -232,6 +234,9 @@ pub struct Studio {
     pub analyzer: super::analyzer::AnalyzerState,
     pub selected_marker: Option<String>,
     pub text_edit: Option<TextEdit>,
+    pub browser_entries: Vec<openbeats_app::browser::Entry>,
+    pub browser_query: String,
+    pub browser_scanning: bool,
     /// A snapshot left by a session that ended with unsaved work.
     pub recovery_offer: Option<String>,
     recovery_last: String,
@@ -288,6 +293,9 @@ impl Studio {
             analyzer: Default::default(),
             selected_marker: None,
             text_edit: None,
+            browser_entries: Vec::new(),
+            browser_query: String::new(),
+            browser_scanning: false,
             recovery_offer: openbeats_app::recovery::default_path()
                 .and_then(|p| openbeats_app::recovery::read(&p)),
             recovery_last: String::new(),
@@ -1128,6 +1136,7 @@ impl Studio {
             .child(self.tab_button(Tab::Session, "Session", cx))
             .child(self.tab_button(Tab::History, "History", cx))
             .child(self.tab_button(Tab::Analyzer, "Analyzer", cx))
+            .child(self.tab_button(Tab::Browser, "Browser", cx))
             .child(div().flex_1())
             .child(
                 button("undo", self.tr("Undo"), false)
@@ -1205,6 +1214,7 @@ impl Render for Studio {
             Tab::Session => self.render_session(cx).into_any_element(),
             Tab::History => self.render_history(cx).into_any_element(),
             Tab::Analyzer => self.render_analyzer(cx).into_any_element(),
+            Tab::Browser => self.render_browser(cx).into_any_element(),
             Tab::Settings => self.render_settings(cx).into_any_element(),
         };
         let weak = cx.entity().downgrade();
@@ -1341,6 +1351,7 @@ impl Studio {
     fn commit_text(&mut self, done: TextEdit, cx: &mut Context<Self>) {
         match done.target {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
+            TextTarget::BrowserSearch => self.browser_query = done.text,
         }
     }
 

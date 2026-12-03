@@ -46,6 +46,9 @@ pub struct PlaybackChannel {
     /// Volume and other lane data evaluated by the native callback.
     #[serde(default)]
     pub automation: Vec<AutomationLane>,
+    /// Decoded audio for `sample` channels; attached by the host, never serialized.
+    #[serde(skip)]
+    pub sample: Option<std::sync::Arc<crate::synth::SampleData>>,
 }
 
 fn unity() -> f32 {
@@ -359,6 +362,7 @@ mod tests {
             loop_end: 16,
             channels: vec![
                 PlaybackChannel {
+                    sample: None,
                     id: "kick".into(),
                     preset: "kick".into(),
                     mixer: 1,
@@ -375,6 +379,7 @@ mod tests {
                     automation: Vec::new(),
                 },
                 PlaybackChannel {
+                    sample: None,
                     id: "snare".into(),
                     preset: "snare".into(),
                     mixer: 2,

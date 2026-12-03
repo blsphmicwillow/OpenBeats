@@ -55,5 +55,15 @@
   "Add marker": "Marker toevoegen",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+slepen op de liniaal stelt de lus in; sleep de randen om aan te passen. M voegt een marker toe; Alt+←/→ springt tussen markers.",
   "Recover unsaved work from the last session?": "Niet-opgeslagen werk van de vorige sessie herstellen?",
-  "Discard": "Verwerpen"
+  "Discard": "Verwerpen",
+  "Add to rack": "Aan rack toevoegen",
+  "Load on channel": "In kanaal laden",
+  "Add to Playlist": "Aan playlist toevoegen",
+  "Scanning…": "Scannen…",
+  "Add a folder of samples to browse it here.": "Voeg een map met samples toe om die hier te doorzoeken.",
+  "Add folder": "Map toevoegen",
+  "Rescan": "Opnieuw scannen",
+  "Search samples": "Samples zoeken",
+  "{count} samples": "{count} samples",
+  "Selected channel: {name}": "Geselecteerd kanaal: {name}"
 }

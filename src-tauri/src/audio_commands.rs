@@ -597,6 +597,7 @@ pub fn play_test_note(
         tone: tone.unwrap_or(0.5),
         inserts: Vec::new(),
         automation: Vec::new(),
+        sample: None,
     };
     guard
         .as_ref()

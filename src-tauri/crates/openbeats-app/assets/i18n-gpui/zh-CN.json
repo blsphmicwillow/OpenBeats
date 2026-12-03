@@ -55,5 +55,15 @@
   "Add marker": "添加标记",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "在标尺上按住 Shift 拖动可设置循环，拖动两端可调整。M 添加标记；Alt+←/→ 在标记间跳转。",
   "Recover unsaved work from the last session?": "恢复上次会话中未保存的工作？",
-  "Discard": "丢弃"
+  "Discard": "丢弃",
+  "Add to rack": "添加到通道架",
+  "Load on channel": "载入到通道",
+  "Add to Playlist": "添加到播放列表",
+  "Scanning…": "正在扫描…",
+  "Add a folder of samples to browse it here.": "添加一个采样文件夹即可在此浏览。",
+  "Add folder": "添加文件夹",
+  "Rescan": "重新扫描",
+  "Search samples": "搜索采样",
+  "{count} samples": "{count} 个采样",
+  "Selected channel: {name}": "已选通道：{name}"
 }

@@ -72,6 +72,31 @@ fn imported_audio_plays_in_song_mode_and_renders() {
     project.remove_audio_clip(&id);
     assert!(project.audio_clips.is_empty());
 
+    // Sample channels: the sample survives a save and reaches the engine.
+    let ch = project.add_sample_channel(&imported);
+    assert_eq!(project.channel(&ch).unwrap().name, "tone");
+    let text = ProjectFile::new(project.clone()).to_text();
+    let reloaded = ProjectFile::parse(&text).unwrap().project;
+    let snap = openbeats_app::playback::pattern_playback(&reloaded, 0).unwrap();
+    let pc = snap.channels.iter().find(|c| c.id == ch).unwrap();
+    assert_eq!(pc.sample.as_ref().unwrap().frames(), SAMPLE_RATE as usize);
+    assert_eq!(pc.preset, "sample");
+    let solo = openbeats_app::playback::channel_playback(&reloaded, &ch).unwrap();
+    assert!(solo.sample.is_some());
+    let mut broken = reloaded.clone();
+    broken
+        .channels
+        .iter_mut()
+        .find(|c| c.id == ch)
+        .unwrap()
+        .extra
+        .remove("sample");
+    let snap = openbeats_app::playback::pattern_playback(&broken, 0).unwrap();
+    assert_eq!(
+        snap.channels.iter().find(|c| c.id == ch).unwrap().preset,
+        "pluck"
+    );
+
     assert!(media::extension("x.MP3", "").unwrap() == "mp3");
     assert!(media::extension("x", "audio/x-wav").unwrap() == "wav");
     assert!(media::extension("x.txt", "text/plain").is_err());

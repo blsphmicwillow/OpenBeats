@@ -77,6 +77,7 @@ pub fn render(
     json["metronome"] = false.into();
     let mut snapshot = PlaybackProject::from_json(&json.to_string())?;
     crate::media::attach(&mut snapshot)?;
+    crate::playback::attach_samples(project, &mut snapshot.channels);
     let steps = snapshot.steps as f32;
     let steps_per_second = snapshot.bpm.max(1.0) * 4.0 / 60.0;
     let sr = SAMPLE_RATE as f32;

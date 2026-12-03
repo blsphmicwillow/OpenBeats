@@ -55,5 +55,15 @@
   "Add marker": "マーカーを追加",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "ルーラーをShift+ドラッグでループを設定し、端をドラッグして調整します。Mでマーカーを追加、Alt+←/→でマーカー間を移動します。",
   "Recover unsaved work from the last session?": "前回のセッションの未保存の作業を復元しますか？",
-  "Discard": "破棄"
+  "Discard": "破棄",
+  "Add to rack": "ラックに追加",
+  "Load on channel": "チャンネルに読み込む",
+  "Add to Playlist": "プレイリストに追加",
+  "Scanning…": "スキャン中…",
+  "Add a folder of samples to browse it here.": "サンプルのフォルダーを追加すると、ここで閲覧できます。",
+  "Add folder": "フォルダーを追加",
+  "Rescan": "再スキャン",
+  "Search samples": "サンプルを検索",
+  "{count} samples": "{count} 個のサンプル",
+  "Selected channel: {name}": "選択中のチャンネル: {name}"
 }

@@ -55,5 +55,15 @@
   "Add marker": "마커 추가",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "눈금자를 Shift+드래그하면 루프가 설정되고, 끝을 드래그해 조정합니다. M은 마커를 추가하고 Alt+←/→는 마커 사이를 이동합니다.",
   "Recover unsaved work from the last session?": "지난 세션에서 저장하지 않은 작업을 복구할까요?",
-  "Discard": "버리기"
+  "Discard": "버리기",
+  "Add to rack": "랙에 추가",
+  "Load on channel": "채널에 불러오기",
+  "Add to Playlist": "플레이리스트에 추가",
+  "Scanning…": "검색 중…",
+  "Add a folder of samples to browse it here.": "샘플 폴더를 추가하면 여기에서 둘러볼 수 있습니다.",
+  "Add folder": "폴더 추가",
+  "Rescan": "다시 검색",
+  "Search samples": "샘플 검색",
+  "{count} samples": "샘플 {count}개",
+  "Selected channel: {name}": "선택한 채널: {name}"
 }

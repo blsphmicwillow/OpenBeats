@@ -10,6 +10,8 @@ pub struct Settings {
     pub language: String,
     /// Most recently opened or saved projects, newest first.
     pub recent: Vec<PathBuf>,
+    /// Sample library folders shown in the Browser.
+    pub sample_folders: Vec<PathBuf>,
 }
 
 impl Default for Settings {
@@ -17,6 +19,7 @@ impl Default for Settings {
         Self {
             language: "en".into(),
             recent: Vec::new(),
+            sample_folders: Vec::new(),
         }
     }
 }

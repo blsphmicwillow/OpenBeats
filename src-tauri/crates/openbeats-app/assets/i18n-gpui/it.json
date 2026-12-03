@@ -55,5 +55,15 @@
   "Add marker": "Aggiungi marcatore",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Maiusc+trascina sul righello per impostare il loop, trascina le estremità per regolarlo. M aggiunge un marcatore; Alt+←/→ salta tra i marcatori.",
   "Recover unsaved work from the last session?": "Recuperare il lavoro non salvato dell’ultima sessione?",
-  "Discard": "Scarta"
+  "Discard": "Scarta",
+  "Add to rack": "Aggiungi al rack",
+  "Load on channel": "Carica sul canale",
+  "Add to Playlist": "Aggiungi alla Playlist",
+  "Scanning…": "Scansione…",
+  "Add a folder of samples to browse it here.": "Aggiungi una cartella di campioni per sfogliarla qui.",
+  "Add folder": "Aggiungi cartella",
+  "Rescan": "Ripeti scansione",
+  "Search samples": "Cerca campioni",
+  "{count} samples": "{count} campioni",
+  "Selected channel: {name}": "Canale selezionato: {name}"
 }

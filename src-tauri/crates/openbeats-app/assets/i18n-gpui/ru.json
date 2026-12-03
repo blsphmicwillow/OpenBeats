@@ -55,5 +55,15 @@
   "Add marker": "Добавить маркер",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Shift+перетаскивание по линейке задаёт цикл, перетаскивайте его края для настройки. M добавляет маркер; Alt+←/→ переходит между маркерами.",
   "Recover unsaved work from the last session?": "Восстановить несохранённую работу из прошлого сеанса?",
-  "Discard": "Отбросить"
+  "Discard": "Отбросить",
+  "Add to rack": "Добавить в рэк",
+  "Load on channel": "Загрузить в канал",
+  "Add to Playlist": "Добавить в плейлист",
+  "Scanning…": "Сканирование…",
+  "Add a folder of samples to browse it here.": "Добавьте папку с сэмплами, чтобы просматривать её здесь.",
+  "Add folder": "Добавить папку",
+  "Rescan": "Пересканировать",
+  "Search samples": "Поиск сэмплов",
+  "{count} samples": "Сэмплов: {count}",
+  "Selected channel: {name}": "Выбранный канал: {name}"
 }

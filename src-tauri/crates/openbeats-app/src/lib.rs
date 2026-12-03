@@ -5,6 +5,7 @@
 //! `main.rs` behind the `ui` feature.
 
 pub mod analyzer;
+pub mod browser;
 pub mod edit;
 pub mod effects;
 pub mod history;

@@ -287,7 +287,28 @@ pub fn song_playback(project: &Project, start_step: u32) -> Result<PlaybackProje
     let mut snapshot =
         PlaybackProject::from_json(&song_snapshot_json(project, start_step).to_string())?;
     crate::media::attach(&mut snapshot)?;
+    attach_samples(project, &mut snapshot.channels);
     Ok(snapshot)
+}
+
+/// Gives `sample` channels their decoded audio. A channel whose file is
+/// missing plays the pluck voice instead, as the web build does.
+pub fn attach_samples(
+    project: &Project,
+    channels: &mut [openbeats_audio::sequencer::PlaybackChannel],
+) {
+    for ch in channels {
+        let Some(model) = project.channels.iter().find(|c| c.id == ch.id) else {
+            continue;
+        };
+        ch.sample = model
+            .extra
+            .get("sample")
+            .and_then(|s| crate::media::sample_data(&s["media_ref"]));
+        if ch.sample.is_none() && ch.preset == "sample" {
+            ch.preset = "pluck".into();
+        }
+    }
 }
 
 /// One channel as the engine needs it, for auditions and live MIDI.
@@ -301,10 +322,16 @@ pub fn channel_playback(
         .iter()
         .find(|c| c["id"] == id)?
         .clone();
-    serde_json::from_value(ch).ok()
+    let mut ch = [serde_json::from_value(ch).ok()?];
+    attach_samples(project, &mut ch);
+    let [ch] = ch;
+    Some(ch)
 }
 
 /// The engine request for the current pattern.
 pub fn pattern_playback(project: &Project, start_step: u32) -> Result<PlaybackProject, String> {
-    PlaybackProject::from_json(&pattern_snapshot_json(project, start_step).to_string())
+    let mut snapshot =
+        PlaybackProject::from_json(&pattern_snapshot_json(project, start_step).to_string())?;
+    attach_samples(project, &mut snapshot.channels);
+    Ok(snapshot)
 }

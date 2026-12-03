@@ -55,5 +55,15 @@
   "Add marker": "İşaretçi ekle",
   "Shift+drag the ruler to set the loop, drag its ends to adjust. M adds a marker; Alt+←/→ jumps between markers.": "Döngüyü ayarlamak için cetvelde Shift+sürükleyin, uçlarını sürükleyerek düzenleyin. M işaretçi ekler; Alt+←/→ işaretçiler arasında atlar.",
   "Recover unsaved work from the last session?": "Son oturumdaki kaydedilmemiş çalışma kurtarılsın mı?",
-  "Discard": "At"
+  "Discard": "At",
+  "Add to rack": "Rafa ekle",
+  "Load on channel": "Kanala yükle",
+  "Add to Playlist": "Çalma listesine ekle",
+  "Scanning…": "Taranıyor…",
+  "Add a folder of samples to browse it here.": "Burada göz atmak için bir örnek klasörü ekleyin.",
+  "Add folder": "Klasör ekle",
+  "Rescan": "Yeniden tara",
+  "Search samples": "Örnek ara",
+  "{count} samples": "{count} örnek",
+  "Selected channel: {name}": "Seçili kanal: {name}"
 }

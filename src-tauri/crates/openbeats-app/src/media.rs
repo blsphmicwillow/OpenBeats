@@ -230,3 +230,19 @@ pub fn peaks(d: &Decoded, buckets: usize) -> Vec<f32> {
         })
         .collect()
 }
+
+/// Decoded audio for a `sample` channel, from its stored `media_ref`.
+pub fn sample_data(media_ref: &Value) -> Option<Arc<openbeats_audio::synth::SampleData>> {
+    let hash = media_ref["hash"].as_str()?;
+    let ext = media_ref["path"]
+        .as_str()
+        .and_then(|p| p.rsplit_once('.'))
+        .map(|(_, e)| e)
+        .unwrap_or("wav");
+    let d = decoded(hash, ext).ok()?;
+    Some(Arc::new(openbeats_audio::synth::SampleData {
+        samples: d.samples.clone(),
+        channels: d.channels as usize,
+        sample_rate: d.sample_rate as f32,
+    }))
+}

@@ -48,7 +48,10 @@ fn main() {
             |window, cx| {
                 let view = cx.new(Studio::new);
                 window.focus(&view.read(cx).focus.clone());
-                view.update(cx, |studio, cx| studio.start_recovery(cx));
+                view.update(cx, |studio, cx| {
+                    studio.start_recovery(cx);
+                    studio.rescan_browser(cx);
+                });
                 view
             },
         )

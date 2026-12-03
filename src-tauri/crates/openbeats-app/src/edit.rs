@@ -721,3 +721,45 @@ impl Project {
         self.loop_end = b.round().max(self.loop_start + 1.0);
     }
 }
+
+impl Project {
+    /// Loads a one-shot sample onto a channel, which then plays it pitched
+    /// from its root note.
+    pub fn load_sample(&mut self, channel: &str, sample: &crate::media::Imported) {
+        let Some(c) = self.channels.iter_mut().find(|c| c.id == channel) else {
+            return;
+        };
+        let stem = sample
+            .name
+            .rsplit_once('.')
+            .map_or(sample.name.as_str(), |(s, _)| s);
+        c.preset = "sample".into();
+        c.name = stem.chars().take(32).collect();
+        c.root = 60.0;
+        c.extra.insert(
+            "sample".into(),
+            serde_json::json!({
+                "id": uid("smp"), "name": sample.name, "root": 60,
+                "media_ref": sample.media_ref,
+            }),
+        );
+    }
+
+    /// Adds a new channel playing the sample.
+    pub fn add_sample_channel(&mut self, sample: &crate::media::Imported) -> String {
+        let id = self.add_channel("sample");
+        self.load_sample(&id, sample);
+        let name = self
+            .channel(&id)
+            .map(|c| c.name.clone())
+            .unwrap_or_default();
+        if let Some(strip) = self
+            .channel(&id)
+            .map(|c| c.mixer)
+            .and_then(|m| self.strips.iter_mut().find(|s| s.id == m))
+        {
+            strip.name = name;
+        }
+        id
+    }
+}
