@@ -721,4 +721,8 @@ export const fr: Record<string, string> = {
   "session mode": "mode session",
   "Export stems": "Exporter les stems",
   "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Un WAV 32 bits par insert du mixeur, sans effets du master, dans un .zip",
+  "waiting for a MIDI controller": "en attente d'un contrôleur MIDI",
+  "Cancel MIDI learn": "Annuler l'apprentissage MIDI",
+  "Link to MIDI controller": "Lier à un contrôleur MIDI",
+  "Remove MIDI link ({link})": "Supprimer le lien MIDI ({link})",
 };

@@ -721,4 +721,8 @@ export const nl: Record<string, string> = {
   "session mode": "sessiemodus",
   "Export stems": "Stems exporteren",
   "One 32-bit WAV per mixer insert, without master effects, in a .zip": "Eén 32-bit WAV per mixerinsert, zonder mastereffecten, in een .zip",
+  "waiting for a MIDI controller": "wacht op een MIDI-controller",
+  "Cancel MIDI learn": "MIDI-learn annuleren",
+  "Link to MIDI controller": "Koppelen aan MIDI-controller",
+  "Remove MIDI link ({link})": "MIDI-koppeling verwijderen ({link})",
 };

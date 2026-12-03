@@ -721,4 +721,8 @@ export const ja: Record<string, string> = {
   "session mode": "セッションモード",
   "Export stems": "ステムを書き出す",
   "One 32-bit WAV per mixer insert, without master effects, in a .zip": "ミキサーのインサートごとに 32 ビット WAV を 1 つ、マスターエフェクトなしで .zip に",
+  "waiting for a MIDI controller": "MIDI コントローラーを待機中",
+  "Cancel MIDI learn": "MIDI ラーンをキャンセル",
+  "Link to MIDI controller": "MIDI コントローラーにリンク",
+  "Remove MIDI link ({link})": "MIDI リンクを解除 ({link})",
 };

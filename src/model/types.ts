@@ -1,3 +1,4 @@
+import type { MidiLink, MidiTarget } from './midiLearn';
 import type { SessionGrid } from './session';
 /**
  * OpenBeats — core data model.
@@ -278,6 +279,8 @@ export interface Project {
   audioClips: AudioClip[];
   /** Session view clip-launcher grid; missing on projects saved before it existed. */
   session?: SessionGrid;
+  /** MIDI learn: hardware controller links to mixer and channel controls. */
+  midiLinks?: MidiLink[];
   strips: Strip[];
   /** Mixer folders; missing on projects saved before 1.1.2. */
   mixerFolders?: MixerFolder[];
@@ -506,6 +509,8 @@ export interface UIState {
   /** Signed automatic update progress (desktop). */
   autoUpdate: import('../lib/autoUpdate').AutoUpdateState;
   exporting: null | { progress: number };
+  /** The control waiting for a MIDI controller move, if MIDI learn is on. */
+  midiLearn: MidiTarget | null;
   toast: string | null;
 }
 

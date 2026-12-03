@@ -721,4 +721,8 @@ export const zhCN: Record<string, string> = {
   "session mode": "会话模式",
   "Export stems": "导出分轨",
   "One 32-bit WAV per mixer insert, without master effects, in a .zip": "每个混音器插槽一个 32 位 WAV，不含主输出效果，打包为 .zip",
+  "waiting for a MIDI controller": "等待 MIDI 控制器",
+  "Cancel MIDI learn": "取消 MIDI 学习",
+  "Link to MIDI controller": "链接到 MIDI 控制器",
+  "Remove MIDI link ({link})": "移除 MIDI 链接 ({link})",
 };

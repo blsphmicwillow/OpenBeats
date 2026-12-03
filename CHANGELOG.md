@@ -16,6 +16,12 @@ Keep this file and `src/lib/changelog.ts` in sync, and bump `APP_VERSION` in `sr
 - A **Tools** menu works on the selection (or every note): quantize at 100% or 50%, humanize, legato, chop, glue, strum, arpeggiate (up, down, up and down), flip in time or pitch, velocity ramps and snap to scale. Each is one undo step.
 - **Ghosts** shows the other channels' notes in the pattern behind the one you edit.
 
+### MIDI learn
+
+- Right-click a mixer fader or pan knob, or the channel Vol, Pan or Tone knob, and choose **Link to MIDI controller**. The control pulses until you move a knob or fader on your hardware, and that CC (on that MIDI channel) drives it from then on.
+- Linked controls show a small dot and their CC in the tooltip. **Remove MIDI link** in the same menu unlinks one. Links are saved with the project, and a sweep of controller moves is one undo step.
+- The links change the project like the on-screen controls. During desktop (native) playback only the master fader is applied live, as with the mouse; the rest applies on the next Play.
+
 ### Stem export
 
 - **Export stems** in the Export audio dialog renders one 32-bit float WAV per mixer insert that has channels on it, plus one for the Playlist's audio clips, and saves them as a single `.zip`.

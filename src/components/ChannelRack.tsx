@@ -328,6 +328,7 @@ export function ChannelRack() {
               min={0}
               max={1.3}
               onChange={(v) => updateChannel(selected.id, { gain: v }, `gain:${selected.id}`)}
+              midi={{ kind: 'channel', id: selected.id, param: 'gain' }}
               onGestureStart={() => pushHistory(`gain:${selected.id}`)}
               label="Vol"
               size={32}
@@ -340,6 +341,7 @@ export function ChannelRack() {
               min={-1}
               max={1}
               onChange={(v) => updateChannel(selected.id, { pan: v }, `pan:${selected.id}`)}
+              midi={{ kind: 'channel', id: selected.id, param: 'pan' }}
               onGestureStart={() => pushHistory(`pan:${selected.id}`)}
               label="Pan"
               size={32}
@@ -352,6 +354,7 @@ export function ChannelRack() {
               min={0}
               max={1}
               onChange={(v) => updateChannel(selected.id, { tone: v }, `tone:${selected.id}`)}
+              midi={{ kind: 'channel', id: selected.id, param: 'tone' }}
               onGestureStart={() => pushHistory(`tone:${selected.id}`)}
               label="Tone"
               size={32}

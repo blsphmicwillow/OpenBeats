@@ -6,7 +6,9 @@
 export type MidiEvent =
   | { type: 'on'; pitch: number; velocity: number }
   | { type: 'off'; pitch: number }
-  | { type: 'sustain'; down: boolean };
+  | { type: 'sustain'; down: boolean }
+  /** Any other control change; value is 0..1, channel 0..15. */
+  | { type: 'cc'; controller: number; value: number; channel: number };
 
 /** Reads one complete MIDI message on any channel. Returns null for anything we do not use. */
 export function parseMidi(bytes: ArrayLike<number>): MidiEvent | null {
@@ -17,6 +19,7 @@ export function parseMidi(bytes: ArrayLike<number>): MidiEvent | null {
   if (status === 0x90 && data2 > 0) return { type: 'on', pitch: data1, velocity: data2 / 127 };
   if (status === 0x80 || status === 0x90) return { type: 'off', pitch: data1 };
   if (status === 0xb0 && data1 === 64) return { type: 'sustain', down: data2 >= 64 };
+  if (status === 0xb0) return { type: 'cc', controller: data1, value: data2 / 127, channel: bytes[0] & 0x0f };
   return null;
 }
 

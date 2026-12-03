@@ -91,6 +91,7 @@ import {
   renderSongToWavWithPlugins,
 } from './audio/export';
 import { renderStemsZip } from './audio/stemRender';
+import { ccToValue, learnLink, linkLabel, linksForCc, normalizeMidiLinks, unlinkTarget, type MidiTarget } from './model/midiLearn';
 import { masterBuffer, type MasterTarget } from './lib/mastering';
 import {
   captureNativePluginStates,
@@ -248,6 +249,7 @@ export function normalizeProject(raw: unknown): Project {
     markers: normalizeMarkers(p.markers),
     // Projects written before 1.0.5 have no audioClips key; they load unchanged.
     audioClips: normalizeAudioClips(p.audioClips),
+    midiLinks: normalizeMidiLinks(p.midiLinks, { strips, channels }),
     session: normalizeSession(p.session, (Array.isArray(p.tracks) && p.tracks.length ? p.tracks : base.tracks).length),
     currentPattern: patterns.some((x) => x.id === p.currentPattern) ? (p.currentPattern as string) : patterns[0].id,
     selectedChannel: channels.some((c) => c.id === p.selectedChannel) ? (p.selectedChannel as string) : channels[0].id,
@@ -427,6 +429,9 @@ export interface AppState {
   exportSong(opts: { format: ExportFormatId; quality: number; sampleRate: number; master: MasterTarget }): Promise<boolean>;
   /** Renders one WAV per mixer strip (plus audio clips) into a ZIP. */
   exportStems(opts: { sampleRate: number }): Promise<boolean>;
+  /** Starts MIDI learn for a control (null cancels); the next controller move links to it. */
+  learnMidi(target: MidiTarget | null): void;
+  unlinkMidi(target: MidiTarget): void;
   importSongFile(file: File): Promise<void>;
   importSampleFiles(files: File[], replaceSelected?: boolean): Promise<void>;
   autosaveNow(): void;
@@ -629,6 +634,7 @@ export const useApp = create<AppState>((set, get) => ({
     updateChecking: false,
     autoUpdate: { phase: 'idle' },
     exporting: null,
+    midiLearn: null,
     toast: null,
   },
   transport: {
@@ -2295,6 +2301,18 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
+  learnMidi(target) {
+    get().setUI({ midiLearn: target });
+    if (target) get().toast('MIDI learn: move a knob or fader on your controller');
+  },
+
+  unlinkMidi(target) {
+    get().patchProject((p) => {
+      p.midiLinks = unlinkTarget(p.midiLinks ?? [], target);
+    });
+    get().toast('MIDI link removed');
+  },
+
   async exportStems({ sampleRate }) {
     const state = get();
     let project: Project;
@@ -3092,7 +3110,28 @@ export function finishMidiTake() {
 }
 
 /** One parsed MIDI message: audition the selected channel, and record while armed and playing. */
+/** A controller move: completes MIDI learn, or drives every linked control. */
+function handleMidiCc(event: Extract<MidiEvent, { type: 'cc' }>) {
+  const state = useApp.getState();
+  const learning = state.ui.midiLearn;
+  if (learning) {
+    state.patchProject((p) => {
+      p.midiLinks = learnLink(p.midiLinks ?? [], event.controller, event.channel, learning);
+    });
+    state.setUI({ midiLearn: null });
+    state.toast(`Linked to ${linkLabel({ controller: event.controller, midiChannel: event.channel })}`);
+    return;
+  }
+  for (const link of linksForCc(state.project.midiLinks, event.controller, event.channel)) {
+    const value = ccToValue(link.target, event.value);
+    const coalesce = `midi:${event.channel}:${event.controller}`;
+    if (link.target.kind === 'strip') state.updateStrip(link.target.id, { [link.target.param]: value }, coalesce);
+    else state.updateChannel(link.target.id, { [link.target.param]: value }, coalesce);
+  }
+}
+
 export function handleMidiEvent(event: MidiEvent, at: number = transportPositionSteps()) {
+  if (event.type === 'cc') return handleMidiCc(event);
   const { project, transport, settings } = useApp.getState();
   const channel = project.channels.find((c) => c.id === project.selectedChannel) ?? project.channels[0];
   if (!channel) return;

@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
-import { useApp } from './store';
+import { handleMidiEvent, useApp } from './store';
 import { engine } from './audio/engine';
 import { exchangeFromProject, projectFromExchange } from './lib/daw/project';
 import { parseMidi, writeMidi } from './lib/daw/midi';
@@ -15,6 +15,7 @@ useApp.getState().initPersistence();
 if (import.meta.env.DEV) {
   (window as unknown as { openbeats?: unknown; openbeatsEngine?: unknown }).openbeats = useApp;
   (window as unknown as { openbeats?: unknown; openbeatsEngine?: unknown }).openbeatsEngine = engine;
+  (window as unknown as { openbeatsMidi?: unknown }).openbeatsMidi = handleMidiEvent;
   (window as unknown as { openbeatsDaw?: unknown }).openbeatsDaw = {
     exchangeFromProject,
     projectFromExchange,
