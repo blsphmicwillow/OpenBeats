@@ -2421,6 +2421,8 @@ input[type='color'] {
   position: fixed;
   z-index: 801;
   min-width: 190px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   background: var(--panel3);
   border: 1px solid var(--border);
   border-radius: 5px;

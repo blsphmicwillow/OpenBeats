@@ -903,7 +903,7 @@ export function Mixer() {
         </span>
         {freezing !== null && (
           <span className="freeze-progress" role="status">
-            {t('Freezing…')} {Math.round(freezing * 100)}%
+            {t('Freezing…')} {project.strips.find((strip) => strip.id === freezing)?.name ?? ''}
           </span>
         )}
       </div>
