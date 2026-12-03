@@ -368,6 +368,38 @@ export class AudioEngine {
     playClick(this.ctx, this.graph.master, when, accent);
   }
 
+  private scopeTap: { master: GainNode; left: AnalyserNode; right: AnalyserNode; buf: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] } | null = null;
+
+  /**
+   * The latest ~0.68 s of master audio (left, right) for the analyzer panel.
+   * Taps the master bus with a splitter and two analysers on first use and
+   * re-taps when the graph is rebuilt.
+   */
+  masterScope(): { sampleRate: number; left: Float32Array; right: Float32Array } | null {
+    const ctx = this.ctx;
+    const master = this.graph?.master;
+    if (!ctx || !master) return null;
+    if (this.scopeTap?.master !== master) {
+      const splitter = ctx.createChannelSplitter(2);
+      const left = ctx.createAnalyser();
+      const right = ctx.createAnalyser();
+      left.fftSize = right.fftSize = 32768;
+      master.connect(splitter);
+      splitter.connect(left, 0);
+      splitter.connect(right, 1);
+      this.scopeTap = {
+        master,
+        left,
+        right,
+        buf: [new Float32Array(new ArrayBuffer(32768 * 4)), new Float32Array(new ArrayBuffer(32768 * 4))],
+      };
+    }
+    const tap = this.scopeTap;
+    tap.left.getFloatTimeDomainData(tap.buf[0]);
+    tap.right.getFloatTimeDomainData(tap.buf[1]);
+    return { sampleRate: ctx.sampleRate, left: tap.buf[0], right: tap.buf[1] };
+  }
+
   get now(): number {
     return this.ctx?.currentTime ?? 0;
   }

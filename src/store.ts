@@ -580,6 +580,7 @@ export const useApp = create<AppState>((set, get) => ({
     tutorialStep: storedSettings.tutorialDone ? null : 0,
     paletteOpen: false,
     fixMixOpen: false,
+    analyzerOpen: false,
     humOpen: false,
     inspireOpen: false,
     clipProcessing: null,
@@ -2606,6 +2607,11 @@ export function previewChannel(channel: Channel) {
  * ------------------------------------------------------------------ */
 
 let nativeActive = false;
+
+/** Whether the native Rust engine (not Web Audio) is the one playing. */
+export function isNativePlaying(): boolean {
+  return nativeActive;
+}
 let nativePoll: number | null = null;
 
 /** Clock used by the visual playhead; native and Web Audio use different epochs. */

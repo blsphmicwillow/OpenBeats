@@ -51,6 +51,7 @@ export function CommandPalette() {
       { id: 'exchange', section: 'Project', label: t('Import / export song (MIDI, Ableton, REAPER)'), run: () => s.setUI({ exchangeOpen: true }) },
       { id: 'export-midi', section: 'Project', label: t('Export multi-track MIDI'), run: () => void s.exportMidi() },
       { id: 'export-rpp', section: 'Project', label: t('Export REAPER project'), run: () => void s.exportRpp() },
+      { id: 'analyzer', section: 'Audio', label: t('Master analyzer'), run: () => s.setUI({ analyzerOpen: true }) },
       { id: 'fixmix', section: 'Audio', label: t('Fix My Mix — analyse the master'), run: () => s.setUI({ fixMixOpen: true }) },
       { id: 'hum', section: 'Audio', label: t('Hum to Melody — record a melody'), run: () => s.setUI({ humOpen: true }) },
       { id: 'inspire', section: 'Audio', label: t('Inspire Me — generate a chord progression'), run: () => s.setUI({ inspireOpen: true }) },

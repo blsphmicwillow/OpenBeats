@@ -478,6 +478,8 @@ export interface UIState {
   tutorialStep: number | null;
   paletteOpen: boolean;
   fixMixOpen: boolean;
+  /** The floating master analyzer (spectrum, stereo, loudness). */
+  analyzerOpen: boolean;
   humOpen: boolean;
   inspireOpen: boolean;
   /** Id of the audio clip whose destructive edit is running, if any. */
