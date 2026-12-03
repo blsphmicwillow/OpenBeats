@@ -23,5 +23,14 @@
   "{count} bars": "{count} Takte",
   "Timing": "Timing",
   "Edit": "Bearbeiten",
-  "Import audio": "Audio importieren"
+  "Import audio": "Audio importieren",
+  "Mixer insert": "Mixer-Insert",
+  "Step velocity": "Step-Velocity",
+  "Add insert": "Insert hinzufügen",
+  "Remove insert": "Insert entfernen",
+  "That route would create a feedback loop": "Dieses Routing würde eine Rückkopplungsschleife erzeugen",
+  "That send would create a feedback loop": "Dieser Send würde eine Rückkopplungsschleife erzeugen",
+  "Output": "Ausgang",
+  "Sends": "Sends",
+  "Sidechain": "Sidechain"
 }

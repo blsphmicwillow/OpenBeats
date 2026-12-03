@@ -23,5 +23,14 @@
   "{count} bars": "{count} battute",
   "Timing": "Tempistica",
   "Edit": "Modifica",
-  "Import audio": "Importa audio"
+  "Import audio": "Importa audio",
+  "Mixer insert": "Insert del mixer",
+  "Step velocity": "Velocity per step",
+  "Add insert": "Aggiungi insert",
+  "Remove insert": "Rimuovi insert",
+  "That route would create a feedback loop": "Questo instradamento creerebbe un loop di feedback",
+  "That send would create a feedback loop": "Questo send creerebbe un loop di feedback",
+  "Output": "Uscita",
+  "Sends": "Mandate",
+  "Sidechain": "Sidechain"
 }

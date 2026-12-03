@@ -155,6 +155,31 @@ impl Project {
         }
     }
 
+    /// Step graph (`stepGraph.ts`): the loudest note starting on `step`.
+    pub fn step_velocity(&self, channel: &str, step: u32) -> Option<f64> {
+        self.notes(channel)
+            .iter()
+            .filter(|n| (n.start - step as f64).abs() < 0.01)
+            .map(|n| n.vel)
+            .fold(None, |a: Option<f64>, v| Some(a.map_or(v, |a| a.max(v))))
+    }
+
+    /// Sets every note on `step` to `vel` (0.02..1, to 3 places); empty steps stay empty.
+    pub fn set_step_velocity(&mut self, channel: &str, step: u32, vel: f64) {
+        let vel = (vel.clamp(0.02, 1.0) * 1000.0).round() / 1000.0;
+        if let Some(notes) = self
+            .current_pattern_mut()
+            .and_then(|p| p.notes.get_mut(channel))
+        {
+            for n in notes
+                .iter_mut()
+                .filter(|n| (n.start - step as f64).abs() < 0.01)
+            {
+                n.vel = vel;
+            }
+        }
+    }
+
     pub fn add_note(
         &mut self,
         channel: &str,
@@ -407,6 +432,153 @@ impl Project {
     }
 
     // ---- Mixer ----
+
+    /// `addStrip`: a new insert strip after the highest id; returns its id.
+    pub fn add_strip(&mut self) -> u32 {
+        let id = self.strips.iter().map(|s| s.id).max().unwrap_or(0) + 1;
+        self.strips
+            .push(new_strip(id, &format!("Insert {id}"), "#8ecae6"));
+        id
+    }
+
+    /// `removeStrip`: channels, routes and sends that used it fall back to master.
+    pub fn remove_strip(&mut self, id: u32) {
+        if id == 0 {
+            return;
+        }
+        self.strips.retain(|s| s.id != id);
+        for c in &mut self.channels {
+            if c.mixer == id {
+                c.mixer = 0;
+            }
+        }
+        for s in &mut self.strips {
+            if s.route == id {
+                s.route = 0;
+            }
+            s.sends.retain(|x| x["to"].as_u64() != Some(id as u64));
+            if s.sidechain.as_ref().is_some_and(|sc| sc.from == id) {
+                s.sidechain = None;
+            }
+        }
+    }
+
+    /// `routeIsSafe`: false when sending `strip` to `target` would loop back.
+    pub fn route_is_safe(&self, strip: u32, target: u32) -> bool {
+        if target == strip {
+            return false;
+        }
+        let mut cursor = target;
+        for _ in 0..64 {
+            if cursor == 0 {
+                return true;
+            }
+            if cursor == strip {
+                return false;
+            }
+            match self.strips.iter().find(|s| s.id == cursor) {
+                Some(s) => cursor = s.route,
+                None => return true,
+            }
+        }
+        true
+    }
+
+    /// `setRoute`; returns false (and changes nothing) for a feedback loop.
+    pub fn set_route(&mut self, strip: u32, target: u32) -> bool {
+        if strip == 0 || !self.route_is_safe(strip, target) {
+            return false;
+        }
+        if let Some(s) = self.strip_mut(strip) {
+            s.route = target;
+        }
+        true
+    }
+
+    /// `addSend` at 25%; false for a loop or a send that already exists.
+    pub fn add_send(&mut self, strip: u32, to: u32) -> bool {
+        if to == strip || !self.route_is_safe(strip, to) {
+            return false;
+        }
+        match self.strip_mut(strip) {
+            Some(s) if !s.sends.iter().any(|x| x["to"].as_u64() == Some(to as u64)) => {
+                s.sends.push(serde_json::json!({"to": to, "amount": 0.25}));
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub fn set_send(&mut self, strip: u32, index: usize, amount: f64) {
+        if let Some(send) = self.strip_mut(strip).and_then(|s| s.sends.get_mut(index)) {
+            send["amount"] = amount.clamp(0.0, 1.0).into();
+        }
+    }
+
+    pub fn remove_send(&mut self, strip: u32, index: usize) {
+        if let Some(s) = self.strip_mut(strip) {
+            if index < s.sends.len() {
+                s.sends.remove(index);
+            }
+        }
+    }
+
+    /// Sidechain ducking: `strip` dips while `from` plays; `None` turns it off.
+    pub fn set_sidechain(&mut self, strip: u32, from: Option<u32>, amount: f64) {
+        if let Some(s) = self.strip_mut(strip) {
+            s.sidechain = from
+                .filter(|f| *f != strip)
+                .map(|from| crate::model::Sidechain {
+                    from,
+                    amount: amount.clamp(0.0, 1.0),
+                    extra: Default::default(),
+                });
+        }
+    }
+
+    pub fn add_effect(&mut self, strip: u32, kind: &str) -> Option<String> {
+        let fx = crate::effects::create(kind)?;
+        let id = fx.id.clone();
+        self.strip_mut(strip)?.effects.push(fx);
+        Some(id)
+    }
+
+    pub fn remove_effect(&mut self, strip: u32, effect: &str) {
+        if let Some(s) = self.strip_mut(strip) {
+            s.effects.retain(|e| e.id != effect);
+        }
+    }
+
+    /// Moves an insert up (-1) or down (+1) the chain.
+    pub fn move_effect(&mut self, strip: u32, effect: &str, by: i32) {
+        if let Some(s) = self.strip_mut(strip) {
+            if let Some(i) = s.effects.iter().position(|e| e.id == effect) {
+                let j = (i as i32 + by).clamp(0, s.effects.len() as i32 - 1) as usize;
+                s.effects.swap(i, j);
+            }
+        }
+    }
+
+    /// `updateEffect` for one parameter, clamped to its definition's range.
+    pub fn set_effect_param(&mut self, strip: u32, effect: &str, key: &str, value: f64) {
+        if let Some(fx) = self
+            .strip_mut(strip)
+            .and_then(|s| s.effects.iter_mut().find(|e| e.id == effect))
+        {
+            let v = crate::effects::find(&fx.kind)
+                .and_then(|d| d.params.iter().find(|p| p.key == key))
+                .map_or(value, |p| value.clamp(p.min, p.max));
+            fx.params.insert(key.into(), v);
+        }
+    }
+
+    pub fn set_channel_strip(&mut self, channel: &str, strip: u32) {
+        if self.strips.iter().any(|s| s.id == strip) {
+            if let Some(c) = self.channel_mut(channel) {
+                c.mixer = strip;
+            }
+        }
+    }
 
     pub fn toggle_effect_bypass(&mut self, strip: u32, effect: &str) {
         if let Some(fx) = self

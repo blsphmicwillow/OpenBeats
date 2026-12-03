@@ -91,3 +91,57 @@ fn undo_redo_and_coalescing() {
     assert_eq!(fwd.bpm, original_bpm + 2.0);
     assert!(h.can_redo());
 }
+
+#[test]
+fn mixer_strips_effects_routes_and_sends() {
+    let mut p = openbeats_app::model::ProjectFile::parse(include_str!("fixtures/demo.obeats"))
+        .unwrap()
+        .project;
+    let a = p.add_strip();
+    let b = p.add_strip();
+    assert!(p.set_route(a, b));
+    // b → a would loop back through a → b.
+    assert!(!p.set_route(b, a));
+    assert!(!p.add_send(b, a));
+    assert!(p.add_send(a, 0) || p.strips.iter().any(|s| s.id == a));
+    let sends_before = p.strips.iter().find(|s| s.id == b).unwrap().sends.len();
+    assert!(p.add_send(b, 0));
+    assert!(!p.add_send(b, 0), "duplicate send");
+    p.set_send(b, sends_before, 2.0);
+    assert_eq!(
+        p.strips.iter().find(|s| s.id == b).unwrap().sends[sends_before]["amount"],
+        1.0
+    );
+
+    let fx = p.add_effect(a, "comp").unwrap();
+    let comp = &p.strips.iter().find(|s| s.id == a).unwrap().effects[0];
+    assert_eq!(comp.params["ratio"], 4.0);
+    p.set_effect_param(a, &fx, "ratio", 99.0);
+    assert_eq!(
+        p.strips.iter().find(|s| s.id == a).unwrap().effects[0].params["ratio"],
+        20.0
+    );
+    let fx2 = p.add_effect(a, "reverb").unwrap();
+    p.move_effect(a, &fx2, -1);
+    assert_eq!(
+        p.strips.iter().find(|s| s.id == a).unwrap().effects[0].id,
+        fx2
+    );
+    p.remove_effect(a, &fx);
+    assert_eq!(
+        p.strips.iter().find(|s| s.id == a).unwrap().effects.len(),
+        1
+    );
+    assert!(p.add_effect(a, "nope").is_none());
+
+    let ch = p.channels[0].id.clone();
+    p.set_channel_strip(&ch, b);
+    p.set_sidechain(a, Some(b), 0.5);
+    p.remove_strip(b);
+    assert_eq!(p.channels[0].mixer, 0);
+    let sa = p.strips.iter().find(|s| s.id == a).unwrap();
+    assert_eq!(sa.route, 0);
+    assert!(sa.sidechain.is_none());
+    // Every snapshot still loads in the engine.
+    openbeats_app::playback::pattern_playback(&p, 0).unwrap();
+}

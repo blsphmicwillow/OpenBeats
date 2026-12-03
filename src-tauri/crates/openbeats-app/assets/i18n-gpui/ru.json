@@ -23,5 +23,14 @@
   "{count} bars": "Тактов: {count}",
   "Timing": "Тайминг",
   "Edit": "Правка",
-  "Import audio": "Импорт аудио"
+  "Import audio": "Импорт аудио",
+  "Mixer insert": "Вставка микшера",
+  "Step velocity": "Велосити шагов",
+  "Add insert": "Добавить вставку",
+  "Remove insert": "Удалить вставку",
+  "That route would create a feedback loop": "Этот маршрут создаст петлю обратной связи",
+  "That send would create a feedback loop": "Этот посыл создаст петлю обратной связи",
+  "Output": "Выход",
+  "Sends": "Посылы",
+  "Sidechain": "Сайдчейн"
 }

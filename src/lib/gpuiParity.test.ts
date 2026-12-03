@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildPlaybackSnapshot } from './nativeAudio';
-import { PRESETS } from '../model/defaults';
+import { EFFECT_DEFS, PRESETS } from '../model/defaults';
 import { DICTIONARIES } from '../i18n/locales';
 import { LANGUAGES } from '../i18n/languages';
 import type { Project } from '../model/types';
@@ -35,6 +35,10 @@ describe('GPUI parity fixtures', () => {
 
   it('assets/presets.json matches PRESETS', () => {
     check(`${APP}/assets/presets.json`, PRESETS);
+  });
+
+  it('assets/effects.json matches EFFECT_DEFS', () => {
+    check(`${APP}/assets/effects.json`, Object.values(EFFECT_DEFS));
   });
 
   it('assets/i18n matches the locale dictionaries', () => {

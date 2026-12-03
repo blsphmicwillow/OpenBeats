@@ -5,6 +5,7 @@
 //! `main.rs` behind the `ui` feature.
 
 pub mod edit;
+pub mod effects;
 pub mod history;
 pub mod i18n;
 pub mod media;

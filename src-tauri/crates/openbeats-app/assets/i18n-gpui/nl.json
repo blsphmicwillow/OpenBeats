@@ -23,5 +23,14 @@
   "{count} bars": "{count} maten",
   "Timing": "Timing",
   "Edit": "Bewerken",
-  "Import audio": "Audio importeren"
+  "Import audio": "Audio importeren",
+  "Mixer insert": "Mixer-insert",
+  "Step velocity": "Stapvelocity",
+  "Add insert": "Insert toevoegen",
+  "Remove insert": "Insert verwijderen",
+  "That route would create a feedback loop": "Deze route zou een feedbacklus maken",
+  "That send would create a feedback loop": "Deze send zou een feedbacklus maken",
+  "Output": "Uitgang",
+  "Sends": "Sends",
+  "Sidechain": "Sidechain"
 }

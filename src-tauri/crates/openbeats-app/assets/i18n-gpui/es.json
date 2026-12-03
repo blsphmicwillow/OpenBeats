@@ -23,5 +23,14 @@
   "{count} bars": "{count} compases",
   "Timing": "Tiempo",
   "Edit": "Editar",
-  "Import audio": "Importar audio"
+  "Import audio": "Importar audio",
+  "Mixer insert": "Inserción del mezclador",
+  "Step velocity": "Velocidad por paso",
+  "Add insert": "Añadir inserción",
+  "Remove insert": "Quitar inserción",
+  "That route would create a feedback loop": "Esa ruta crearía un bucle de realimentación",
+  "That send would create a feedback loop": "Ese envío crearía un bucle de realimentación",
+  "Output": "Salida",
+  "Sends": "Envíos",
+  "Sidechain": "Sidechain"
 }

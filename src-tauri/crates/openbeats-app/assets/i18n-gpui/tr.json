@@ -23,5 +23,14 @@
   "{count} bars": "{count} ölçü",
   "Timing": "Zamanlama",
   "Edit": "Düzenle",
-  "Import audio": "Ses içe aktar"
+  "Import audio": "Ses içe aktar",
+  "Mixer insert": "Mikser kanalı",
+  "Step velocity": "Adım hızı",
+  "Add insert": "Kanal ekle",
+  "Remove insert": "Kanalı kaldır",
+  "That route would create a feedback loop": "Bu yönlendirme bir geri besleme döngüsü oluşturur",
+  "That send would create a feedback loop": "Bu gönderim bir geri besleme döngüsü oluşturur",
+  "Output": "Çıkış",
+  "Sends": "Gönderimler",
+  "Sidechain": "Sidechain"
 }

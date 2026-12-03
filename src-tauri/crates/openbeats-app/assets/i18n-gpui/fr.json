@@ -23,5 +23,14 @@
   "{count} bars": "{count} mesures",
   "Timing": "Timing",
   "Edit": "Édition",
-  "Import audio": "Importer de l’audio"
+  "Import audio": "Importer de l’audio",
+  "Mixer insert": "Insert de la console",
+  "Step velocity": "Vélocité par pas",
+  "Add insert": "Ajouter un insert",
+  "Remove insert": "Supprimer l’insert",
+  "That route would create a feedback loop": "Ce routage créerait une boucle de rétroaction",
+  "That send would create a feedback loop": "Cet envoi créerait une boucle de rétroaction",
+  "Output": "Sortie",
+  "Sends": "Envois",
+  "Sidechain": "Sidechain"
 }

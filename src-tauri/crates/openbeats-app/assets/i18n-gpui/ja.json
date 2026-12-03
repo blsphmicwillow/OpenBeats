@@ -23,5 +23,14 @@
   "{count} bars": "{count} 小節",
   "Timing": "タイミング",
   "Edit": "編集",
-  "Import audio": "オーディオを読み込む"
+  "Import audio": "オーディオを読み込む",
+  "Mixer insert": "ミキサーインサート",
+  "Step velocity": "ステップベロシティ",
+  "Add insert": "インサートを追加",
+  "Remove insert": "インサートを削除",
+  "That route would create a feedback loop": "このルーティングはフィードバックループになります",
+  "That send would create a feedback loop": "このセンドはフィードバックループになります",
+  "Output": "出力",
+  "Sends": "センド",
+  "Sidechain": "サイドチェイン"
 }

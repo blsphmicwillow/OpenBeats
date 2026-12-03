@@ -1,10 +1,12 @@
 //! Mixer: one strip per insert with fader, pan, mute, solo, routing and the
-//! effect chain (click an effect to bypass it).
+//! effect chain (click an effect to bypass it). Click a strip's name to open
+//! its detail panel: routing, sends, sidechain and the effect editor.
 
 use super::app::{Studio, ValueTarget};
 use super::rack::{drag_value, pan_text};
 use super::widgets::{button, hex_color, panel, theme};
 use gpui::{div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, SharedString};
+use openbeats_app::effects;
 
 const FADER_H: f32 = 140.0;
 
@@ -63,7 +65,9 @@ impl Studio {
                 .items_center()
                 .gap_1()
                 .p_1()
-                .when(s.id == 0, |d| d.border_color(rgb(theme::ACCENT)))
+                .when(s.id == self.selected_strip, |d| {
+                    d.border_color(rgb(theme::ACCENT))
+                })
                 .child(
                     div()
                         .w_full()
@@ -73,10 +77,16 @@ impl Studio {
                 )
                 .child(
                     div()
+                        .id(SharedString::from(format!("strip-name-{id}")))
                         .w_full()
                         .text_center()
                         .overflow_hidden()
                         .whitespace_nowrap()
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.selected_strip = id;
+                            cx.notify();
+                        }))
                         .child(if s.id == 0 {
                             self.tr("Master")
                         } else {
@@ -154,11 +164,286 @@ impl Studio {
                 )
         });
         div()
-            .id("mixer")
             .size_full()
             .p_3()
-            .overflow_x_scroll()
-            .child(div().flex().gap_2().items_start().children(strips))
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .gap_1()
+                    .child(
+                        button("add-strip", self.tr("Add insert"), false).on_click(cx.listener(
+                            |this, _, _, cx| {
+                                let mut id = 0;
+                                this.edit(None, cx, |p| id = p.add_strip());
+                                this.selected_strip = id;
+                            },
+                        )),
+                    )
+                    .when(self.selected_strip != 0, |d| {
+                        d.child(
+                            button("remove-strip", self.tr("Remove insert"), false).on_click(
+                                cx.listener(|this, _, _, cx| {
+                                    let id = this.selected_strip;
+                                    this.selected_strip = 0;
+                                    this.edit(None, cx, |p| p.remove_strip(id));
+                                }),
+                            ),
+                        )
+                    }),
+            )
+            .child(
+                div()
+                    .id("mixer")
+                    .flex_none()
+                    .overflow_x_scroll()
+                    .child(div().flex().gap_2().items_start().children(strips)),
+            )
+            .child(self.render_strip_detail(cx))
+    }
+
+    fn render_strip_detail(&self, cx: &Context<Self>) -> impl IntoElement {
+        let sid = self.selected_strip;
+        let Some(strip) = self.project.strips.iter().find(|s| s.id == sid) else {
+            return div().into_any_element();
+        };
+        let others: Vec<(u32, String)> = self
+            .project
+            .strips
+            .iter()
+            .filter(|s| s.id != sid)
+            .map(|s| {
+                (
+                    s.id,
+                    if s.id == 0 {
+                        self.tr("Master").to_string()
+                    } else {
+                        s.name.clone()
+                    },
+                )
+            })
+            .collect();
+        let label = |t: SharedString| {
+            div()
+                .w(px(90.))
+                .flex_none()
+                .text_color(rgb(theme::MUTED))
+                .child(t)
+        };
+        let row = || div().flex().flex_wrap().items_center().gap_1();
+
+        // Output route (the master strip always goes out).
+        let routes = others.iter().map(|(to, name)| {
+            let to = *to;
+            let safe = self.project.route_is_safe(sid, to);
+            button(
+                SharedString::from(format!("route-{sid}-{to}")),
+                name.clone(),
+                strip.route == to,
+            )
+            .when(!safe, |b| b.opacity(0.4))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let mut ok = true;
+                this.edit(None, cx, |p| ok = p.set_route(sid, to));
+                if !ok {
+                    this.status = this.tr("That route would create a feedback loop");
+                }
+            }))
+        });
+        let sends = strip.sends.iter().enumerate().map(|(i, send)| {
+            let to = send["to"].as_u64().unwrap_or(0) as u32;
+            let name = others
+                .iter()
+                .find(|o| o.0 == to)
+                .map(|o| o.1.clone())
+                .unwrap_or_default();
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(div().child(format!("→ {name}")))
+                .child(drag_value(
+                    self,
+                    format!("send-{sid}-{i}"),
+                    format!(
+                        "{}%",
+                        (send["amount"].as_f64().unwrap_or(0.0) * 100.0).round()
+                    ),
+                    ValueTarget::Send(sid, i),
+                    0.005,
+                    (0.0, 1.0),
+                    cx,
+                ))
+                .child(
+                    button(SharedString::from(format!("send-x-{sid}-{i}")), "✕", false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.edit(None, cx, |p| p.remove_send(sid, i))
+                        }),
+                    ),
+                )
+        });
+        let add_sends = others
+            .iter()
+            .filter(|(to, _)| {
+                !strip
+                    .sends
+                    .iter()
+                    .any(|x| x["to"].as_u64() == Some(*to as u64))
+            })
+            .map(|(to, name)| {
+                let to = *to;
+                button(
+                    SharedString::from(format!("send-add-{sid}-{to}")),
+                    format!("+ {name}"),
+                    false,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let mut ok = true;
+                    this.edit(None, cx, |p| ok = p.add_send(sid, to));
+                    if !ok {
+                        this.status = this.tr("That send would create a feedback loop");
+                    }
+                }))
+            });
+        let sc_from = strip.sidechain.as_ref().map(|sc| sc.from);
+        let sc_amount = strip.sidechain.as_ref().map(|sc| sc.amount).unwrap_or(0.5);
+        let sidechain = std::iter::once((None, self.tr("Off").to_string()))
+            .chain(
+                others
+                    .iter()
+                    .filter(|o| o.0 != 0)
+                    .map(|(id, n)| (Some(*id), n.clone())),
+            )
+            .map(|(from, name)| {
+                let key = from.map_or("off".to_string(), |f| f.to_string());
+                button(
+                    SharedString::from(format!("sc-{sid}-{key}")),
+                    name,
+                    sc_from == from,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.edit(None, cx, |p| p.set_sidechain(sid, from, sc_amount))
+                }))
+            });
+        let fx_rows = strip.effects.iter().enumerate().map(|(i, fx)| {
+            let def = effects::find(&fx.kind);
+            let name = def
+                .map(|d| self.tr_dyn(&d.name))
+                .unwrap_or_else(|| fx.kind.clone().into());
+            let fx_id = fx.id.clone();
+            let (a, b, c) = (fx_id.clone(), fx_id.clone(), fx_id.clone());
+            let params = def.into_iter().flat_map(|d| d.params.iter()).map(|pd| {
+                let v = fx.params.get(&pd.key).copied().unwrap_or(pd.def);
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(theme::MUTED))
+                            .child(self.tr_dyn(&pd.label)),
+                    )
+                    .child(drag_value(
+                        self,
+                        format!("fxp-{sid}-{}-{}", fx.id, pd.key),
+                        effects::format(pd, v),
+                        ValueTarget::EffectParam(sid, fx.id.clone(), pd.key.clone()),
+                        (pd.max - pd.min) / 200.0,
+                        (pd.min, pd.max),
+                        cx,
+                    ))
+            });
+            panel()
+                .p_1()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    button(
+                        SharedString::from(format!("fxon-{sid}-{i}")),
+                        name,
+                        !fx.bypass,
+                    )
+                    .w(px(150.))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.edit(None, cx, |p| p.toggle_effect_bypass(sid, &a))
+                    })),
+                )
+                .child(
+                    button(SharedString::from(format!("fxup-{sid}-{i}")), "↑", false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.edit(None, cx, |p| p.move_effect(sid, &b, -1))
+                        }),
+                    ),
+                )
+                .child(
+                    button(SharedString::from(format!("fxdn-{sid}-{i}")), "↓", false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.edit(None, cx, |p| p.move_effect(sid, &fx_id, 1))
+                        }),
+                    ),
+                )
+                .child(
+                    button(SharedString::from(format!("fxx-{sid}-{i}")), "✕", false).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.edit(None, cx, |p| p.remove_effect(sid, &c))
+                        }),
+                    ),
+                )
+                .child(div().flex().flex_wrap().gap_2().children(params))
+        });
+        let add_fx = effects::all().iter().map(|d| {
+            let kind = d.kind.clone();
+            button(
+                SharedString::from(format!("fxadd-{sid}-{}", d.kind)),
+                self.tr_dyn(&d.name),
+                false,
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.edit(None, cx, |p| {
+                    p.add_effect(sid, &kind);
+                })
+            }))
+        });
+        div()
+            .id("strip-detail")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .when(sid != 0, |d| {
+                d.child(row().child(label(self.tr("Output"))).children(routes))
+                    .child(
+                        row()
+                            .child(label(self.tr("Sends")))
+                            .children(sends)
+                            .children(add_sends),
+                    )
+                    .child(
+                        row()
+                            .child(label(self.tr("Sidechain")))
+                            .children(sidechain)
+                            .when(sc_from.is_some(), |d| {
+                                d.child(drag_value(
+                                    self,
+                                    format!("sc-amt-{sid}"),
+                                    format!("{}%", (sc_amount * 100.0).round()),
+                                    ValueTarget::SidechainAmount(sid),
+                                    0.005,
+                                    (0.0, 1.0),
+                                    cx,
+                                ))
+                            }),
+                    )
+            })
+            .child(div().flex().flex_col().gap_1().children(fx_rows))
+            .child(row().child(label(self.tr("Add effect"))).children(add_fx))
+            .into_any_element()
     }
 
     pub fn render_settings(&self, cx: &Context<Self>) -> impl IntoElement {

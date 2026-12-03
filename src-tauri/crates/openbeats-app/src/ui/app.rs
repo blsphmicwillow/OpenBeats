@@ -67,6 +67,26 @@ pub enum ValueTarget {
     StripPan(u32),
     MasterGain,
     Bpm,
+    /// Strip id, effect id, parameter key.
+    EffectParam(u32, String, String),
+    /// Strip id, send index.
+    Send(u32, usize),
+    SidechainAmount(u32),
+    /// Channel id and one of tone, attack, decay, release, root, stepLen.
+    ChannelParam(String, &'static str),
+}
+
+/// A channel's tone/envelope/root field by name (`ValueTarget::ChannelParam`).
+fn channel_field<'a>(c: &'a mut openbeats_app::model::Channel, field: &str) -> Option<&'a mut f64> {
+    Some(match field {
+        "tone" => &mut c.tone,
+        "attack" => &mut c.attack,
+        "decay" => &mut c.decay,
+        "release" => &mut c.release,
+        "root" => &mut c.root,
+        "stepLen" => &mut c.step_len,
+        _ => return None,
+    })
 }
 
 #[derive(Clone, Debug)]
@@ -110,6 +130,11 @@ pub enum Drag {
         id: String,
         orig_start: f64,
     },
+    /// Painting the step graph: channel and the last (step, velocity) painted.
+    StepVelocity {
+        channel: String,
+        last: (u32, f64),
+    },
     /// Playlist audio clips, in steps (stored as ticks).
     AudioMove {
         id: String,
@@ -152,6 +177,10 @@ pub struct Studio {
     pub scale: usize,
     pub scale_root: i32,
     /// Waveform peaks per media hash, filled on first draw.
+    /// Mixer strip shown in the detail panel.
+    pub selected_strip: u32,
+    /// Step graph area in the channel detail, for mapping the mouse.
+    pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
 }
 
@@ -188,12 +217,19 @@ impl Studio {
             tools_menu: false,
             scale: 1,
             scale_root: 9,
+            selected_strip: 0,
+            graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
         }
     }
 
     /// Translated interface text.
     pub fn tr(&self, key: &'static str) -> SharedString {
+        SharedString::from(i18n::t(&self.settings.language, key).into_owned())
+    }
+
+    /// Translated text for a key known only at run time (effect names from data).
+    pub fn tr_dyn(&self, key: &str) -> SharedString {
         SharedString::from(i18n::t(&self.settings.language, key).into_owned())
     }
 
@@ -536,6 +572,33 @@ impl Studio {
                 .unwrap_or(0.0),
             ValueTarget::MasterGain => p.master_gain,
             ValueTarget::Bpm => p.bpm,
+            ValueTarget::EffectParam(strip, fx, key) => p
+                .strips
+                .iter()
+                .find(|s| s.id == *strip)
+                .and_then(|s| s.effects.iter().find(|e| &e.id == fx))
+                .and_then(|e| e.params.get(key).copied())
+                .unwrap_or(0.0),
+            ValueTarget::Send(strip, i) => p
+                .strips
+                .iter()
+                .find(|s| s.id == *strip)
+                .and_then(|s| s.sends.get(*i))
+                .and_then(|x| x["amount"].as_f64())
+                .unwrap_or(0.0),
+            ValueTarget::SidechainAmount(strip) => p
+                .strips
+                .iter()
+                .find(|s| s.id == *strip)
+                .and_then(|s| s.sidechain.as_ref())
+                .map(|sc| sc.amount)
+                .unwrap_or(0.0),
+            ValueTarget::ChannelParam(id, field) => {
+                let mut c = p.channel(id).cloned();
+                c.as_mut()
+                    .and_then(|c| channel_field(c, field).map(|v| *v))
+                    .unwrap_or(0.0)
+            }
         }
     }
 
@@ -564,6 +627,25 @@ impl Studio {
             }
             ValueTarget::MasterGain => p.master_gain = v,
             ValueTarget::Bpm => p.bpm = v.round(),
+            ValueTarget::EffectParam(strip, fx, key) => p.set_effect_param(strip, &fx, &key, v),
+            ValueTarget::Send(strip, i) => p.set_send(strip, i, v),
+            ValueTarget::SidechainAmount(strip) => {
+                let from = p
+                    .strips
+                    .iter()
+                    .find(|s| s.id == strip)
+                    .and_then(|s| s.sidechain.as_ref())
+                    .map(|sc| sc.from);
+                p.set_sidechain(strip, from, v);
+            }
+            ValueTarget::ChannelParam(id, field) => {
+                if let Some(c) = p.channel_mut(&id) {
+                    let whole = matches!(field, "root" | "stepLen");
+                    if let Some(slot) = channel_field(c, field) {
+                        *slot = if whole { v.round() } else { v };
+                    }
+                }
+            }
         });
         if matches!(
             self.drag,
@@ -662,6 +744,26 @@ impl Studio {
                     let start = (orig_start + (step - grab_step)).max(0.0).round();
                     let key = format!("clip-move-{id}");
                     self.edit(Some(&key), cx, |p| p.move_clip(&id, start, track));
+                }
+            }
+            Drag::StepVelocity { channel, last } => {
+                if let Some((step, vel)) = self.graph_point(x, y) {
+                    // Fill every step between the last point and this one.
+                    let (from, to) = (last.0 as i64, step as i64);
+                    let span = (to - from).abs().max(1);
+                    let dir = (to - from).signum();
+                    let key = format!("graph-{channel}");
+                    self.edit(Some(&key), cx, |p| {
+                        for i in 1..=span {
+                            let k = i as f64 / span as f64;
+                            let s = if from == to { to } else { from + dir * i };
+                            p.set_step_velocity(&channel, s as u32, last.1 + (vel - last.1) * k);
+                        }
+                    });
+                    self.drag = Some(Drag::StepVelocity {
+                        channel,
+                        last: (step, vel),
+                    });
                 }
             }
             Drag::AudioMove {

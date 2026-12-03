@@ -23,5 +23,14 @@
   "{count} bars": "{count} 小节",
   "Timing": "时值",
   "Edit": "编辑",
-  "Import audio": "导入音频"
+  "Import audio": "导入音频",
+  "Mixer insert": "混音器插入",
+  "Step velocity": "步进力度",
+  "Add insert": "添加插入",
+  "Remove insert": "移除插入",
+  "That route would create a feedback loop": "此路由会造成反馈回路",
+  "That send would create a feedback loop": "此发送会造成反馈回路",
+  "Output": "输出",
+  "Sends": "发送",
+  "Sidechain": "侧链"
 }

@@ -1,9 +1,9 @@
 //! Channel rack: steps per channel for the current pattern, plus mute, solo,
 //! volume, pan, preset, and pattern management.
 
-use super::app::{Studio, Tab, ValueTarget};
-use super::widgets::{button, hex_color, panel, theme};
-use gpui::{div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, SharedString};
+use super::app::{Drag, Studio, Tab, ValueTarget};
+use super::widgets::{bounds_probe, button, f, hex_color, note_name, paint_rect, panel, theme};
+use gpui::{canvas, div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, SharedString};
 use openbeats_app::model::STEPS_PER_BAR;
 use openbeats_app::presets;
 
@@ -359,6 +359,196 @@ impl Studio {
                     )),
             )
             .when(self.preset_menu, |d| d.child(self.preset_menu(cx)))
+            .child(self.channel_detail(cx))
+    }
+
+    /// (step, velocity) under a window position in the step graph.
+    pub fn graph_point(&self, x: f32, y: f32) -> Option<(u32, f64)> {
+        let b = self.graph_bounds.get();
+        let (w, h) = (f(b.size.width), f(b.size.height));
+        if w <= 0.0 || h <= 0.0 {
+            return None;
+        }
+        let steps = self
+            .project
+            .pattern_steps(&self.project.current_pattern)
+            .max(1);
+        let lx = (x - f(b.origin.x)).clamp(0.0, w - 0.01);
+        let step = (lx / w * steps as f32) as u32;
+        let vel = 1.0 - ((y - f(b.origin.y)) / h).clamp(0.0, 1.0);
+        Some((step.min(steps - 1), vel as f64))
+    }
+
+    /// Settings for the selected channel: sound, envelope, mixer insert and the
+    /// step graph (drag across the bars to paint velocities).
+    fn channel_detail(&self, cx: &Context<Self>) -> impl IntoElement {
+        let Some(ch) = self
+            .selected_channel()
+            .and_then(|id| self.project.channel(&id).cloned())
+        else {
+            return div().into_any_element();
+        };
+        let id = ch.id.clone();
+        let knob = |label: &'static str,
+                    field: &'static str,
+                    text: String,
+                    per_px: f64,
+                    range: (f64, f64)| {
+            div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(theme::MUTED))
+                        .child(self.tr(label)),
+                )
+                .child(drag_value(
+                    self,
+                    format!("chp-{}-{field}", ch.id),
+                    text,
+                    ValueTarget::ChannelParam(ch.id.clone(), field),
+                    per_px,
+                    range,
+                    cx,
+                ))
+        };
+        let pct = |v: f64| format!("{}%", (v * 100.0).round());
+        let inserts = self.project.strips.iter().map(|s| {
+            let (sid, cid) = (s.id, id.clone());
+            button(
+                SharedString::from(format!("ch-strip-{}-{}", ch.id, s.id)),
+                if s.id == 0 {
+                    self.tr("Master").to_string()
+                } else {
+                    s.name.clone()
+                },
+                ch.mixer == s.id,
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.edit(None, cx, |p| p.set_channel_strip(&cid, sid))
+            }))
+        });
+        let steps = self.project.pattern_steps(&self.project.current_pattern);
+        let bars: Vec<Option<f64>> = (0..steps)
+            .map(|s| self.project.step_velocity(&ch.id, s))
+            .collect();
+        let color = hex_color(&ch.color);
+        let graph_id = id.clone();
+        panel()
+            .p_2()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_end()
+                    .gap_2()
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .child(ch.name.clone()),
+                    )
+                    .child(knob("Tone", "tone", pct(ch.tone), 0.005, (0.0, 1.0)))
+                    .child(knob("Attack", "attack", pct(ch.attack), 0.005, (0.0, 1.0)))
+                    .child(knob("Decay", "decay", pct(ch.decay), 0.005, (0.0, 1.0)))
+                    .child(knob(
+                        "Release",
+                        "release",
+                        pct(ch.release),
+                        0.005,
+                        (0.0, 1.0),
+                    ))
+                    .child(knob(
+                        "Root",
+                        "root",
+                        note_name(ch.root.round() as i32),
+                        0.15,
+                        (0.0, 127.0),
+                    ))
+                    .child(knob(
+                        "Step length",
+                        "stepLen",
+                        format!("{}", ch.step_len),
+                        0.05,
+                        (1.0, 16.0),
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_color(rgb(theme::MUTED))
+                            .child(self.tr("Mixer insert")),
+                    )
+                    .children(inserts),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(theme::MUTED))
+                    .child(self.tr("Step velocity")),
+            )
+            .child(
+                div()
+                    .id("step-graph")
+                    .relative()
+                    .h(px(64.))
+                    .w_full()
+                    .bg(rgb(theme::STEP_OFF))
+                    .rounded_sm()
+                    .cursor_crosshair()
+                    .child(bounds_probe(self.graph_bounds.clone()))
+                    .child(
+                        canvas(
+                            |_, _, _| {},
+                            move |bounds, _, window, _| {
+                                let (ox, oy) = (f(bounds.origin.x), f(bounds.origin.y));
+                                let (w, h) = (f(bounds.size.width), f(bounds.size.height));
+                                let bw = w / bars.len().max(1) as f32;
+                                for (i, v) in bars.iter().enumerate() {
+                                    if let Some(v) = v {
+                                        let bh = (h - 2.0) * *v as f32;
+                                        paint_rect(
+                                            window,
+                                            ox + i as f32 * bw + 1.0,
+                                            oy + h - bh,
+                                            (bw - 2.0).max(1.0),
+                                            bh,
+                                            color,
+                                        );
+                                    }
+                                }
+                            },
+                        )
+                        .size_full(),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                            let (x, y) = (f(ev.position.x), f(ev.position.y));
+                            if let Some((step, vel)) = this.graph_point(x, y) {
+                                let channel = graph_id.clone();
+                                let key = format!("graph-{channel}");
+                                this.edit(Some(&key), cx, |p| {
+                                    p.set_step_velocity(&channel, step, vel)
+                                });
+                                this.drag = Some(Drag::StepVelocity {
+                                    channel,
+                                    last: (step, vel),
+                                });
+                            }
+                        }),
+                    ),
+            )
+            .into_any_element()
     }
 }
 

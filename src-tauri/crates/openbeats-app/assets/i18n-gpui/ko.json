@@ -23,5 +23,14 @@
   "{count} bars": "{count}마디",
   "Timing": "타이밍",
   "Edit": "편집",
-  "Import audio": "오디오 가져오기"
+  "Import audio": "오디오 가져오기",
+  "Mixer insert": "믹서 인서트",
+  "Step velocity": "스텝 벨로시티",
+  "Add insert": "인서트 추가",
+  "Remove insert": "인서트 제거",
+  "That route would create a feedback loop": "이 라우팅은 피드백 루프를 만듭니다",
+  "That send would create a feedback loop": "이 센드는 피드백 루프를 만듭니다",
+  "Output": "출력",
+  "Sends": "센드",
+  "Sidechain": "사이드체인"
 }
