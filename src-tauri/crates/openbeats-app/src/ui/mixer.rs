@@ -610,6 +610,38 @@ impl Studio {
                         "Play the selected channel from a MIDI keyboard. Turn on Record and play to record into the current pattern.",
                     ))),
             )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_1()
+                    .child(div().text_color(rgb(theme::MUTED)).child(self.tr("Audio input")))
+                    .child(
+                        button("monitor", self.tr("Monitor input"), self.monitor)
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_monitor(cx))),
+                    )
+                    .child(
+                        button(
+                            "rec-audio",
+                            if self.audio_take.is_some() {
+                                self.tr("Stop recording")
+                            } else {
+                                self.tr("Record audio")
+                            },
+                            self.audio_take.is_some(),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_audio_record(cx))),
+                    )
+                    .children(self.input_level().map(|level| {
+                        div().w(px(48.)).h(px(6.)).bg(rgb(theme::STEP_OFF)).child(
+                            div()
+                                .h_full()
+                                .w(px(48. * level.clamp(0.0, 1.0)))
+                                .bg(rgb(if level >= 0.99 { theme::WARN } else { theme::GOOD })),
+                        )
+                    })),
+            )
     }
 
     /// "MIDI learn" buttons for some knobs: click, then move a controller.

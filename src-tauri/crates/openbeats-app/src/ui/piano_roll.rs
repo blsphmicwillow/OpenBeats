@@ -289,6 +289,9 @@ impl Studio {
     }
 
     pub fn copy_notes(&mut self, _: &CopyNotes, _: &mut Window, cx: &mut Context<Self>) {
+        if self.tab == super::app::Tab::Playlist {
+            return self.copy_selected_clip(cx);
+        }
         if let (true, Some(channel)) = (self.in_roll(), self.selected_channel()) {
             let clip = tools::copy(self.project.notes(&channel), &self.selection);
             if !clip.is_empty() {
@@ -300,6 +303,9 @@ impl Studio {
     }
 
     pub fn paste_notes(&mut self, _: &PasteNotes, _: &mut Window, cx: &mut Context<Self>) {
+        if self.tab == super::app::Tab::Playlist {
+            return self.paste_clip(cx);
+        }
         let Some(channel) = self.selected_channel() else {
             return;
         };

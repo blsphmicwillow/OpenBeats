@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "OpenBeats'e hoş geldiniz — çalmak için Boşluk'a basın.",
   "channel settings": "kanal ayarları",
   "saved": "kaydedildi",
-  "tour": "tur"
+  "tour": "tur",
+  "Audio input": "Ses girişi",
+  "Clip pasted at the playhead": "Klip çalma konumuna yapıştırıldı",
+  "Clip split at the playhead": "Klip çalma konumunda bölündü",
+  "Clipboard is empty": "Pano boş",
+  "Loop bars": "Döngü ölçüleri",
+  "Pattern clip copied": "Desen klibi kopyalandı",
+  "Rename": "Yeniden adlandır",
+  "Split": "Böl",
+  "The copied pattern no longer exists": "Kopyalanan desen artık yok",
+  "double-click empty lane to paint": "boş şeride çift tıklayıp boyayın",
+  "drag the playhead or the orange loop bar in the ruler": "cetvelde çalma imlecini veya turuncu döngü çubuğunu sürükleyin",
+  "right-click a clip to delete": "silmek için klibe sağ tıklayın"
 }

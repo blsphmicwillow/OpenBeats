@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "Welkom bij OpenBeats — druk op Spatie om af te spelen.",
   "channel settings": "kanaalinstellingen",
   "saved": "opgeslagen",
-  "tour": "rondleiding"
+  "tour": "rondleiding",
+  "Audio input": "Audio-invoer",
+  "Clip pasted at the playhead": "Clip geplakt bij de afspeelkop",
+  "Clip split at the playhead": "Clip gesplitst bij de afspeelkop",
+  "Clipboard is empty": "Het klembord is leeg",
+  "Loop bars": "Loopmaten",
+  "Pattern clip copied": "Patroonclip gekopieerd",
+  "Rename": "Hernoemen",
+  "Split": "Splitsen",
+  "The copied pattern no longer exists": "Het gekopieerde patroon bestaat niet meer",
+  "double-click empty lane to paint": "dubbelklik op een lege baan om te tekenen",
+  "drag the playhead or the orange loop bar in the ruler": "sleep de afspeelkop of de oranje loopbalk in de liniaal",
+  "right-click a clip to delete": "rechtsklik op een clip om te verwijderen"
 }

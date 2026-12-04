@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "欢迎使用 OpenBeats — 按空格键播放。",
   "channel settings": "通道设置",
   "saved": "已保存",
-  "tour": "导览"
+  "tour": "导览",
+  "Audio input": "音频输入",
+  "Clip pasted at the playhead": "已在播放头处粘贴片段",
+  "Clip split at the playhead": "已在播放头处分割片段",
+  "Clipboard is empty": "剪贴板为空",
+  "Loop bars": "循环小节",
+  "Pattern clip copied": "已复制模式片段",
+  "Rename": "重命名",
+  "Split": "分割",
+  "The copied pattern no longer exists": "复制的模式已不存在",
+  "double-click empty lane to paint": "双击空白轨道进行绘制",
+  "drag the playhead or the orange loop bar in the ruler": "在标尺上拖动播放头或橙色循环条",
+  "right-click a clip to delete": "右键单击片段以删除"
 }

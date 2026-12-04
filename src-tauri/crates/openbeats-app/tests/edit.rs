@@ -210,3 +210,24 @@ fn markers_and_loop_ranges() {
     p.remove_marker(&a);
     assert_eq!(p.marker_list().len(), 1);
 }
+
+#[test]
+fn split_and_paste_clips_like_the_web_app() {
+    let mut p = demo();
+    let c = p.clips[0].clone();
+    assert!(!p.split_clip_at(&c.id, c.start));
+    let n = p.clips.len();
+    assert!(p.split_clip_at(&c.id, c.start + 3.4));
+    assert_eq!(p.clips.len(), n + 1);
+    let (l, r) = (
+        p.clips.iter().find(|x| x.start == c.start).unwrap(),
+        p.clips.iter().find(|x| x.start == c.start + 3.0).unwrap(),
+    );
+    assert_eq!((l.len, r.len), (3.0, c.len - 3.0));
+    let id = p.paste_clip(&c, 40.6).unwrap();
+    let pasted = p.clips.iter().find(|x| x.id == id).unwrap();
+    assert_eq!(
+        (pasted.start, pasted.pattern.as_str()),
+        (41.0, c.pattern.as_str())
+    );
+}

@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "OpenBeats へようこそ — スペースキーで再生します。",
   "channel settings": "チャンネル設定",
   "saved": "保存済み",
-  "tour": "ツアー"
+  "tour": "ツアー",
+  "Audio input": "オーディオ入力",
+  "Clip pasted at the playhead": "再生位置にクリップを貼り付けました",
+  "Clip split at the playhead": "再生位置でクリップを分割しました",
+  "Clipboard is empty": "クリップボードは空です",
+  "Loop bars": "ループ小節",
+  "Pattern clip copied": "パターンクリップをコピーしました",
+  "Rename": "名前を変更",
+  "Split": "分割",
+  "The copied pattern no longer exists": "コピーしたパターンはもう存在しません",
+  "double-click empty lane to paint": "空のレーンをダブルクリックで配置",
+  "drag the playhead or the orange loop bar in the ruler": "ルーラーで再生位置かオレンジのループバーをドラッグ",
+  "right-click a clip to delete": "クリップを右クリックで削除"
 }

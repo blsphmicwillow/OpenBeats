@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "Bienvenido a OpenBeats: pulsa Espacio para reproducir.",
   "channel settings": "ajustes del canal",
   "saved": "guardado",
-  "tour": "recorrido"
+  "tour": "recorrido",
+  "Audio input": "Entrada de audio",
+  "Clip pasted at the playhead": "Clip pegado en el cabezal",
+  "Clip split at the playhead": "Clip dividido en el cabezal",
+  "Clipboard is empty": "El portapapeles está vacío",
+  "Loop bars": "Compases del bucle",
+  "Pattern clip copied": "Clip de patrón copiado",
+  "Rename": "Renombrar",
+  "Split": "Dividir",
+  "The copied pattern no longer exists": "El patrón copiado ya no existe",
+  "double-click empty lane to paint": "doble clic en un carril vacío para pintar",
+  "drag the playhead or the orange loop bar in the ruler": "arrastra el cabezal o la barra naranja del bucle en la regla",
+  "right-click a clip to delete": "clic derecho en un clip para borrarlo"
 }

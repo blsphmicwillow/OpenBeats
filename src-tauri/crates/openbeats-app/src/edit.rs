@@ -431,6 +431,73 @@ impl Project {
         }
     }
 
+    /// Splits a pattern or audio clip at `at` (steps) into two clips
+    /// (`splitClipAt`). Returns false when `at` is not inside the clip.
+    pub fn split_clip_at(&mut self, id: &str, at: f64) -> bool {
+        let at = at.round();
+        if let Some(i) = self.clips.iter().position(|c| c.id == id) {
+            let c = self.clips[i].clone();
+            let end = c.start + c.len;
+            if at <= c.start || at >= end {
+                return false;
+            }
+            let (left_len, right_len) = (at - c.start, end - at);
+            let mut left = c.clone();
+            left.id = uid("clip");
+            left.len = left_len;
+            left.fade_in = c.fade_in.map(|v| v.min(left_len));
+            left.fade_out = None;
+            let mut right = c.clone();
+            right.id = uid("clip");
+            right.start = at;
+            right.len = right_len;
+            right.fade_in = None;
+            right.fade_out = c.fade_out.map(|v| v.min(right_len));
+            self.clips.splice(i..=i, [left, right]);
+            return true;
+        }
+        let Some(i) = self.audio_clips.iter().position(|c| c["id"] == id) else {
+            return false;
+        };
+        let c = self.audio_clips[i].clone();
+        let num = |k: &str| c[k].as_f64().unwrap_or(0.0);
+        let at = at * crate::media::TICKS_PER_STEP;
+        let (start, len) = (num("start_tick"), num("length_ticks"));
+        if at <= start || at >= start + len {
+            return false;
+        }
+        let (left_len, right_len) = (at - start, start + len - at);
+        let offset = num("source_offset_ticks").max(0.0);
+        let mut left = c.clone();
+        left["id"] = uid("ac").into();
+        left["length_ticks"] = left_len.into();
+        left["source_offset_ticks"] = offset.into();
+        left["fade_in"] = num("fade_in").min(left_len).into();
+        left["fade_out"] = 0.0.into();
+        let mut right = c.clone();
+        right["id"] = uid("ac").into();
+        right["start_tick"] = at.into();
+        right["length_ticks"] = right_len.into();
+        right["source_offset_ticks"] = (offset + left_len).into();
+        right["fade_in"] = 0.0.into();
+        right["fade_out"] = num("fade_out").min(right_len).into();
+        self.audio_clips.splice(i..=i, [left, right]);
+        true
+    }
+
+    /// Copies a pattern clip to `at` (steps), clamped to an existing track
+    /// (`pasteClipAt`). Returns the new clip's id.
+    pub fn paste_clip(&mut self, clip: &Clip, at: f64) -> Option<String> {
+        self.pattern(&clip.pattern)?;
+        let mut c = clip.clone();
+        c.id = uid("clip");
+        c.start = at.round().max(0.0);
+        c.track = c.track.min(self.tracks.len().saturating_sub(1));
+        let id = c.id.clone();
+        self.clips.push(c);
+        Some(id)
+    }
+
     pub fn remove_clip(&mut self, id: &str) {
         self.clips.retain(|c| c.id != id);
     }

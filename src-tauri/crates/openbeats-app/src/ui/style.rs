@@ -38,7 +38,7 @@ pub fn alpha(c: u32, p: f32) -> Hsla {
     h
 }
 
-fn vgrad(top: u32, bottom: u32) -> gpui::Background {
+pub fn vgrad(top: u32, bottom: u32) -> gpui::Background {
     linear_gradient(
         180.,
         linear_color_stop(rgb(top), 0.),
@@ -147,7 +147,7 @@ pub fn tbtn_small(id: impl Into<ElementId>) -> Stateful<Div> {
     tbtn(id)
         .h(px(20.))
         .min_w(px(20.))
-        .px(px(4.))
+        .px(px(7.))
         .text_size(px(10.))
 }
 
@@ -465,4 +465,36 @@ pub fn ui_font(mono: bool) -> SharedString {
         }
     })
     .clone()
+}
+
+/// `.led` mute/solo button (`on mute` / `on solo`).
+pub fn led(id: impl Into<ElementId>, label: &'static str, on: bool, solo: bool) -> Stateful<Div> {
+    div()
+        .id(id)
+        .w(px(15.))
+        .h(px(13.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(2.))
+        .border_1()
+        .text_size(px(8.))
+        .font_weight(gpui::FontWeight::BOLD)
+        .cursor_pointer()
+        .map(|d| match (on, solo) {
+            (true, true) => d
+                .bg(rgb(tok::PLAYHEAD))
+                .border_color(rgb(tok::ACCENT))
+                .text_color(rgb(tok::ACCENT_TEXT)),
+            (true, false) => d
+                .bg(rgb(0xff6b6b))
+                .border_color(rgb(tok::ACCENT))
+                .text_color(rgb(tok::WHITE)),
+            _ => d
+                .bg(rgb(mix(tok::BG, tok::BLACK, 0.8)))
+                .border_color(rgb(tok::BORDER))
+                .text_color(rgb(tok::DIM)),
+        })
+        .hover(|s| s.border_color(rgb(tok::ACCENT)))
+        .child(label)
 }

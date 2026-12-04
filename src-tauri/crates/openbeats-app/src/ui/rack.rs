@@ -44,7 +44,7 @@ pub fn drag_value(
 
 impl Studio {
     /// `.mini-select` (rack header and settings selects).
-    fn mini_select(
+    pub(crate) fn mini_select(
         id: impl Into<gpui::ElementId>,
         text: impl Into<SharedString>,
     ) -> gpui::Stateful<gpui::Div> {
@@ -549,34 +549,12 @@ impl Studio {
                 )
             };
             let led = |key: &str, label: &'static str, on: bool, solo: bool| {
-                div()
-                    .id(SharedString::from(format!("{key}-{index}")))
-                    .w(px(15.))
-                    .h(px(13.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(2.))
-                    .border_1()
-                    .text_size(px(8.))
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .cursor_pointer()
-                    .map(|d| match (on, solo) {
-                        (true, true) => d
-                            .bg(rgb(tok::PLAYHEAD))
-                            .border_color(rgb(tok::ACCENT))
-                            .text_color(rgb(tok::ACCENT_TEXT)),
-                        (true, false) => d
-                            .bg(rgb(0xff6b6b))
-                            .border_color(rgb(tok::ACCENT))
-                            .text_color(rgb(tok::WHITE)),
-                        _ => d
-                            .bg(rgb(style::mix(tok::BG, tok::BLACK, 0.8)))
-                            .border_color(rgb(tok::BORDER))
-                            .text_color(rgb(tok::DIM)),
-                    })
-                    .hover(|s| s.border_color(rgb(tok::ACCENT)))
-                    .child(label)
+                style::led(
+                    SharedString::from(format!("{key}-{index}")),
+                    label,
+                    on,
+                    solo,
+                )
             };
             let sel_id = ch.id.clone();
             let editing_name = matches!(

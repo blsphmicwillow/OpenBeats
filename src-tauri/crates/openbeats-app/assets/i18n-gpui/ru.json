@@ -112,5 +112,17 @@
   "Welcome to OpenBeats — press Space to play.": "Добро пожаловать в OpenBeats — нажмите Пробел для воспроизведения.",
   "channel settings": "настройки канала",
   "saved": "сохранено",
-  "tour": "тур"
+  "tour": "тур",
+  "Audio input": "Аудиовход",
+  "Clip pasted at the playhead": "Клип вставлен в позицию воспроизведения",
+  "Clip split at the playhead": "Клип разрезан в позиции воспроизведения",
+  "Clipboard is empty": "Буфер обмена пуст",
+  "Loop bars": "Такты цикла",
+  "Pattern clip copied": "Клип паттерна скопирован",
+  "Rename": "Переименовать",
+  "Split": "Разрезать",
+  "The copied pattern no longer exists": "Скопированный паттерн больше не существует",
+  "double-click empty lane to paint": "двойной щелчок по пустой дорожке — нарисовать",
+  "drag the playhead or the orange loop bar in the ruler": "перетащите курсор воспроизведения или оранжевую полосу цикла на линейке",
+  "right-click a clip to delete": "правый щелчок по клипу — удалить"
 }

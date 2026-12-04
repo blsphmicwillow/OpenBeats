@@ -29,6 +29,8 @@ pub enum Menu {
     Instrument,
     Route,
     TopAdd,
+    PlPaint,
+    Snap,
 }
 
 impl Studio {
@@ -42,6 +44,7 @@ impl Studio {
                 ("Save project as…", Some("Ctrl+Shift+S"), SaveAs),
                 ("Export audio…", Some("Ctrl+R"), Export),
                 ("Export stems…", None, Stems),
+                ("Import audio…", None, ImportAudio),
             ],
             Menu::Edit => vec![
                 ("Undo", Some("Ctrl+Z"), UndoIt),
@@ -82,6 +85,7 @@ impl Studio {
             SaveAs => self.save_project_as(&SaveProjectAs, w, cx),
             Export => self.export_audio(&ExportAudio, w, cx),
             Stems => self.export_stems(cx),
+            ImportAudio => self.import_audio(cx),
             UndoIt => self.undo(&Undo, w, cx),
             RedoIt => self.redo(&Redo, w, cx),
             SelectAll => self.select_all_notes(&SelectAllNotes, w, cx),
@@ -952,6 +956,7 @@ pub enum MenuAction {
     SaveAs,
     Export,
     Stems,
+    ImportAudio,
     UndoIt,
     RedoIt,
     SelectAll,

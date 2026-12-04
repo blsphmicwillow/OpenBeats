@@ -166,6 +166,16 @@ pub enum Drag {
         start: bool,
     },
     SpectralBox,
+    /// Dragging the playhead along the ruler.
+    Playhead,
+    /// Sliding the whole loop bar.
+    LoopMove {
+        grab_step: f64,
+        start: f64,
+        end: f64,
+    },
+    /// The playlist zoom slider.
+    Zoom,
 }
 
 /// What a text entry writes to when Enter is pressed.
@@ -174,6 +184,7 @@ pub enum TextTarget {
     Marker(String),
     BrowserSearch,
     ChannelName(String),
+    TrackName(usize),
 }
 
 pub struct TextEdit {
@@ -211,6 +222,14 @@ pub struct Studio {
     pub roll_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_scroll: f64,
+    /// Playlist pixels per step (`zoom`, 4–26).
+    pub pl_zoom: f32,
+    /// Playlist snap in steps; 0 is off.
+    pub pl_snap: f64,
+    pub pl_vscroll: f32,
+    pub zoom_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub selected_clip: Option<String>,
+    pub clip_clipboard: Option<openbeats_app::model::Clip>,
     pub exporting: bool,
     /// Piano roll selection, note clipboard, tools menu and scale.
     pub selection: Ids,
@@ -305,6 +324,12 @@ impl Studio {
             roll_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_scroll: 0.0,
+            pl_zoom: 9.0,
+            pl_snap: 1.0,
+            pl_vscroll: 0.0,
+            zoom_bounds: Rc::new(Cell::new(Bounds::default())),
+            selected_clip: None,
+            clip_clipboard: None,
             exporting: false,
             selection: Ids::new(),
             note_clip: Vec::new(),
@@ -979,7 +1004,7 @@ impl Studio {
                 orig_start,
             } => {
                 if let Some((step, track)) = self.playlist_cell(x, y) {
-                    let start = (orig_start + (step - grab_step)).max(0.0).round();
+                    let start = self.snap_step(orig_start + (step - grab_step)).max(0.0);
                     let key = format!("clip-move-{id}");
                     self.edit(Some(&key), cx, |p| p.move_clip(&id, start, track));
                 }
@@ -1010,7 +1035,7 @@ impl Studio {
                 orig_start,
             } => {
                 if let Some((step, track)) = self.playlist_cell(x, y) {
-                    let start = (orig_start + (step - grab_step)).max(0.0).round();
+                    let start = self.snap_step(orig_start + (step - grab_step)).max(0.0);
                     let key = format!("audio-move-{id}");
                     self.edit(Some(&key), cx, |p| {
                         p.move_audio_clip(&id, start * 120.0, track)
@@ -1023,11 +1048,34 @@ impl Studio {
                 orig,
             } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
-                    let to = (orig + step - grab_step).max(0.0).round();
+                    let to = self.snap_step(orig + step - grab_step).max(0.0);
                     self.edit(Some(&format!("marker-{id}")), cx, |p| {
                         p.move_marker(&id, to)
                     });
                 }
+            }
+            Drag::Playhead => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let s = self.snap_step(step).max(0.0);
+                    self.seek_to(s as u32, cx);
+                }
+            }
+            Drag::LoopMove {
+                grab_step,
+                start,
+                end,
+            } => {
+                if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let d = self.snap_step(step - grab_step).max(-start);
+                    self.edit(Some("loop"), cx, |p| p.set_loop(start + d, end + d));
+                }
+            }
+            Drag::Zoom => {
+                let b = self.zoom_bounds.get();
+                let k = ((x - f32::from(b.origin.x) - 7.0) / (f32::from(b.size.width) - 14.0))
+                    .clamp(0.0, 1.0);
+                self.pl_zoom = (4.0 + k * 22.0).round();
+                cx.notify();
             }
             Drag::SpectralBox => {
                 if let Some((px_, py_)) = self.spectral_point(x, y) {
@@ -1040,15 +1088,16 @@ impl Studio {
             }
             Drag::LoopSet { anchor } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
+                    let to = self.snap_step(step);
                     self.edit(Some("loop"), cx, |p| {
-                        p.set_loop(anchor, step.round());
+                        p.set_loop(anchor, to);
                         p.loop_enabled = true;
                     });
                 }
             }
             Drag::LoopEdge { start } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
-                    let v = step.round();
+                    let v = self.snap_step(step);
                     self.edit(Some("loop"), cx, |p| {
                         if start {
                             p.loop_start = v.clamp(0.0, p.loop_end - 1.0);
@@ -1060,7 +1109,7 @@ impl Studio {
             }
             Drag::AudioResize { id, orig_start } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
-                    let len = (step.round() - orig_start).max(1.0);
+                    let len = (self.snap_step(step) - orig_start).max(1.0);
                     let key = format!("audio-len-{id}");
                     self.edit(Some(&key), cx, |p| {
                         p.set_audio_clip(&id, "length_ticks", (len * 120.0).into())
@@ -1069,7 +1118,7 @@ impl Studio {
             }
             Drag::ClipResize { id, orig_start } => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {
-                    let len = (step.round() - orig_start).max(1.0);
+                    let len = (self.snap_step(step) - orig_start).max(1.0);
                     let key = format!("clip-len-{id}");
                     self.edit(Some(&key), cx, |p| p.resize_clip(&id, len));
                 }
@@ -1247,6 +1296,16 @@ impl Studio {
         match done.target {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
+            TextTarget::TrackName(i) => {
+                let name = done.text.trim().to_string();
+                if !name.is_empty() {
+                    self.edit(None, cx, |p| {
+                        if let Some(t) = p.tracks.get_mut(i) {
+                            t.name = name
+                        }
+                    });
+                }
+            }
             TextTarget::ChannelName(id) => {
                 let name = done.text.trim().to_string();
                 if !name.is_empty() {
