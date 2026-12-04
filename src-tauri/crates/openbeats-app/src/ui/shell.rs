@@ -4,6 +4,7 @@
 
 use super::app::*;
 use super::style::{self, tok, Lit};
+use super::tour::Spot;
 use gpui::{
     anchored, deferred, div, prelude::*, px, rgb, AnyElement, Context, MouseButton, MouseDownEvent,
     SharedString,
@@ -151,6 +152,7 @@ impl Studio {
             Menu::Help => vec![
                 ("Command palette", Some("Ctrl+K"), Palette),
                 ("Settings", Some("F11"), Settings),
+                ("Tutorial", None, Tutorial),
             ],
             Menu::Pattern | Menu::RackPattern | Menu::AllPatterns => vec![
                 ("New pattern", None, NewPattern),
@@ -188,6 +190,7 @@ impl Studio {
             ToggleBrowser => self.show_browser = !self.show_browser,
             ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
             Settings => self.show_settings = true,
+            Tutorial => self.start_tour(cx),
             Palette => self.toggle_palette(cx),
             NewPattern => self.edit(None, cx, |p| {
                 p.add_pattern();
@@ -286,6 +289,9 @@ impl Studio {
     }
 
     pub fn render_top_bar(&self, cx: &Context<Self>) -> impl IntoElement {
+        // The web top bar sheds pieces as the window narrows (styles.css,
+        // "The top bar needs ~1710 px") so the right-hand actions stay visible.
+        let vw = self.viewport_w;
         let pat_index = self
             .project
             .patterns
@@ -318,6 +324,8 @@ impl Studio {
         };
         div()
             .id("topbar")
+            .relative()
+            .children(self.tour_probe(Spot::Transport))
             .flex()
             .flex_none()
             .items_center()
@@ -366,6 +374,7 @@ impl Studio {
                         div()
                             .flex()
                             .flex_col()
+                            .when(vw < 1760., |d| d.hidden())
                             .line_height(px(14.))
                             .child(
                                 div()
@@ -436,6 +445,8 @@ impl Studio {
                     )
                     .child(
                         style::tbtn_lit("rec", if self.recording { Lit::Rec } else { Lit::Off })
+                            .relative()
+                            .children(self.tour_probe(Spot::Record))
                             .child(style::icon(
                                 "record",
                                 14.,
@@ -518,12 +529,15 @@ impl Studio {
                             Self::drag_value(ValueTarget::Bpm, 0.5, 40.0, 240.0, cx),
                         ),
                     )
-                    .child(style::display(
-                        "sig",
-                        "sig",
-                        format!("{}", self.project.beats_per_bar),
-                        Some(format!("/{}", self.project.beat_unit).into()),
-                    ))
+                    .child(
+                        style::display(
+                            "sig",
+                            "sig",
+                            format!("{}", self.project.beats_per_bar),
+                            Some(format!("/{}", self.project.beat_unit).into()),
+                        )
+                        .when(vw < 1500., |d| d.hidden()),
+                    )
                     .child(
                         style::knob(
                             "swing",
@@ -651,9 +665,12 @@ impl Studio {
             // master meter + volume
             .child(
                 style::tb_group(false)
+                    .when(vw < 1320., |d| d.hidden())
                     .child(
                         div()
                             .id("meter-button")
+                            .relative()
+                            .children(self.tour_probe(Spot::Analyzer))
                             .rounded(px(4.))
                             .cursor_pointer()
                             .when(self.show_analyzer, |d| {
@@ -683,6 +700,7 @@ impl Studio {
             .child(div().flex_1().min_w(px(4.)))
             .child(
                 style::tb_group(false)
+                    .when(vw < 1400., |d| d.hidden())
                     .child(
                         style::tbtn_flat("undo")
                             .when(!self.history.can_undo(), |b| b.opacity(0.45))
@@ -714,8 +732,10 @@ impl Studio {
                                 Lit::Off
                             },
                         )
+                        .relative()
+                        .children(self.tour_probe(Spot::Bounce))
                         .child(style::icon("download", 13., tok::TEXT()))
-                        .child(self.tr("Bounce"))
+                        .when(vw >= 1600., |d| d.child(self.tr("Bounce")))
                         .on_click(
                             cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx)),
                         ),
@@ -745,15 +765,26 @@ impl Studio {
                     )
                     .child(
                         style::tbtn("settings")
+                            .relative()
+                            .children(self.tour_probe(Spot::Settings))
                             .child(style::icon("gear", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.show_settings = true;
                                 cx.notify();
                             })),
                     )
-                    .child(style::tbtn("help").child(style::icon("help", 13., tok::TEXT()))),
+                    .child(
+                        style::tbtn("help")
+                            .relative()
+                            .children(self.tour_probe(Spot::Help))
+                            .child(style::icon("help", 13., tok::TEXT()))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.open_menu = Some(Menu::Help);
+                                cx.notify();
+                            })),
+                    ),
             )
-            .child(style::chip("GPL-3.0"))
+            .when(vw >= 1920., |d| d.child(style::chip("GPL-3.0")))
     }
 
     pub(crate) fn pattern_popup(&self, cx: &Context<Self>) -> AnyElement {
@@ -891,7 +922,11 @@ impl Studio {
                     .pb(px(5.))
                     .text_size(px(10.))
                     .text_color(rgb(tok::TEXT()))
-                    .child(format!("? {}", self.tr("tour"))),
+                    .id("tour-btn")
+                    .cursor_pointer()
+                    .hover(|s| s.text_color(rgb(tok::ACCENT())))
+                    .child(format!("? {}", self.tr("tour")))
+                    .on_click(cx.listener(|this, _, _, cx| this.start_tour(cx))),
             )
     }
 
@@ -984,6 +1019,8 @@ impl Studio {
                                 .flex_col()
                                 .bg(rgb(tok::PANEL()))
                                 .overflow_hidden()
+                                .relative()
+                                .children(self.tour_probe(Spot::Browser))
                                 .child(self.render_browser(cx)),
                         )
                     })
@@ -995,6 +1032,8 @@ impl Studio {
                             .flex_col()
                             .bg(rgb(tok::PANEL()))
                             .overflow_hidden()
+                            .relative()
+                            .children(self.tour_probe(Spot::Rack))
                             .child(self.render_rack(cx)),
                     )
                     .child(
@@ -1013,6 +1052,7 @@ impl Studio {
                                     .min_h_0()
                                     .relative()
                                     .overflow_hidden()
+                                    .children(self.tour_probe(Spot::Body))
                                     .child(main),
                             ),
                     ),
@@ -1077,6 +1117,7 @@ pub enum MenuAction {
     ToggleAnalyzer,
     Settings,
     Palette,
+    Tutorial,
     NewPattern,
     ClonePattern,
     CaptureMidi,

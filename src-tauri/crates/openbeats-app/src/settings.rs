@@ -21,6 +21,8 @@ pub struct Settings {
     pub knob_mode: String,
     /// Minutes between autosaves of a saved project; 0 turns it off.
     pub autosave_minutes: u32,
+    /// The guided tour was finished or skipped; it no longer starts itself.
+    pub tutorial_done: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +35,7 @@ impl Default for Settings {
             custom_theme: None,
             knob_mode: "vertical".into(),
             autosave_minutes: 2,
+            tutorial_done: false,
         }
     }
 }

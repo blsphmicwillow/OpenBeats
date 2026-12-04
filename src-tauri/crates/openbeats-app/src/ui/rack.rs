@@ -948,6 +948,10 @@ impl Studio {
                             .pl(px(5.))
                             .pr(px(8.))
                             .py(px(3.))
+                            .relative()
+                            .when(index == 0, |d| {
+                                d.children(self.tour_probe(super::tour::Spot::Steps))
+                            })
                             .children(cells),
                     )
                     .when(self.open_menu == Some(Menu::Channel(index)), |d| {

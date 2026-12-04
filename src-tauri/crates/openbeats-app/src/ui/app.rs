@@ -236,6 +236,11 @@ pub struct Studio {
     pub rack_settings_open: bool,
     pub show_analyzer: bool,
     pub show_settings: bool,
+    /// The guided tour's current step, while it runs.
+    pub tour_step: Option<usize>,
+    pub tour_probes: super::tour::Probes,
+    /// Window width at the last render, for the top bar's breakpoints.
+    pub viewport_w: f32,
     pub settings_section: usize,
     pub palette_sel: usize,
     pub changelog_all: bool,
@@ -336,6 +341,7 @@ pub struct Studio {
 impl Studio {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let settings = Settings::load();
+        let tour_step = (!settings.tutorial_done).then_some(0);
         super::style::tok::set(settings.palette());
         let project = ProjectFile::parse(DEMO)
             .expect("bundled demo parses")
@@ -365,6 +371,9 @@ impl Studio {
             rack_settings_open: true,
             show_analyzer: false,
             show_settings: false,
+            tour_step,
+            tour_probes: super::tour::probes(),
+            viewport_w: 1440.,
             settings_section: 0,
             palette_sel: 0,
             changelog_all: false,
@@ -1408,6 +1417,7 @@ impl Render for Studio {
             Tab::Session => self.render_session(cx).into_any_element(),
             Tab::History => self.render_history(cx).into_any_element(),
         };
+        self.viewport_w = f32::from(window.viewport_size().width);
         let weak = cx.entity().downgrade();
         div()
             .track_focus(&self.focus)
@@ -1469,6 +1479,7 @@ impl Render for Studio {
             .child(super::detach::drag_tracker(weak))
             .children(self.recovery_banner(cx))
             .child(self.render_shell(body, cx).into_any_element())
+            .children(self.render_tour(window, cx))
     }
 }
 
@@ -1480,7 +1491,9 @@ impl Studio {
     }
 
     fn text_key(&mut self, ev: &gpui::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
-        if self.palette_key(ev.keystroke.key.as_str(), w, cx) {
+        if self.palette_key(ev.keystroke.key.as_str(), w, cx)
+            || (self.text_edit.is_none() && self.tour_key(ev.keystroke.key.as_str(), cx))
+        {
             cx.stop_propagation();
             return;
         }

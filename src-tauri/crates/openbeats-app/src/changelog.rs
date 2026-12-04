@@ -102,3 +102,41 @@ pub fn inline(text: &str) -> Vec<(String, bool, bool)> {
     }
     out
 }
+
+/// Tour text marks: `[[Key]]`, `**bold**` and `` `code` `` as `(text, mark)` runs.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Mark {
+    Plain,
+    Bold,
+    Code,
+    Key,
+}
+
+pub fn rich(text: &str) -> Vec<(String, Mark)> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    loop {
+        let found = [
+            ("**", "**", Mark::Bold),
+            ("`", "`", Mark::Code),
+            ("[[", "]]", Mark::Key),
+        ]
+        .into_iter()
+        .filter_map(|(open, close, mark)| rest.find(open).map(|at| (at, open, close, mark)))
+        .min_by_key(|m| m.0);
+        let Some((at, open, close, mark)) = found else {
+            break;
+        };
+        let after = &rest[at + open.len()..];
+        let Some(end) = after.find(close) else { break };
+        if at > 0 {
+            out.push((rest[..at].to_string(), Mark::Plain));
+        }
+        out.push((after[..end].to_string(), mark));
+        rest = &after[end + close.len()..];
+    }
+    if !rest.is_empty() {
+        out.push((rest.to_string(), Mark::Plain));
+    }
+    out
+}

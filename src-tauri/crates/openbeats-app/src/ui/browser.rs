@@ -653,8 +653,12 @@ impl Studio {
                     .child(div().flex_1())
                     .child(
                         div()
+                            .id("browser-tour")
                             .text_size(px(9.5))
-                            .child(self.tr("Tutorial").to_uppercase()),
+                            .cursor_pointer()
+                            .hover(|s| s.text_color(rgb(tok::ACCENT())))
+                            .child(self.tr("Tutorial").to_uppercase())
+                            .on_click(cx.listener(|this, _, _, cx| this.start_tour(cx))),
                     ),
             )
             // .browser-search
