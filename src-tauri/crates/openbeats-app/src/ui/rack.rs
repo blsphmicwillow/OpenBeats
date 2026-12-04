@@ -95,6 +95,8 @@ impl Studio {
             anchored().child(
                 div()
                     .id(id)
+                    // Clicks on a row must not reach the grid underneath.
+                    .occlude()
                     .mt(px(24.))
                     .min_w(px(180.))
                     .max_h(px(420.))

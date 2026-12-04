@@ -37,6 +37,7 @@ pub enum Menu {
     RollScale,
     RollStamp,
     RollTools,
+    RollGroove,
     InsertFx(u32),
     MxRoute,
     MxSend,

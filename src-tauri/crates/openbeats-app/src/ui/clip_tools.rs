@@ -26,6 +26,32 @@ impl Studio {
         cx.notify();
     }
 
+    /// Saves the hits of the selected audio clip as a groove.
+    fn extract_clip_groove(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.selected_audio.clone() else {
+            return;
+        };
+        let project = self.project.clone();
+        cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_executor()
+                .spawn(async move { openbeats_app::groove::from_clip(&project, &id) })
+                .await;
+            this.update(cx, |s, cx| {
+                match found {
+                    Ok(g) => {
+                        s.status = s.trf("Groove “{name}” saved", &[("name", g.name.clone())]);
+                        s.edit(None, cx, |p| p.save_groove(g));
+                    }
+                    Err(key) => s.status = s.tr(key),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn slice_at_transients(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.selected_audio.clone() else {
             return;
@@ -278,6 +304,10 @@ impl Studio {
                                 self.spectral.is_some(),
                             )
                             .on_click(cx.listener(|s, _, _, cx| s.open_spectral(cx))),
+                        )
+                        .child(
+                            button("pr-groove", self.tr("Extract groove"), false)
+                                .on_click(cx.listener(|s, _, _, cx| s.extract_clip_groove(cx))),
                         )
                         .child(
                             button("pr-stems", self.tr("Separate stems"), false)

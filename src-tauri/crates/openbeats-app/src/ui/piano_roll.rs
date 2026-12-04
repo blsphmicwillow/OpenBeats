@@ -474,6 +474,23 @@ impl Studio {
                     tools::humanize(n, i, 0.15, 0.1, jitter())
                 })
             }),
+            Self::menu_row(
+                "groove",
+                format!("{} ›", self.tr("Groove")),
+                false,
+                cx,
+                |t, cx| {
+                    t.open_menu = Some(Menu::RollGroove);
+                    cx.notify();
+                },
+            ),
+            sep(),
+            row("sel-all", "Select all", false, |t, cx| {
+                if let Some(ch) = t.selected_channel() {
+                    t.selection = t.project.notes(&ch).iter().map(|n| n.id.clone()).collect();
+                    cx.notify();
+                }
+            }),
             row("legato", "Legato", false, |t, cx| {
                 t.run_tool("Legato applied", cx, tools::legato)
             }),
@@ -530,13 +547,6 @@ impl Studio {
                     })
                 }
             }),
-            sep(),
-            row("sel-all", "Select all", false, |t, cx| {
-                if let Some(ch) = t.selected_channel() {
-                    t.selection = t.project.notes(&ch).iter().map(|n| n.id.clone()).collect();
-                    cx.notify();
-                }
-            }),
             row("dup", "Duplicate", false, |t, cx| {
                 let sel = t.selection.clone();
                 if !sel.is_empty() {
@@ -557,6 +567,138 @@ impl Studio {
             ),
         ];
         self.popup("tools-menu", items, cx)
+    }
+
+    /// Tools → Groove: presets and the project's own grooves, each with
+    /// apply rows, then extraction from the selected notes.
+    fn groove_popup(&self, cx: &Context<Self>) -> gpui::AnyElement {
+        use openbeats_app::groove;
+        let own = self.project.grooves();
+        let mut items: Vec<gpui::AnyElement> = Vec::new();
+        let all: Vec<groove::Groove> = groove::presets()
+            .into_iter()
+            .chain(own.iter().cloned())
+            .collect();
+        for (n, g) in all.into_iter().enumerate() {
+            if n == 4 {
+                items.push(
+                    div()
+                        .h(px(1.))
+                        .my(px(4.))
+                        .bg(rgb(tok::BORDER()))
+                        .into_any_element(),
+                );
+            }
+            let name: SharedString = if g.is_preset() {
+                self.tr_dyn(&g.name)
+            } else {
+                g.name.clone().into()
+            };
+            items.push(
+                div()
+                    .px(px(10.))
+                    .pt(px(4.))
+                    .pb(px(1.))
+                    .text_size(px(9.))
+                    .text_color(rgb(tok::DIM()))
+                    .child(name.to_uppercase())
+                    .into_any_element(),
+            );
+            let indent = |el: gpui::AnyElement| div().pl(px(8.)).child(el).into_any_element();
+            for (k, label, amount) in [(0, "Apply (100%)", 1.0), (1, "Apply (50%)", 0.5)] {
+                let g = g.clone();
+                items.push(indent(Self::menu_row(
+                    ("gr-apply", n * 4 + k),
+                    self.tr(label),
+                    false,
+                    cx,
+                    move |t, cx| {
+                        t.open_menu = None;
+                        let g = g.clone();
+                        t.run_tool("Groove applied", cx, move |l, i| {
+                            groove::apply(l, i, &g, amount)
+                        });
+                    },
+                )));
+            }
+            let whole = g.clone();
+            items.push(indent(Self::menu_row(
+                ("gr-apply", n * 4 + 2),
+                self.tr("Apply to the whole pattern"),
+                false,
+                cx,
+                move |t, cx| {
+                    t.open_menu = None;
+                    let g = whole.clone();
+                    t.edit(None, cx, |p| p.apply_groove_to_pattern(&g, 1.0));
+                    t.status = t.trf("Groove “{name}” applied", &[("name", g.name.clone())]);
+                },
+            )));
+            if !g.is_preset() {
+                let id = g.id.clone();
+                items.push(indent(Self::menu_row(
+                    ("gr-apply", n * 4 + 3),
+                    self.tr("Remove groove"),
+                    true,
+                    cx,
+                    move |t, cx| {
+                        t.open_menu = None;
+                        let id = id.clone();
+                        t.edit(None, cx, |p| p.remove_groove(&id));
+                    },
+                )));
+            }
+        }
+        items.push(
+            div()
+                .h(px(1.))
+                .my(px(4.))
+                .bg(rgb(tok::BORDER()))
+                .into_any_element(),
+        );
+        let picked = self
+            .selected_channel()
+            .map(|ch| {
+                self.project
+                    .notes(&ch)
+                    .iter()
+                    .filter(|n| self.selection.contains(&n.id))
+                    .count()
+            })
+            .unwrap_or(0);
+        let extract = Self::menu_row(
+            "gr-extract",
+            self.tr("Extract groove from selected notes"),
+            false,
+            cx,
+            move |t, cx| {
+                t.open_menu = None;
+                let Some(ch) = t.selected_channel() else {
+                    return;
+                };
+                let picked: Vec<&Note> = t
+                    .project
+                    .notes(&ch)
+                    .iter()
+                    .filter(|n| t.selection.contains(&n.id))
+                    .collect();
+                let name = t.trf(
+                    "Groove {n}",
+                    &[("n", (t.project.grooves().len() + 1).to_string())],
+                );
+                if let Some(g) = groove::from_notes(&picked, &name) {
+                    let saved = t.trf("Groove “{name}” saved", &[("name", g.name.clone())]);
+                    t.edit(None, cx, |p| p.save_groove(g));
+                    t.status = saved;
+                }
+            },
+        );
+        items.push(if picked < 2 {
+            div().opacity(0.4).child(extract).into_any_element()
+        } else {
+            extract
+        });
+        self.popup("groove-menu", items, cx)
     }
 
     /// Plays one note on the channel's instrument outside the transport.
@@ -830,7 +972,10 @@ impl Studio {
                             .child(format!("{} ▾", self.tr("Tools")))
                             .on_click(open(Menu::RollTools)),
                     )
-                    .when(open_now(Menu::RollTools), |d| d.child(self.tools_popup(cx))),
+                    .when(open_now(Menu::RollTools), |d| d.child(self.tools_popup(cx)))
+                    .when(open_now(Menu::RollGroove), |d| {
+                        d.child(self.groove_popup(cx))
+                    }),
             )
             .child(
                 style::tbtn_small("roll-ghosts")

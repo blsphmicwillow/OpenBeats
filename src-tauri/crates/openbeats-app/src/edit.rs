@@ -63,7 +63,7 @@ impl Project {
         self.strips.iter_mut().find(|s| s.id == id)
     }
 
-    fn current_pattern_mut(&mut self) -> Option<&mut Pattern> {
+    pub(crate) fn current_pattern_mut(&mut self) -> Option<&mut Pattern> {
         let id = self.current_pattern.clone();
         self.patterns.iter_mut().find(|p| p.id == id)
     }
