@@ -198,6 +198,7 @@ impl Studio {
                 div()
                     .id("mixer")
                     .flex_none()
+                    .w_full()
                     .overflow_x_scroll()
                     .child(div().flex().gap_2().items_start().children(strips)),
             )

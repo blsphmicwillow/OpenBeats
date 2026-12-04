@@ -1092,11 +1092,16 @@ impl Studio {
         let meter = (self.peak.clamp(0.0, 1.0) * 80.0).round();
         let master = (self.project.master_gain * 100.0).round();
         div()
+            .id("top-bar")
             .flex()
+            .flex_none()
+            .flex_wrap()
+            .w_full()
             .items_center()
-            .gap_2()
+            .gap_1()
             .px_3()
-            .h(px(44.))
+            .py_1()
+            .min_h(px(44.))
             .bg(rgb(theme::PANEL))
             .border_b_1()
             .border_color(rgb(theme::BORDER))

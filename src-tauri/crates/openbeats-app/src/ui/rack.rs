@@ -279,9 +279,14 @@ impl Studio {
                         .flex_none()
                         .overflow_hidden()
                         .whitespace_nowrap()
+                        .text_ellipsis()
                         .cursor_pointer()
                         .text_color(rgb(if ch.mute { theme::MUTED } else { theme::TEXT }))
-                        .child(format!("{}  ·  {preset_name}", ch.name))
+                        .child(if preset_name == ch.name {
+                            ch.name.clone()
+                        } else {
+                            format!("{}  ·  {preset_name}", ch.name)
+                        })
                         .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, _, cx| {
                             this.project.selected_channel = Some(sel_id.clone());
                             if ev.click_count() > 1 {
