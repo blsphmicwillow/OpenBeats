@@ -7,7 +7,8 @@
  * keeps using the Web Audio engine.
  */
 
-import type { AudioPreferences, Project, UpdateAsset } from '../model/types';
+import type { AudioPreferences, Note, Pattern, Project, UpdateAsset } from '../model/types';
+import { patternHasStepLogic, resolveNotes, unrollLoops } from '../model/stepLogic';
 import {
   eventsAtPatternStep,
   eventsAtSongStep,
@@ -239,6 +240,10 @@ export interface NativePlaybackState {
   interval_max_ms: number;
   /** Callbacks later than 1.5x their nominal period: the stream cannot keep up. */
   deadline_misses: number;
+  /** Smoothed share of each callback period spent rendering, 0..1; above 1 the engine cannot keep up. */
+  dsp_load: number;
+  /** Worst single block since the previous poll, same scale. */
+  dsp_peak: number;
   /** Output peak in dBFS, -120 when the graph is silent. */
   peak_db: number;
   /** Sound-server node the stream is connected to (Linux), empty elsewhere. */
@@ -480,33 +485,66 @@ export function playlistMediaExtension(name: string, mime: string): string {
   throw new Error(`Native playback does not support the media format “${mime || name}”.`);
 }
 
+/**
+ * For each clip whose pattern uses step chance, ratchets or conditions: a
+ * private pattern covering the whole clip with every loop resolved, exactly
+ * as the Web Audio sequencer plays it (same seed, loop count and clip key).
+ */
+export function unrollClipPatterns(project: Project): Map<string, Pattern> {
+  const out = new Map<string, Pattern>();
+  const seed = project.seed ?? 0;
+  for (const clip of project.clips) {
+    const pattern = project.patterns.find((p) => p.id === clip.pattern);
+    if (!pattern || !patternHasStepLogic(pattern)) continue;
+    const len = patternSteps(project, pattern.id);
+    const stretch = clip.stretch && clip.stretch > 0.05 ? clip.stretch : 1;
+    const cycles = Math.max(1, Math.ceil(clip.len / (len * stretch)));
+    const notes: Pattern['notes'] = {};
+    for (const [channel, list] of Object.entries(pattern.notes)) {
+      const all: Note[] = [];
+      for (let cycle = 0; cycle < cycles; cycle++) {
+        for (const note of resolveNotes(list ?? [], cycle, seed, clip.id)) {
+          all.push({ ...note, start: note.start + cycle * len });
+        }
+      }
+      notes[channel] = all;
+    }
+    out.set(clip.id, { ...pattern, id: `${pattern.id}~${clip.id}`, bars: pattern.bars * cycles, notes });
+  }
+  return out;
+}
+
 export function buildPlaybackSnapshot(
   project: Project,
   songMode: boolean,
   startStep = 0,
 ): PlaybackSnapshot {
-  const steps = songMode
-    ? songLengthSteps(project)
-    : patternSteps(project, project.currentPattern);
+  // Chance steps and trig conditions change from loop to loop, which the
+  // native engine does not know about: pattern mode sends enough loops
+  // unrolled to repeat exactly, song mode one unrolled pattern per clip.
+  const patternLen = patternSteps(project, project.currentPattern);
+  const loops = songMode ? 1 : unrollLoops(project.patterns.find((p) => p.id === project.currentPattern));
+  const steps = songMode ? songLengthSteps(project) : patternLen * loops;
   const frozenStrips = activeFrozenStrips(project, songMode);
   const frozenChannels = frozenChannelIds(project, songMode);
 
   // Song mode sends clips and lets Rust expand them (per-clip pan, pitch,
   // stretch and fades are native logic); pattern mode sends flat notes.
   const useClips = songMode && project.clips.length > 0;
+  const unrolled = useClips ? unrollClipPatterns(project) : new Map<string, Pattern>();
   const notes: PlaybackNoteSnapshot[] = [];
   if (!useClips) {
     for (let step = 0; step < steps; step += 1) {
       const events = songMode
         ? eventsAtSongStep(project, step)
-        : eventsAtPatternStep(project, project.currentPattern, step);
+        : eventsAtPatternStep(project, project.currentPattern, step % patternLen, Math.floor(step / patternLen));
       for (const event of events) {
         if (!isChannelAudible(project, event.channelId)) continue;
         if (frozenChannels.has(event.channelId)) continue;
         notes.push({
           channel: event.channelId,
           pitch: event.pitch,
-          start: step,
+          start: step + (event.offset ?? 0),
           len: event.lenSteps,
           vel: event.vel,
           gain: event.gain ?? 1,
@@ -546,7 +584,7 @@ export function buildPlaybackSnapshot(
     clips: useClips
       ? project.clips.map((clip) => ({
           id: clip.id,
-          pattern: clip.pattern,
+          pattern: unrolled.has(clip.id) ? unrolled.get(clip.id)!.id : clip.pattern,
           track: clip.track,
           start: clip.start,
           len: clip.len,
@@ -606,15 +644,15 @@ export function buildPlaybackSnapshot(
       })),
     },
     patterns: useClips
-      ? project.patterns.map((pattern) => ({
+      ? [...project.patterns, ...unrolled.values()].map((pattern) => ({
           id: pattern.id,
           bars: pattern.bars,
           notes: Object.entries(pattern.notes).flatMap(([channel, list]) =>
             frozenChannels.has(channel)
               ? []
               : (list ?? []).map((n) => ({
-              channel,
-              pitch: n.pitch,
+                  channel,
+                  pitch: n.pitch,
                   start: n.start,
                   len: n.len,
                   vel: n.vel,

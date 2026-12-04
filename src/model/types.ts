@@ -81,6 +81,12 @@ export interface Note {
   len: number;
   /** 0..1 */
   vel: number;
+  /** Chance the note plays on a given loop, 0..1 (default 1). Seeded, so every playback and export agree. */
+  chance?: number;
+  /** Ratchet: the note retriggers this many times inside its length (1..8, default 1). */
+  ratchet?: number;
+  /** Trig condition: plays only on loop `n` of every `of` loops (1:2, 2:4, 4:4 …). */
+  cond?: { n: number; of: number };
 }
 
 export interface Channel {
@@ -142,6 +148,16 @@ export interface Track {
   mute: boolean;
   solo: boolean;
   height: number;
+  /** Playlist folder id, when the track sits in one. */
+  folder?: string;
+}
+
+/** A Playlist folder: a named, collapsible group of adjacent tracks. */
+export interface TrackFolder {
+  id: string;
+  name: string;
+  color: string;
+  collapsed: boolean;
 }
 
 export interface Marker {
@@ -260,12 +276,31 @@ export interface MixerFolder {
   collapsed: boolean;
 }
 
+/** One 16th of a groove: how far it leans off the grid, and how hard it hits. */
+export interface GrooveSlot {
+  /** Steps off the grid, -0.5..0.5 (negative = early). */
+  offset: number;
+  /** Velocity scale, 0.1..1.5 (1 = unchanged). */
+  vel: number;
+}
+
+export interface Groove {
+  id: string;
+  name: string;
+  /** One slot per step; length 16 (one bar) or 32 (two bars). */
+  slots: GrooveSlot[];
+}
+
 export interface Project {
   version: 1;
   name: string;
   bpm: number;
   /** 0..1 — delays odd 16ths. */
   swing: number;
+  /** Seed for step chance; change it to re-roll every chance step at once (default 0). */
+  seed?: number;
+  /** Grooves extracted by the user (timing and accent per 16th of a bar). */
+  grooves?: Groove[];
   beatsPerBar: number;
   beatUnit: number;
   channels: Channel[];
@@ -287,6 +322,8 @@ export interface Project {
   strips: Strip[];
   /** Mixer folders; missing on projects saved before 1.1.2. */
   mixerFolders?: MixerFolder[];
+  /** Playlist track folders; members set `Track.folder`. */
+  trackFolders?: TrackFolder[];
   currentPattern: string;
   masterGain: number;
   metronome: boolean;

@@ -472,7 +472,7 @@ export function BrowserPanel() {
         <input
           ref={projectInput}
           type="file"
-          accept=".obeats,.json"
+          accept=".obeats,.obeatspack,.json"
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];

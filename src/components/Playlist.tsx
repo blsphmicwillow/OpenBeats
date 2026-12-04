@@ -34,6 +34,19 @@ type DragState =
   | { kind: 'fade-in' | 'fade-out'; id: string; audio: boolean; startX: number; orig: number; len: number };
 
 import { AudioClipWave } from './AudioClipWave';
+import { moveTrack } from '../model/tracks';
+import {
+  createTrackFolder,
+  folderState,
+  playlistRows,
+  regroupTracks,
+  setFolderMembers,
+  setTrackFolder,
+  trackFolders,
+  ungroupFolder,
+  updateTrackFolder,
+} from '../model/trackFolders';
+import type { TrackFolder } from '../model/types';
 
 export function Playlist() {
   const t = useT();
@@ -656,6 +669,10 @@ export function Playlist() {
         onClick: () => useApp.getState().setUI({ slicerOpen: clip.id }),
       },
       {
+        label: t('Extract groove'),
+        onClick: () => useApp.getState().extractClipGroove(clip.id),
+      },
+      {
         label: t('Separate stems…'),
         disabled: useApp.getState().ui.clipProcessing !== null,
         onClick: () => useApp.getState().setUI({ clipProcessOpen: clip.id, clipProcessKind: 'stems' }),
@@ -706,26 +723,173 @@ export function Playlist() {
     ]);
   };
 
+  const rows = useMemo(() => playlistRows(project), [project]);
+
   const trackMenu = (e: React.MouseEvent, index: number) => {
     e.preventDefault();
     const track = project.tracks[index];
+    const folders = trackFolders(project);
+    const move = (to: number) =>
+      patchProject((p) => {
+        moveTrack(p, index, to);
+        regroupTracks(p);
+      });
     openMenu(e.clientX, e.clientY, [
       { label: t('Rename track'), onClick: () => { setRenaming(index); setDraft(track.name); } },
       { label: t('Add track'), onClick: addTrack },
-      { label: t('Move up'), disabled: index === 0, onClick: () => {
-        const other = project.tracks[index - 1];
-        patchProject((p) => {
-          p.tracks[index - 1] = p.tracks[index];
-          p.tracks[index] = other;
-          p.clips.forEach((c) => {
-            if (c.track === index) c.track = index - 1;
-            else if (c.track === index - 1) c.track = index;
-          });
-        });
-      } },
+      { label: t('Move up'), disabled: index === 0, onClick: () => move(index - 1) },
+      { label: t('Move down'), disabled: index === project.tracks.length - 1, onClick: () => move(index + 1) },
+      { separator: true },
+      {
+        label: t('Folder'),
+        submenu: [
+          {
+            label: t('New folder with this track'),
+            onClick: () =>
+              patchProject((p) => {
+                createTrackFolder(p, [index], t('Folder {n}', { n: folders.length + 1 }), track.color);
+              }),
+          },
+          ...(folders.length ? [{ separator: true }] : []),
+          ...folders.map((folder) => ({
+            label: folder.name,
+            checked: track.folder === folder.id,
+            onClick: () => patchProject((p) => setTrackFolder(p, index, folder.id)),
+          })),
+          ...(track.folder
+            ? [{ separator: true }, { label: t('Take out of folder'), onClick: () => patchProject((p) => setTrackFolder(p, index, '')) }]
+            : []),
+        ],
+      },
       { separator: true },
       { label: t('Delete track'), danger: true, disabled: project.tracks.length <= 1, onClick: () => removeTrack(index) },
     ]);
+  };
+
+  const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
+
+  const folderMenu = (e: React.MouseEvent, folder: TrackFolder) => {
+    e.preventDefault();
+    openMenu(e.clientX, e.clientY, [
+      { label: t('Rename folder'), onClick: () => { setRenamingFolder(folder.id); setDraft(folder.name); } },
+      {
+        label: folder.collapsed ? t('Expand folder') : t('Collapse folder'),
+        onClick: () => patchProject((p) => updateTrackFolder(p, folder.id, { collapsed: !folder.collapsed })),
+      },
+      { separator: true },
+      { label: t('Ungroup'), onClick: () => patchProject((p) => ungroupFolder(p, folder.id)) },
+    ]);
+  };
+
+  /**
+   * A folder's header row: name, collapse, mute/solo for every member, and a
+   * read-only overview of the members' clips.
+   */
+  const folderRow = (folder: TrackFolder, members: number[]) => {
+    const state = folderState(project, folder.id);
+    const memberSet = new Set(members);
+    const laneHeight = 26;
+    const rowOf = (track: number) => members.indexOf(track);
+    const barHeight = Math.max(3, Math.floor((laneHeight - 6) / Math.max(1, members.length)));
+    return (
+      <div
+        className={`track-row folder-row ${folder.collapsed ? 'collapsed' : ''}`}
+        key={`folder-${folder.id}`}
+        style={{ ['--folder-color' as string]: folder.color }}
+      >
+        <div className="track-head folder-head" onContextMenu={(e) => folderMenu(e, folder)}>
+          <button
+            className="folder-toggle"
+            aria-expanded={!folder.collapsed}
+            aria-label={folder.collapsed ? t('Expand folder') : t('Collapse folder')}
+            onClick={() => patchProject((p) => updateTrackFolder(p, folder.id, { collapsed: !folder.collapsed }))}
+          >
+            {folder.collapsed ? '▸' : '▾'}
+          </button>
+          <div className="tinfo">
+            {renamingFolder === folder.id ? (
+              <input
+                autoFocus
+                value={draft}
+                aria-label={t('Folder name')}
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--accent)', fontSize: 11 }}
+                onChange={(e) => setDraft(e.target.value)}
+                onBlur={() => {
+                  patchProject((p) => updateTrackFolder(p, folder.id, { name: draft.trim() || folder.name }));
+                  setRenamingFolder(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                  if (e.key === 'Escape') setRenamingFolder(null);
+                  e.stopPropagation();
+                }}
+              />
+            ) : (
+              <div
+                className="tname"
+                title={t('{count} tracks', { count: state.count })}
+                onDoubleClick={() => { setRenamingFolder(folder.id); setDraft(folder.name); }}
+              >
+                📁 {folder.name} <span className="folder-count">{state.count}</span>
+              </div>
+            )}
+            <div className="tbtns">
+              <button
+                className={`led ${state.mute ? 'on mute' : ''}`}
+                onClick={() => patchProject((p) => setFolderMembers(p, folder.id, { mute: !state.mute }))}
+                title={t('Mute folder')}
+              >
+                M
+              </button>
+              <button
+                className={`led ${state.solo ? 'on solo' : ''}`}
+                onClick={() => patchProject((p) => setFolderMembers(p, folder.id, { solo: !state.solo }))}
+                title={t('Solo folder')}
+              >
+                S
+              </button>
+            </div>
+          </div>
+        </div>
+        <div
+          className="lane folder-lane"
+          style={{ width, backgroundSize: `${barSteps * zoom}px 100%`, opacity: state.mute ? 0.55 : 1 }}
+          onDoubleClick={() => patchProject((p) => updateTrackFolder(p, folder.id, { collapsed: !folder.collapsed }))}
+          aria-hidden="true"
+        >
+          {project.clips
+            .filter((clip) => memberSet.has(clip.track))
+            .map((clip) => (
+              <div
+                key={clip.id}
+                className="folder-clip"
+                style={{
+                  left: clip.start * zoom,
+                  width: Math.max(2, clip.len * zoom),
+                  top: 3 + rowOf(clip.track) * barHeight,
+                  height: barHeight - 1,
+                  background: patternById(project, clip.pattern)?.color ?? project.tracks[clip.track]?.color,
+                }}
+              />
+            ))}
+          {project.audioClips
+            .filter((clip) => memberSet.has(clip.track))
+            .map((clip) => (
+              <div
+                key={clip.id}
+                className="folder-clip"
+                style={{
+                  left: ticksToSteps(clip.start_tick) * zoom,
+                  width: Math.max(2, ticksToSteps(clip.length_ticks) * zoom),
+                  top: 3 + rowOf(clip.track) * barHeight,
+                  height: barHeight - 1,
+                  background: '#4cc9f0',
+                }}
+              />
+            ))}
+        </div>
+      </div>
+    );
   };
 
   const markerMenu = (e: React.MouseEvent, id: string) => {
@@ -1194,8 +1358,12 @@ export function Playlist() {
             ))}
           </div>
 
-          {project.tracks.map((track, index) => (
-            <div className="track-row" key={track.id} style={{ height: track.height }}>
+          {rows.map((row) => {
+            if (row.kind === 'folder') return folderRow(row.folder, row.members);
+            const index = row.index;
+            const track = project.tracks[index];
+            return (
+            <div className={`track-row ${row.folder ? 'in-folder' : ''}`} key={track.id} style={{ height: track.height, ...(row.folder ? { ['--folder-color' as string]: row.folder.color } : {}) }}>
               <div className="track-head" onContextMenu={(e) => trackMenu(e, index)}>
                 <span className="tnum">{index + 1}</span>
                 <div className="tinfo">
@@ -1596,7 +1764,8 @@ export function Playlist() {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
 
           <div
             ref={playheadLineRef}

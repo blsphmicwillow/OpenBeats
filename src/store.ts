@@ -6,6 +6,7 @@ import type {
   KeyAction,
   AutomationPoint,
   AutomationTarget,
+  Groove,
   Marker,
   MenuItem,
   Note,
@@ -28,6 +29,7 @@ import {
   defaultSettings,
   demoProject,
   note as makeNote,
+  stepsPerBar,
   uid,
 } from './model/defaults';
 import { engine, routeIsSafe } from './audio/engine';
@@ -41,11 +43,18 @@ import {
   freezeTailSeconds,
   frozenChannelIds,
 } from './model/freeze';
-import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
+import { createAudioClipFromDrop, normalizeAudioClips, secondsToTicks, ticksToSeconds, TICKS_PER_STEP, type AudioClip } from './model/audioClip';
 import { freeRecordingTrack } from './model/recordTake';
 import { quantizeSlices, sliceAudioClip } from './model/slicer';
 import {
   advanceSession,
+  applyFollowActions,
+  captureChanges,
+  captureToClips,
+  closeCapture,
+  setFollow,
+  type CaptureSpan,
+  type FollowAction,
   emptyLive,
   eventsAtSessionStep,
   normalizeSession,
@@ -65,7 +74,14 @@ import {
 } from './model/clipClipboard';
 import { markerLoopRange, nextMarker, normalizeMarkers, previousMarker } from './model/markers';
 import { normalizeAutomation, projectHasAutomation } from './model/automation';
+import { removeTrackAt } from './model/tracks';
+import { normalizeTrackFolders, regroupTracks } from './model/trackFolders';
+import { applyGroove, grooveFromOnsets, normalizeGrooves } from './model/groove';
+import { detectTransients } from './model/slicer';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
+import { BUNDLE_EXTENSION, buildBundle, matchRelinks, openBundle } from './lib/projectBundle';
+import { captureNotes, MidiCaptureBuffer, type CaptureEvent } from './model/midiCapture';
+import { isZip } from './lib/zipRead';
 import { buildPeaksOffThread } from './audio/waveformClient';
 import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
 import { encodeFloatWav, type ClipAudio, type ClipProcess } from './audio/clipDsp';
@@ -247,7 +263,7 @@ export function normalizeProject(raw: unknown): Project {
   const channels = Array.isArray(p.channels) && p.channels.length ? p.channels : base.channels;
   const patterns = Array.isArray(p.patterns) && p.patterns.length ? p.patterns : base.patterns;
   const strips = Array.isArray(p.strips) && p.strips.length ? p.strips : base.strips;
-  return {
+  const project = {
     ...base,
     ...p,
     version: 1,
@@ -274,6 +290,11 @@ export function normalizeProject(raw: unknown): Project {
     selectedStrip: typeof p.selectedStrip === 'number' ? p.selectedStrip : 0,
     updatedAt: Date.now(),
   } as Project;
+  const grooves = normalizeGrooves(p.grooves);
+  if (grooves) project.grooves = grooves;
+  else delete project.grooves;
+  normalizeTrackFolders(project);
+  return project;
 }
 
 interface History {
@@ -303,6 +324,8 @@ export interface AppState {
   history: History;
   /** What the Session view is playing and has queued (runtime only). */
   session: SessionLive;
+  /** Session performance capture: armed, and the spans played so far. */
+  sessionCapture: { armed: boolean; spans: CaptureSpan[] };
   /** Reference track for A/B (runtime only; the audio is not saved with the project). */
   reference: ReferenceTrack | null;
   audioReady: boolean;
@@ -338,6 +361,10 @@ export interface AppState {
   launchSessionScene(scene: number): void;
   stopSessionTrack(track: number): void;
   stopSession(): void;
+  /** Sets or clears a slot's follow action. */
+  setSessionFollow(track: number, scene: number, follow: FollowAction | null): void;
+  /** Arms or disarms recording session launches into the Playlist. Disarming commits the take. */
+  toggleSessionCapture(): void;
   /** Arms audio-input recording alongside Record. */
   toggleRecordAudio(): void;
   rewind(): void;
@@ -357,6 +384,17 @@ export interface AppState {
   relinkChannel(channelId: string): void;
   toggleStep(channelId: string, step: number): void;
   clearChannelSteps(channelId: string): void;
+  /** Sets chance, ratchet or condition on the notes of one step (1 / 1 / null clear them). */
+  setStepLogic(channelId: string, step: number, patch: Partial<Pick<Note, 'chance' | 'ratchet' | 'cond'>>): void;
+  /** New seed: every chance step rolls again, the same way on every playback and export. */
+  rerollChance(): void;
+  /** Saves a groove with the project so the Piano roll can apply it. */
+  saveGroove(groove: Groove): void;
+  removeGroove(id: string): void;
+  /** Extracts a groove from an audio clip's hits at the project tempo. */
+  extractClipGroove(clipId: string): Groove | null;
+  /** Groove-quantizes every note of the current pattern (all channels). */
+  applyGrooveToPattern(groove: Groove, amount: number): void;
   /** Step graph: sets the velocity of the notes on each step (empty steps stay empty). */
   setStepVelocities(channelId: string, points: { step: number; vel: number }[], coalesce?: string): void;
 
@@ -448,6 +486,16 @@ export interface AppState {
   deleteSavedProject(id: string): void;
   saveProjectFile(): void;
   openProjectFile(file: File): Promise<void>;
+  /** Collect & Save: one .obeatspack with the project and every sample it uses. */
+  saveProjectBundle(): Promise<void>;
+  /** Media the open project points at but this computer does not have. */
+  missingMedia: MediaRef[];
+  /** Notes played since the last capture, recorded or not (for the Capture button). */
+  captureCount: number;
+  /** Retrospective capture: writes the last phrase you played into the current pattern. */
+  captureMidi(): void;
+  /** Points missing media at chosen files (matched by name); returns how many were relinked. */
+  relinkMedia(files: File[]): Promise<number>;
   openProjectNative(): Promise<void>;
   exportWav(): Promise<void>;
   exportSong(opts: { format: ExportFormatId; quality: number; sampleRate: number; master: MasterTarget }): Promise<boolean>;
@@ -606,6 +654,55 @@ function offlineDecodeContext(): BaseAudioContext | null {
 }
 
 /**
+ * Decodes the open project's audio clips into the session sample library, so
+ * a reopened project plays and draws them, and records which media this
+ * computer does not have (or has with different bytes) for relinking.
+ */
+export async function loadProjectMedia(project: Project): Promise<MediaRef[]> {
+  const missing = new Map<string, MediaRef>();
+  const ctx = offlineDecodeContext();
+  const done = new Set<string>();
+  for (const clip of project.audioClips) {
+    if (done.has(clip.sample_id)) continue;
+    done.add(clip.sample_id);
+    const ref = clip.media_ref;
+    if (getSampleBuffer(clip.sample_id)) continue;
+    const bytes = await getSample(ref);
+    if (!bytes || !(await verifySample(ref, bytes))) {
+      missing.set(ref.hash, ref);
+      continue;
+    }
+    if (!ctx) continue;
+    try {
+      const buffer = await ctx.decodeAudioData(bytes.slice(0));
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+      registerSample(clip.sample_id, buffer, ref, await buildPeaksOffThread(clip.sample_id, channels));
+    } catch {
+      missing.set(ref.hash, ref);
+    }
+  }
+  for (const strip of project.strips) {
+    const ref = strip.frozen?.media_ref;
+    if (ref && !(await getSample(ref))) missing.set(ref.hash, ref);
+  }
+  const list = [...missing.values()];
+  // Only publish for the project that is still open.
+  if (useApp.getState().project === project || useApp.getState().project.audioClips === project.audioClips) {
+    useApp.setState({ missingMedia: list });
+    if (list.length) {
+      useApp
+        .getState()
+        .toast(
+          translate(useApp.getState().settings.language, '{count} media files are missing. File → Relink missing media… finds them.', {
+            count: list.length,
+          }),
+        );
+    }
+  }
+  return list;
+}
+
+/**
  * Decodes frozen media that the session has not loaded yet. A strip whose media
  * is gone from this machine plays live for this pass, with a toast, instead of
  * going silent.
@@ -735,6 +832,9 @@ export const useApp = create<AppState>((set, get) => ({
     anchorTime: 0,
   },
   session: emptyLive(0),
+  sessionCapture: { armed: false, spans: [] },
+  missingMedia: [],
+  captureCount: 0,
   reference: null,
   history: { past: [], future: [] },
   audioReady: false,
@@ -941,6 +1041,7 @@ export const useApp = create<AppState>((set, get) => ({
       void import('./lib/nativeAudio').then((mod) => mod.stopNativePlayback());
     }
     finishMidiTake();
+    commitSessionCapture(get().transport.sessionMode ? get().transport.step + 1 : null);
     stopAudioClips();
     stopFrozen();
     frozenFallback.clear();
@@ -1003,7 +1104,7 @@ export const useApp = create<AppState>((set, get) => ({
   launchSessionSlot(track, scene) {
     const pattern = sessionGrid(get().project).slots[track]?.[scene];
     if (!pattern) return;
-    startOrQueueSession((live) => queueSlot(live, track, pattern));
+    startOrQueueSession((live) => queueSlot(live, track, pattern, scene));
   },
 
   launchSessionScene(scene) {
@@ -1019,6 +1120,26 @@ export const useApp = create<AppState>((set, get) => ({
   stopSession() {
     if (!get().transport.sessionMode) return;
     set((s) => ({ session: queueStopAll(s.session) }));
+  },
+
+  setSessionFollow(track, scene, follow) {
+    get().patchProject((p) => {
+      p.session = setFollow(sessionGrid(p), track, scene, follow);
+    });
+  },
+
+  toggleSessionCapture() {
+    const { sessionCapture, transport } = get();
+    if (sessionCapture.armed) {
+      commitSessionCapture(transport.playing && transport.sessionMode ? transport.step + 1 : null);
+      set({ sessionCapture: { armed: false, spans: [] } });
+      return;
+    }
+    // Arming mid-performance starts the take with what already plays.
+    const live = get().session;
+    const spans = transport.playing && transport.sessionMode ? captureChanges([], emptyLive(live.active.length), live, transport.step) : [];
+    set({ sessionCapture: { armed: true, spans } });
+    get().hint(translate(get().settings.language, 'Capture armed: launches you play in the Session view are written to the Playlist when you stop.'));
   },
 
   toggleRecordAudio() {
@@ -1291,6 +1412,101 @@ export const useApp = create<AppState>((set, get) => ({
     });
   },
 
+  setStepLogic(channelId, step, patch) {
+    get().patchProject((p) => {
+      const pat = currentPattern(p);
+      const notes = pat?.notes[channelId];
+      if (!notes) return;
+      for (const note of notes) {
+        if (Math.abs(note.start - step) >= 0.01) continue;
+        if ('chance' in patch) {
+          const chance = Math.max(0, Math.min(1, patch.chance ?? 1));
+          if (chance >= 1) delete note.chance;
+          else note.chance = chance;
+        }
+        if ('ratchet' in patch) {
+          const ratchet = Math.max(1, Math.min(8, Math.round(patch.ratchet ?? 1)));
+          if (ratchet <= 1) delete note.ratchet;
+          else note.ratchet = ratchet;
+        }
+        if ('cond' in patch) {
+          if (!patch.cond || patch.cond.of < 2) delete note.cond;
+          else note.cond = { n: Math.max(1, Math.min(patch.cond.of, patch.cond.n)), of: patch.cond.of };
+        }
+      }
+    });
+  },
+
+  rerollChance() {
+    get().patchProject((p) => {
+      p.seed = Math.floor(Math.random() * 1_000_000) + 1;
+    });
+    get().toast(translate(get().settings.language, 'Chance steps re-rolled'));
+  },
+
+  saveGroove(groove) {
+    get().patchProject((p) => {
+      p.grooves = [...(p.grooves ?? []).filter((g) => g.id !== groove.id), groove];
+    });
+    get().toast(translate(get().settings.language, 'Groove “{name}” saved', { name: groove.name }));
+  },
+
+  removeGroove(id) {
+    get().patchProject((p) => {
+      const left = (p.grooves ?? []).filter((g) => g.id !== id);
+      if (left.length) p.grooves = left;
+      else delete p.grooves;
+    });
+  },
+
+  extractClipGroove(clipId) {
+    const { project, settings } = get();
+    const say = (key: string) => get().toast(translate(settings.language, key));
+    const clip = project.audioClips?.find((c) => c.id === clipId);
+    const buffer = clip ? getSampleBuffer(clip.sample_id) : undefined;
+    if (!clip || !buffer) {
+      say('That clip’s audio is not loaded yet.');
+      return null;
+    }
+    if (clip.reversed || clip.stretch_ratio !== 1) {
+      say('Groove extraction needs an unstretched, forward clip.');
+      return null;
+    }
+    const sr = buffer.sampleRate;
+    const from = Math.floor(ticksToSeconds(clip.source_offset_ticks ?? 0, project.bpm) * sr);
+    const to = Math.min(buffer.length, from + Math.ceil(ticksToSeconds(clip.length_ticks, project.bpm) * sr));
+    const mono = new Float32Array(Math.max(0, to - from));
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < mono.length; i++) mono[i] += data[from + i] / buffer.numberOfChannels;
+    }
+    const window = Math.round(sr * 0.02);
+    const onsets = detectTransients(mono, sr, { sensitivity: 0.5 }).map((time) => {
+      const at = Math.floor(time * sr);
+      let level = 0;
+      for (let i = at; i < Math.min(mono.length, at + window); i++) level = Math.max(level, Math.abs(mono[i]));
+      return { time, level };
+    });
+    const groove = grooveFromOnsets(onsets, project.bpm, clip.name ? `${clip.name} groove` : 'Audio groove');
+    if (!groove) {
+      say('Not enough hits in that clip to take a groove from.');
+      return null;
+    }
+    get().saveGroove(groove);
+    return groove;
+  },
+
+  applyGrooveToPattern(groove, amount) {
+    get().patchProject((p) => {
+      const pat = currentPattern(p);
+      if (!pat) return;
+      for (const [channel, notes] of Object.entries(pat.notes)) {
+        pat.notes[channel] = applyGroove(notes, new Set(notes.map((n) => n.id)), groove, amount);
+      }
+    });
+    get().toast(translate(get().settings.language, 'Groove “{name}” applied', { name: groove.name }));
+  },
+
   setStepVelocities(channelId, points, coalesce) {
     get().patchProject(
       (p) => {
@@ -1451,9 +1667,8 @@ export const useApp = create<AppState>((set, get) => ({
 
   removeTrack(index) {
     get().patchProject((p) => {
-      if (p.tracks.length <= 1) return;
-      p.clips = p.clips.filter((c) => c.track !== index).map((c) => (c.track > index ? { ...c, track: c.track - 1 } : c));
-      p.tracks.splice(index, 1);
+      removeTrackAt(p, index);
+      regroupTracks(p);
     });
   },
 
@@ -2278,6 +2493,7 @@ export const useApp = create<AppState>((set, get) => ({
     });
     engine.sync(project);
     get().toast(`Opened “${project.name}”`);
+    void loadProjectMedia(project);
   },
 
   deleteSavedProject(id) {
@@ -2316,10 +2532,33 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   async openProjectFile(file) {
+    const language = get().settings.language;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const raw = parsed.project ?? parsed;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let raw: unknown;
+      let collected = 0;
+      if (isZip(bytes)) {
+        const bundle = await openBundle(bytes);
+        raw = bundle.project;
+        // Media goes into this computer's store under its own hash; a file
+        // whose bytes do not match the recorded hash is left out (relinkable).
+        for (const media of bundle.media) {
+          const stored = await putSample({ bytes: media.bytes, name: media.name, mime: media.mime });
+          if (stored.hash === media.hash.toLowerCase()) collected += 1;
+        }
+        const ctx = offlineDecodeContext();
+        for (const sample of bundle.samples) {
+          try {
+            if (ctx) SAMPLE_BANK.set(sample.id, await ctx.decodeAudioData(sample.bytes.slice(0)));
+            collected += 1;
+          } catch {
+            /* an undecodable sample leaves its channel silent, as before */
+          }
+        }
+      } else {
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        raw = (parsed as { project?: unknown }).project ?? parsed;
+      }
       const project = normalizeProject(raw);
       get().stop();
       set({
@@ -2328,11 +2567,123 @@ export const useApp = create<AppState>((set, get) => ({
         transport: { ...get().transport, step: 0, anchorStep: 0 },
       });
       engine.sync(project);
-      get().toast(`Opened “${project.name}”`);
+      get().toast(
+        collected
+          ? translate(language, 'Opened “{name}” with {count} media files', { name: project.name, count: collected })
+          : `Opened “${project.name}”`,
+      );
+      void loadProjectMedia(project);
     } catch (err) {
       get().toast('That file is not a valid OpenBeats project');
       console.error(err);
     }
+  },
+
+  captureMidi() {
+    const state = get();
+    const language = state.settings.language;
+    const phrase = captureNotes(midiCapture.phrase(), {
+      bpm: state.project.bpm,
+      now: performance.now() / 1000,
+      snap: state.settings.midi.snapRecording ? state.settings.snap || 1 : 0,
+    });
+    if (!phrase.notes.length) {
+      state.toast(translate(language, 'Nothing to capture yet. Play something on your MIDI or computer keyboard first.'));
+      return;
+    }
+    const channel = state.project.channels.find((c) => c.id === state.project.selectedChannel) ?? state.project.channels[0];
+    if (!channel) return;
+    let written = 0;
+    state.patchProject((p) => {
+      const pat = currentPattern(p);
+      if (!pat) return;
+      // Stopped: grow the pattern to hold the phrase (up to 8 bars).
+      if (!phrase.rolling) pat.bars = Math.max(pat.bars, Math.min(8, Math.ceil(phrase.length / stepsPerBar(p))));
+      const length = patternSteps(p, pat.id);
+      const list = pat.notes[channel.id] ?? [];
+      for (const n of phrase.notes) {
+        if (!phrase.rolling && n.start >= length) continue;
+        const start = phrase.rolling ? ((n.start % length) + length) % length : n.start;
+        list.push({ id: uid('n'), pitch: n.pitch, start, len: n.len, vel: n.vel });
+        written += 1;
+      }
+      pat.notes[channel.id] = list;
+    });
+    midiCapture.clear();
+    set({ captureCount: 0 });
+    state.toast(
+      translate(language, 'Captured {count} notes into {channel}', { count: written, channel: channel.name }),
+    );
+  },
+
+  async saveProjectBundle() {
+    const language = get().settings.language;
+    let project: Project;
+    try {
+      project = await captureProjectPluginStates(get().project);
+    } catch (error) {
+      console.error('Could not capture CLAP plugin state', error);
+      get().toast('Could not save the project because a plugin state could not be captured');
+      return;
+    }
+    const built = await buildBundle(project, {
+      media: async (ref) => {
+        const bytes = await getSample(ref);
+        return bytes && (await verifySample(ref, bytes)) ? bytes : null;
+      },
+      sample: (id) => {
+        const buffer = SAMPLE_BANK.get(id);
+        if (!buffer) return null;
+        return {
+          sampleRate: buffer.sampleRate,
+          channels: Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)),
+        };
+      },
+    });
+    const filename = `${project.name.replace(/[^\w\- ]+/g, '').trim() || 'project'}.${BUNDLE_EXTENSION}`;
+    if (!(await saveBinaryNative(built.zip, filename))) {
+      downloadBlob(new Blob([built.zip as BlobPart], { type: 'application/zip' }), filename);
+    }
+    get().toast(
+      built.missing.length
+        ? translate(language, 'Saved with {count} media files; {missing} could not be found', {
+            count: built.media + built.samples,
+            missing: built.missing.length,
+          })
+        : translate(language, 'Saved with {count} media files', { count: built.media + built.samples }),
+    );
+  },
+
+  async relinkMedia(files) {
+    const language = get().settings.language;
+    const missing = get().missingMedia;
+    const matches = matchRelinks(missing, files);
+    const replaced = new Map<string, MediaRef>();
+    for (const [hash, file] of matches) {
+      const old = missing.find((ref) => ref.hash === hash)!;
+      const ref = await putSample({ bytes: await file.arrayBuffer(), name: old.name, mime: file.type || old.mime });
+      replaced.set(hash, ref);
+    }
+    if (replaced.size) {
+      get().patchProject((p) => {
+        for (const clip of p.audioClips) {
+          const ref = replaced.get(clip.media_ref.hash);
+          if (ref) clip.media_ref = ref;
+        }
+        for (const strip of p.strips) {
+          const ref = strip.frozen ? replaced.get(strip.frozen.media_ref.hash) : undefined;
+          if (ref && strip.frozen) strip.frozen.media_ref = ref;
+        }
+      });
+      await loadProjectMedia(get().project);
+    }
+    const left = get().missingMedia.length;
+    get().toast(
+      left
+        ? translate(language, 'Relinked {count}; {left} still missing', { count: replaced.size, left })
+        : translate(language, 'Relinked {count} media files', { count: replaced.size }),
+    );
+    return replaced.size;
   },
 
   async exportWav() {
@@ -2880,8 +3231,16 @@ function tick() {
     const local = ((nextStep % total) + total) % total;
     if (session) {
       const live = useApp.getState().session;
-      const next = advanceSession(live, nextStep, sessionGrid(project).quantize);
-      if (next !== live) useApp.setState({ session: next });
+      const grid = sessionGrid(project);
+      const followed = applyFollowActions(live, grid, nextStep, stepsPerBar(project));
+      const next = advanceSession(followed, nextStep, grid.quantize);
+      if (next !== live) {
+        const capture = useApp.getState().sessionCapture;
+        useApp.setState({
+          session: next,
+          ...(capture.armed ? { sessionCapture: { armed: true, spans: captureChanges(capture.spans, live, next, nextStep) } } : {}),
+        });
+      }
     }
     // The Web Audio transport extends clip windows on loop wraps. Native
     // playback renders clips directly from the CPAL callback.
@@ -2897,7 +3256,7 @@ function tick() {
       ? eventsAtSessionStep(project, useApp.getState().session, nextStep)
       : transport.songMode
         ? eventsAtSongStep(project, local)
-        : eventsAtPatternStep(project, project.currentPattern, local);
+        : eventsAtPatternStep(project, project.currentPattern, local, Math.floor(nextStep / total));
     for (const event of events) {
       if (frozenChannels.has(event.channelId)) continue;
       if (!isChannelAudible(project, event.channelId)) continue;
@@ -2908,7 +3267,7 @@ function tick() {
         channel,
         event.pitch,
         event.vel * (event.gain ?? 1),
-        nextTime + swing,
+        nextTime + swing + (event.offset ?? 0) * stepSec,
         event.lenSteps * stepSec * 0.96,
       );
     }
@@ -3050,9 +3409,14 @@ async function pollNativeTransport() {
     if (store.transport.playing) store.stop();
     return;
   }
-  if (state.step !== store.transport.step) {
+  // Pattern mode may send several loops unrolled (step chance and
+  // conditions); the playhead still shows the position inside the pattern.
+  const step = store.transport.songMode
+    ? state.step
+    : state.step % patternSteps(store.project, store.project.currentPattern);
+  if (step !== store.transport.step) {
     lastNativeStepAt = performance.now();
-    useApp.setState((s) => ({ transport: { ...s.transport, step: state.step } }));
+    useApp.setState((s) => ({ transport: { ...s.transport, step } }));
   }
 }
 
@@ -3290,6 +3654,28 @@ function writeTakeNotes(notes: RecordedNote[]) {
   );
 }
 
+/** Everything played outside a recording, for retrospective capture. */
+const midiCapture = new MidiCaptureBuffer();
+
+function rememberForCapture(event: CaptureEvent) {
+  midiCapture.push(event);
+  if (event.type === 'on') useApp.setState({ captureCount: midiCapture.notes });
+}
+
+/**
+ * A computer-keyboard note (no key-up is tracked): remembered as one step
+ * long. Skipped while recording, which writes it directly.
+ */
+export function captureKeyNote(pitch: number, velocity = 0.9) {
+  const { transport, project } = useApp.getState();
+  if (transport.record && transport.playing) return;
+  const time = performance.now() / 1000;
+  const step = transport.playing ? transportPositionSteps() : null;
+  const stepSec = stepsToSeconds(1, project.bpm);
+  rememberForCapture({ type: 'on', pitch, vel: velocity, time, step });
+  midiCapture.push({ type: 'off', pitch, time: time + stepSec, step: step === null ? null : step + 1 });
+}
+
 /** Ends the current take: notes still held are written at the playhead. */
 export function finishMidiTake() {
   if (midiTake) writeTakeNotes(midiTake.finish(transportPositionSteps()));
@@ -3329,6 +3715,15 @@ export function handleMidiEvent(event: MidiEvent, at: number = transportPosition
 
   if (!(transport.record && transport.playing)) {
     if (midiTake) finishMidiTake();
+    const step = transport.playing ? at : null;
+    const time = performance.now() / 1000;
+    rememberForCapture(
+      event.type === 'on'
+        ? { type: 'on', pitch: event.pitch, vel: event.velocity, time, step }
+        : event.type === 'off'
+          ? { type: 'off', pitch: event.pitch, time, step }
+          : { type: 'pedal', down: event.down, time, step },
+    );
     return;
   }
   if (!midiTake) {
@@ -3384,6 +3779,37 @@ export function sessionGrid(project: Project) {
  * at step 0 with the change applied at once. Session playback always uses the
  * Web Audio scheduler, because launches change what plays while it runs.
  */
+/**
+ * Writes the captured performance to the Playlist after everything already
+ * there (rounded up to a bar), as one undo step. `endStep` closes slots that
+ * still play; null when the session is not running.
+ */
+function commitSessionCapture(endStep: number | null) {
+  const state = useApp.getState();
+  const { sessionCapture } = state;
+  if (!sessionCapture.armed || !sessionCapture.spans.length) return;
+  const spans = closeCapture(sessionCapture.spans, endStep ?? Math.max(...sessionCapture.spans.map((s) => s.end ?? s.start)));
+  useApp.setState({ sessionCapture: { armed: true, spans: [] } });
+  const { project } = state;
+  const spb = stepsPerBar(project);
+  const end = Math.max(
+    project.clips.reduce((max, c) => Math.max(max, c.start + c.len), 0),
+    project.audioClips.reduce((max, c) => Math.max(max, (c.start_tick + c.length_ticks) / TICKS_PER_STEP), 0),
+  );
+  const at = Math.ceil(end / spb) * spb;
+  const clips = captureToClips(spans, at, spb).filter((clip) => clip.track < project.tracks.length);
+  if (!clips.length) return;
+  state.patchProject((p) => {
+    for (const clip of clips) p.clips.push({ id: uid('cl'), ...clip });
+  });
+  state.toast(
+    translate(state.settings.language, 'Captured {count} clips to the Playlist at bar {bar}', {
+      count: clips.length,
+      bar: at / spb + 1,
+    }),
+  );
+}
+
 function startOrQueueSession(change: (live: SessionLive) => SessionLive) {
   const state = useApp.getState();
   if (state.transport.playing && state.transport.sessionMode) {
@@ -3391,9 +3817,11 @@ function startOrQueueSession(change: (live: SessionLive) => SessionLive) {
     return;
   }
   if (state.transport.playing) state.stop();
-  const live = advanceSession(change(emptyLive(state.project.tracks.length)), 0, 1);
+  const empty = emptyLive(state.project.tracks.length);
+  const live = advanceSession(change(empty), 0, 1);
   useApp.setState((s) => ({
     session: live,
+    sessionCapture: s.sessionCapture.armed ? { armed: true, spans: captureChanges([], empty, live, 0) } : s.sessionCapture,
     transport: { ...s.transport, sessionMode: true, songMode: false, step: 0, anchorStep: 0 },
   }));
   useApp.getState().play(0);

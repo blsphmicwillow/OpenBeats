@@ -15,7 +15,8 @@ import { chordAtStep } from '../lib/chords';
 import { CHORD_STAMPS, chordStamp, stampPitches } from '../model/chordStamp';
 import { keepPlayheadVisible } from '../lib/playheadFollow';
 import * as tools from '../model/noteTools';
-import type { MenuItem, Note } from '../model/types';
+import type { Groove, MenuItem, Note } from '../model/types';
+import { applyGroove, grooveFromNotes, PRESET_GROOVES } from '../model/groove';
 
 /** Note clipboard, kept across tab switches for the session. */
 let noteClipboard: tools.NoteShape[] = [];
@@ -301,6 +302,35 @@ export function PianoRoll() {
     runAndSelect((current) => tools.pasteNotes(current, noteClipboard, at));
   };
 
+  const grooveItems = (): MenuItem[] => {
+    const state = useApp.getState();
+    const own = state.project.grooves ?? [];
+    const label = (g: Groove) => (g.id.startsWith('preset:') ? t(g.name) : g.name);
+    const applyItems = (g: Groove): MenuItem[] => [
+      { label: t('Apply (100%)'), onClick: () => run((l, ids) => applyGroove(l, ids, g, 1), t('Groove applied')) },
+      { label: t('Apply (50%)'), onClick: () => run((l, ids) => applyGroove(l, ids, g, 0.5), t('Groove applied')) },
+      { label: t('Apply to the whole pattern'), onClick: () => useApp.getState().applyGrooveToPattern(g, 1) },
+      ...(g.id.startsWith('preset:')
+        ? []
+        : [{ separator: true } as MenuItem, { label: t('Remove groove'), danger: true, onClick: () => useApp.getState().removeGroove(g.id) }]),
+    ];
+    const picked = notes.filter((n) => selected.has(n.id));
+    return [
+      ...PRESET_GROOVES.map((g) => ({ label: label(g), submenu: applyItems(g) })),
+      ...(own.length ? [{ separator: true } as MenuItem] : []),
+      ...own.map((g) => ({ label: label(g), submenu: applyItems(g) })),
+      { separator: true },
+      {
+        label: t('Extract groove from selected notes'),
+        disabled: picked.length < 2,
+        onClick: () => {
+          const g = grooveFromNotes(picked, t('Groove {n}', { n: own.length + 1 }));
+          if (g) useApp.getState().saveGroove(g);
+        },
+      },
+    ];
+  };
+
   const toolItems = (): MenuItem[] => {
     const intervals = SCALES[scale] ?? [];
     return [
@@ -315,6 +345,7 @@ export function PianoRoll() {
         label: t('Humanize'),
         onClick: () => run((l, ids) => tools.humanize(l, ids, { timing: 0.15, velocity: 0.1 }), t('Notes humanized')),
       },
+      { label: t('Groove'), submenu: grooveItems() },
       { label: t('Legato'), onClick: () => run(tools.legato, t('Legato applied')) },
       { label: t('Chop'), onClick: () => run((l, ids) => tools.chopNotes(l, ids, grid), t('Notes chopped')) },
       { label: t('Glue'), onClick: () => run(tools.glueNotes, t('Notes glued')) },

@@ -184,6 +184,31 @@ textarea {
 .tbtn.rec {
   color: color-mix(in srgb, #ff5c5c 70%, var(--text));
 }
+.tbtn.capture-midi {
+  position: relative;
+  font-size: 14px;
+}
+.tbtn.capture-midi:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tbtn.capture-midi.ready {
+  color: var(--accent);
+}
+.capture-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 9px;
+  line-height: 14px;
+  background: var(--accent);
+  color: var(--accent-text, #000);
+  font-weight: 700;
+}
 .tbtn.rec-audio.active {
   background: color-mix(in srgb, #ef4444 28%, transparent);
   border-color: #ef4444;
@@ -648,6 +673,29 @@ textarea {
   border-color: color-mix(in srgb, var(--chan-color, var(--accent)) 60%, black);
   box-shadow: 0 0 5px color-mix(in srgb, var(--chan-color, var(--accent)) 45%, transparent);
 }
+/* Step logic: the lit part shows the chance, a corner tag the ratchet or condition. */
+.step.has-logic {
+  position: relative;
+}
+.step.on.has-logic {
+  background: linear-gradient(
+    to top,
+    var(--chan-color, var(--accent)) calc(var(--chance, 1) * 100%),
+    color-mix(in srgb, var(--chan-color, var(--accent)) 35%, var(--bg)) calc(var(--chance, 1) * 100%)
+  );
+}
+.step.has-logic::after {
+  content: attr(data-logic);
+  position: absolute;
+  top: -1px;
+  right: 0;
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: 0 0 2px var(--bg);
+  pointer-events: none;
+}
 .step.playhead {
   outline: 1px solid color-mix(in srgb, var(--playhead) 70%, transparent);
   outline-offset: -1px;
@@ -1080,6 +1128,57 @@ textarea {
   display: flex;
   gap: 2px;
   margin-top: 3px;
+}
+/* Playlist folders: a header row per folder, members marked with its colour. */
+.track-row.folder-row {
+  min-height: 0;
+  height: 30px;
+  background: color-mix(in srgb, var(--folder-color, var(--accent)) 10%, transparent);
+}
+.folder-head {
+  align-items: center;
+  border-left: 3px solid var(--folder-color, var(--accent));
+  background: color-mix(in srgb, var(--folder-color, var(--accent)) 16%, var(--panel2));
+}
+.folder-head .tinfo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.folder-head .tname {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.folder-head .tbtns {
+  margin-top: 0;
+}
+.folder-count {
+  font-size: 9px;
+  color: var(--dim);
+  font-weight: 400;
+}
+.folder-toggle {
+  width: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 10px;
+}
+.folder-lane {
+  cursor: default;
+}
+.folder-clip {
+  position: absolute;
+  border-radius: 2px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.track-row.in-folder .track-head {
+  border-left: 3px solid var(--folder-color, var(--accent));
+  padding-left: 9px;
 }
 .lane {
   flex: 1;
@@ -2485,6 +2584,12 @@ input[type='color'] {
 .ctx-item:hover .ctx-key {
   color: var(--accent-text);
   opacity: 0.7;
+}
+.ctx-item.has-sub.open {
+  background: var(--panel3);
+}
+.ctx-item .ctx-arrow {
+  font-size: 10px;
 }
 .ctx-item:disabled {
   opacity: 0.4;
@@ -4091,6 +4196,28 @@ html, body { overflow: auto; }
   opacity: 0.4;
   cursor: default;
 }
+.session-follow {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--dim);
+  flex: none;
+}
+.session-capture.armed {
+  background: color-mix(in srgb, #ef4444 25%, var(--panel2));
+  border-color: #ef4444;
+  color: var(--text);
+}
+.session-capture-count {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+}
 @keyframes session-blink {
   to {
     opacity: 0.45;
@@ -4268,3 +4395,12 @@ html, body { overflow: auto; }
   from { transform: scale(1.25); }
   to { transform: scale(1); }
 }
+
+/* Audio-engine load meter in the top bar (desktop app only). */
+.cpu-meter { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted, #9aa); flex-shrink: 0; }
+.cpu-meter-bar { position: relative; width: 28px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.cpu-meter-bar > span { position: absolute; inset: 0 auto 0 0; background: #4caf7a; transition: width 0.2s; }
+.cpu-warn .cpu-meter-bar > span { background: #e0a83a; }
+.cpu-hot .cpu-meter-bar > span { background: #e05252; }
+.cpu-hot .cpu-meter-value { color: #e05252; }
+.cpu-meter-value { min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }

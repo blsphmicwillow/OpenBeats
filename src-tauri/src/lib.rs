@@ -118,7 +118,10 @@ async fn save_text_file(
 /// Native save dialog for MIDI and other binary song files.
 /// Save-dialog filter for a binary file, chosen by the suggested name.
 fn save_filter(suggested_name: &str) -> (&'static str, &'static [&'static str]) {
-    if suggested_name.to_ascii_lowercase().ends_with(".zip") {
+    let lower = suggested_name.to_ascii_lowercase();
+    if lower.ends_with(".obeatspack") {
+        ("OpenBeats project with media", &["obeatspack"])
+    } else if lower.ends_with(".zip") {
         ("ZIP archive", &["zip"])
     } else {
         ("Song file", &["mid", "midi", "rpp"])
@@ -335,5 +338,10 @@ mod save_filter_tests {
     fn zip_names_get_a_zip_filter() {
         assert_eq!(save_filter("Song-stems.ZIP").1, &["zip"]);
         assert_eq!(save_filter("song.mid").1, &["mid", "midi", "rpp"]);
+    }
+
+    #[test]
+    fn project_bundles_get_their_own_filter() {
+        assert_eq!(save_filter("My Song.obeatspack").1, &["obeatspack"]);
     }
 }
