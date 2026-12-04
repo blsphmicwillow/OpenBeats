@@ -128,5 +128,13 @@
   "Level": "Уровень",
   "click empty grid to draw · double-click a note to delete": "щелчок по пустой сетке — нарисовать · двойной щелчок по ноте — удалить",
   "drag bars": "тяните столбики",
-  "drag note body to move, right edge to resize": "тяните ноту, чтобы переместить, правый край — чтобы изменить длину"
+  "drag note body to move, right edge to resize": "тяните ноту, чтобы переместить, правый край — чтобы изменить длину",
+  "Collapse all": "Свернуть все",
+  "Effect": "Эффект",
+  "Insert": "Инсерт",
+  "No effects on this insert yet. Add one with + Effect.": "На этом инсерте пока нет эффектов. Добавьте через + Эффект.",
+  "add send…": "добавить посыл…",
+  "fed by": "источники:",
+  "inserts": "инсерты",
+  "none": "нет"
 }

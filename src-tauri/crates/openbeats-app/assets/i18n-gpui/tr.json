@@ -128,5 +128,13 @@
   "Level": "Seviye",
   "click empty grid to draw · double-click a note to delete": "çizmek için boş ızgaraya tıklayın · silmek için notaya çift tıklayın",
   "drag bars": "çubukları sürükleyin",
-  "drag note body to move, right edge to resize": "taşımak için notayı, boyutlandırmak için sağ kenarını sürükleyin"
+  "drag note body to move, right edge to resize": "taşımak için notayı, boyutlandırmak için sağ kenarını sürükleyin",
+  "Collapse all": "Tümünü daralt",
+  "Effect": "Efekt",
+  "Insert": "Insert",
+  "No effects on this insert yet. Add one with + Effect.": "Bu insertte henüz efekt yok. + Efekt ile ekleyin.",
+  "add send…": "gönderim ekle…",
+  "fed by": "besleyen:",
+  "inserts": "insertler",
+  "none": "yok"
 }

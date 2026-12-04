@@ -128,5 +128,13 @@
   "Level": "レベル",
   "click empty grid to draw · double-click a note to delete": "空のグリッドをクリックで描画 · ノートをダブルクリックで削除",
   "drag bars": "バーをドラッグ",
-  "drag note body to move, right edge to resize": "ノート本体をドラッグで移動、右端でサイズ変更"
+  "drag note body to move, right edge to resize": "ノート本体をドラッグで移動、右端でサイズ変更",
+  "Collapse all": "すべて折りたたむ",
+  "Effect": "エフェクト",
+  "Insert": "インサート",
+  "No effects on this insert yet. Add one with + Effect.": "このインサートにはまだエフェクトがありません。+ エフェクトで追加します。",
+  "add send…": "センドを追加…",
+  "fed by": "入力元",
+  "inserts": "インサート",
+  "none": "なし"
 }

@@ -37,6 +37,11 @@ pub enum Menu {
     RollScale,
     RollStamp,
     RollTools,
+    InsertFx(u32),
+    MxRoute,
+    MxSend,
+    MxDuck,
+    FxAdd,
 }
 
 impl Studio {

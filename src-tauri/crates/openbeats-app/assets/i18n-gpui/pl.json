@@ -128,5 +128,13 @@
   "Level": "Poziom",
   "click empty grid to draw · double-click a note to delete": "kliknij pustą siatkę, aby rysować · kliknij dwukrotnie nutę, aby usunąć",
   "drag bars": "przeciągnij paski",
-  "drag note body to move, right edge to resize": "przeciągnij nutę, aby przesunąć, prawą krawędź, aby zmienić długość"
+  "drag note body to move, right edge to resize": "przeciągnij nutę, aby przesunąć, prawą krawędź, aby zmienić długość",
+  "Collapse all": "Zwiń wszystko",
+  "Effect": "Efekt",
+  "Insert": "Insert",
+  "No effects on this insert yet. Add one with + Effect.": "Brak efektów na tym insercie. Dodaj efekt przyciskiem + Efekt.",
+  "add send…": "dodaj wysyłkę…",
+  "fed by": "zasilane przez",
+  "inserts": "inserty",
+  "none": "brak"
 }

@@ -128,5 +128,13 @@
   "Level": "电平",
   "click empty grid to draw · double-click a note to delete": "单击空白网格绘制 · 双击音符删除",
   "drag bars": "拖动柱条",
-  "drag note body to move, right edge to resize": "拖动音符主体移动，拖动右边缘调整长度"
+  "drag note body to move, right edge to resize": "拖动音符主体移动，拖动右边缘调整长度",
+  "Collapse all": "全部折叠",
+  "Effect": "效果",
+  "Insert": "插入轨",
+  "No effects on this insert yet. Add one with + Effect.": "此插入轨还没有效果。点击 + 效果 添加。",
+  "add send…": "添加发送…",
+  "fed by": "输入来自",
+  "inserts": "插入轨",
+  "none": "无"
 }

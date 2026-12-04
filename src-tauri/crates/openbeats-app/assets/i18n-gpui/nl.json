@@ -128,5 +128,13 @@
   "Level": "Niveau",
   "click empty grid to draw · double-click a note to delete": "klik in het lege raster om te tekenen · dubbelklik op een noot om te verwijderen",
   "drag bars": "sleep de balken",
-  "drag note body to move, right edge to resize": "sleep de noot om te verplaatsen, de rechterrand om de lengte te wijzigen"
+  "drag note body to move, right edge to resize": "sleep de noot om te verplaatsen, de rechterrand om de lengte te wijzigen",
+  "Collapse all": "Alles inklappen",
+  "Effect": "Effect",
+  "Insert": "Insert",
+  "No effects on this insert yet. Add one with + Effect.": "Nog geen effecten op deze insert. Voeg er een toe met + Effect.",
+  "add send…": "send toevoegen…",
+  "fed by": "gevoed door",
+  "inserts": "inserts",
+  "none": "geen"
 }

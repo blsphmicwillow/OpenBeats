@@ -308,6 +308,7 @@ impl Studio {
         let project = ProjectFile::parse(DEMO)
             .expect("bundled demo parses")
             .project;
+        let project_strip = project.selected_strip;
         Self {
             project,
             history: History::default(),
@@ -352,7 +353,7 @@ impl Studio {
             note_clip: Vec::new(),
             scale: 1,
             scale_root: 9,
-            selected_strip: 0,
+            selected_strip: project_strip,
             snapshots: Default::default(),
             comparing: None,
             live: Default::default(),
@@ -590,6 +591,7 @@ impl Studio {
     // ---- Files ----
 
     pub(crate) fn load(&mut self, project: Project, path: Option<PathBuf>) {
+        self.selected_strip = project.selected_strip;
         self.project = project;
         self.history.clear();
         self.dirty = false;

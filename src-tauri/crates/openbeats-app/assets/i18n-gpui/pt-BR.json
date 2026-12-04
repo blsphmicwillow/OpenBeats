@@ -128,5 +128,13 @@
   "Level": "Nível",
   "click empty grid to draw · double-click a note to delete": "clique na grade vazia para desenhar · clique duas vezes numa nota para excluir",
   "drag bars": "arraste as barras",
-  "drag note body to move, right edge to resize": "arraste o corpo da nota para mover e a borda direita para redimensionar"
+  "drag note body to move, right edge to resize": "arraste o corpo da nota para mover e a borda direita para redimensionar",
+  "Collapse all": "Recolher tudo",
+  "Effect": "Efeito",
+  "Insert": "Insert",
+  "No effects on this insert yet. Add one with + Effect.": "Ainda não há efeitos neste insert. Adicione um com + Efeito.",
+  "add send…": "adicionar envio…",
+  "fed by": "alimentado por",
+  "inserts": "inserts",
+  "none": "nenhum"
 }

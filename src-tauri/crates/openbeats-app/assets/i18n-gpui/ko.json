@@ -128,5 +128,13 @@
   "Level": "레벨",
   "click empty grid to draw · double-click a note to delete": "빈 그리드를 클릭해 그리기 · 노트를 더블클릭해 삭제",
   "drag bars": "막대 드래그",
-  "drag note body to move, right edge to resize": "노트 본체를 드래그해 이동, 오른쪽 가장자리로 길이 조절"
+  "drag note body to move, right edge to resize": "노트 본체를 드래그해 이동, 오른쪽 가장자리로 길이 조절",
+  "Collapse all": "모두 접기",
+  "Effect": "이펙트",
+  "Insert": "인서트",
+  "No effects on this insert yet. Add one with + Effect.": "이 인서트에는 아직 이펙트가 없습니다. + 이펙트로 추가하세요.",
+  "add send…": "센드 추가…",
+  "fed by": "입력:",
+  "inserts": "인서트",
+  "none": "없음"
 }

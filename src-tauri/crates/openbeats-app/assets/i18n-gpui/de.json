@@ -128,5 +128,13 @@
   "Level": "Pegel",
   "click empty grid to draw · double-click a note to delete": "Klick ins leere Raster zum Zeichnen · Doppelklick auf eine Note zum Löschen",
   "drag bars": "Balken ziehen",
-  "drag note body to move, right edge to resize": "Notenkörper ziehen zum Verschieben, rechte Kante zum Ändern der Länge"
+  "drag note body to move, right edge to resize": "Notenkörper ziehen zum Verschieben, rechte Kante zum Ändern der Länge",
+  "Collapse all": "Alle einklappen",
+  "Effect": "Effekt",
+  "Insert": "Insert",
+  "No effects on this insert yet. Add one with + Effect.": "Noch keine Effekte auf diesem Insert. Füge einen mit + Effekt hinzu.",
+  "add send…": "Send hinzufügen…",
+  "fed by": "gespeist von",
+  "inserts": "Inserts",
+  "none": "keine"
 }
