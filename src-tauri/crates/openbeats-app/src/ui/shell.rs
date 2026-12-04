@@ -244,7 +244,7 @@ impl Studio {
                 self.show_settings = true;
                 self.settings_section = 0;
             }
-            CheckUpdates => self.check_updates(cx),
+            CheckUpdates => self.check_updates(false, cx),
             Discord => cx.open_url(super::projects::DISCORD_URL),
             New => self.new_project(&NewProject, w, cx),
             Open => self.open_project(&OpenProject, w, cx),
@@ -1088,6 +1088,7 @@ impl Studio {
             .flex_1()
             .min_h_0()
             .child(self.render_top_bar(cx))
+            .children(self.render_banners(cx))
             .child(
                 // .workspace — 1 px gaps show the border colour between panes.
                 div()

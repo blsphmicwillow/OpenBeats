@@ -424,7 +424,9 @@ impl Studio {
 impl Studio {
     /// Help ▸ Check for updates… (`checkUpdates`): asks GitHub Releases and
     /// says whether a newer build exists.
-    pub fn check_updates(&mut self, cx: &mut Context<Self>) {
+    /// Help ▸ Check for updates (and silently at launch): a newer release
+    /// shows the update strip under the top bar.
+    pub fn check_updates(&mut self, silent: bool, cx: &mut Context<Self>) {
         if self.update_checking {
             return;
         }
@@ -436,16 +438,17 @@ impl Studio {
             let found = task.await;
             let _ = this.update(cx, |s, cx| {
                 s.update_checking = false;
-                s.status = match &found {
-                    Some((version, _)) => s.trf(
-                        "Synthra {version} is available",
-                        &[("version", version.clone())],
-                    ),
-                    None => s.tr("You are on the latest build"),
-                };
-                if let Some((_, url)) = found {
-                    cx.open_url(&url);
+                match &found {
+                    Some((version, _)) => {
+                        s.status = s.trf(
+                            "Synthra {version} is available",
+                            &[("version", version.clone())],
+                        )
+                    }
+                    None if !silent => s.status = s.tr("You are on the latest build"),
+                    None => {}
                 }
+                s.update = found;
                 cx.notify();
             });
         })

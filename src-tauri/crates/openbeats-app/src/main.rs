@@ -61,6 +61,7 @@ fn main() {
                     view.update(cx, |studio, cx| {
                         studio.start_recovery(cx);
                         studio.rescan_browser(cx);
+                        studio.launch_checks(cx);
                     });
                     view
                 },

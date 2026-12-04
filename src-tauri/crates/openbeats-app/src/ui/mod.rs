@@ -4,6 +4,7 @@ pub mod assist;
 pub mod audio_input;
 pub mod audio_settings;
 pub mod automation;
+pub mod banners;
 pub mod browser;
 pub mod clip_tools;
 pub mod detach;

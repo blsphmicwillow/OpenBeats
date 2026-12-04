@@ -41,6 +41,10 @@ pub struct Settings {
     pub layouts: Vec<crate::library::WorkspaceLayout>,
     /// Learn modules marked complete (`openbeats.learn.v1`).
     pub learn_done: Vec<String>,
+    /// The release whose update strip was dismissed (`dismissedUpdate`).
+    pub dismissed_update: Option<String>,
+    /// The Linux PipeWire bridge warning was acknowledged.
+    pub bridge_banner_dismissed: bool,
 }
 
 impl Default for Settings {
@@ -63,6 +67,8 @@ impl Default for Settings {
             master_target: "none".into(),
             layouts: Vec::new(),
             learn_done: Vec::new(),
+            dismissed_update: None,
+            bridge_banner_dismissed: false,
         }
     }
 }

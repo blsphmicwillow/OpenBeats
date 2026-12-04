@@ -270,6 +270,10 @@ pub struct Studio {
     /// The open Learn dialog's active module.
     pub learn: Option<usize>,
     pub suggest: Option<super::suggest::Suggest>,
+    /// A newer release (version, page) from the last check.
+    pub update: Option<(String, String)>,
+    /// Linux: the sound server has no ALSA bridge (`BridgeBanner`).
+    pub bridge_missing: bool,
     /// The workspace layout last saved or applied (checked in View).
     pub active_layout: Option<String>,
     /// A release check is running.
@@ -429,6 +433,8 @@ impl Studio {
             inspire: None,
             learn: None,
             suggest: None,
+            update: None,
+            bridge_missing: false,
             exchange: None,
             pack_report: None,
             active_layout: None,
