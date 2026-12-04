@@ -365,7 +365,7 @@ jobs:
           path: ${{ matrix.path }}
 
       # Every signed updater package plus its .sig, for the update-feed job.
-      # The two macOS builds both produce OpenBeats.app.tar.gz, so they are
+      # The two macOS builds both produce Synthra.app.tar.gz, so they are
       # renamed by architecture here.
       - name: Collect signed updater packages
         if: env.UPDATER_SIGNED == '1'
@@ -562,7 +562,7 @@ jobs:
           version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           node scripts/updateFeed.mjs --dir updater --version "$version" \
             --build "${{ github.run_number }}" --out feed \
-            --notes "OpenBeats $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
+            --notes "Synthra $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
           cat feed/latest.json
 
       # Packages first, latest.json last, so the feed never names a missing
@@ -621,9 +621,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: OpenBeats ${{ github.ref_name }}
+          name: Synthra ${{ github.ref_name }}
           body: |
-            ## OpenBeats ${{ github.ref_name }}
+            ## Synthra ${{ github.ref_name }}
 
             ${{ contains(github.ref_name, '-') && '**Pre-release candidate.** This is not the stable release, and the in-app update checker ignores pre-release tags.' || 'Audio reliability release: the Linux packages install the ALSA sound-server bridge, Audio settings reports stream health and a test-tone verdict, and native audio failures surface as toasts instead of staying in the console.' }}
 

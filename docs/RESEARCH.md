@@ -24,7 +24,7 @@ wishlist thread.
 - Bounce Groups / paste bounced audio.
 - Stem separation and browser/library improvements.
 
-## Status in OpenBeats 1.0.0
+## Status in Synthra 1.0.0
 
 | Request | Status |
 | --- | --- |

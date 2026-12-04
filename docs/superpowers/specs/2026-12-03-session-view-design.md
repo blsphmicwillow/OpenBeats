@@ -6,7 +6,7 @@ instruction to keep adding DAW features.
 ## Intent
 
 Performance-oriented DAWs let you jam by launching loops in a grid of slots
-and scenes, instead of arranging on a timeline. OpenBeats only had the Playlist.
+and scenes, instead of arranging on a timeline. Synthra only had the Playlist.
 
 ## Behaviour
 

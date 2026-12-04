@@ -279,8 +279,8 @@ mod linux {
 
     fn host_info() -> Result<HostInfo, String> {
         HostInfo::new(
-            "OpenBeats CLAP Helper",
-            "OpenBeats",
+            "Synthra CLAP Helper",
+            "Synthra",
             "https://github.com/blsphmicwillow/OpenBeats",
             env!("CARGO_PKG_VERSION"),
         )
@@ -637,7 +637,7 @@ mod linux {
                 }
             }
         }
-        let title = CString::new(format!("{} - OpenBeats", hosted.name))
+        let title = CString::new(format!("{} - Synthra", hosted.name))
             .map_err(|_| "plugin name contains a NUL byte".to_string())?;
         gui.suggest_title(&handle, &title);
         if let Err(error) = gui.show(&handle) {

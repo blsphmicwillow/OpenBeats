@@ -1,4 +1,4 @@
-# OpenBeats wiring audit — 1.0.7
+# Synthra wiring audit — 1.0.7
 
 Source audited: `release/1.0.6` at `855699d`, plus the local
 `release/1.0.7` planning branch. This is a **wiring audit and blocker report**,

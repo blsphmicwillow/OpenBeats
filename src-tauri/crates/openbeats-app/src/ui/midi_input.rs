@@ -15,7 +15,7 @@ pub struct MidiIn {
     pub opened: Vec<String>,
 }
 
-const CLIENT: &str = "OpenBeats";
+const CLIENT: &str = "Synthra";
 
 /// Names of the MIDI input ports.
 pub fn ports() -> Vec<String> {

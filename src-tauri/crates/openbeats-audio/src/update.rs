@@ -210,7 +210,7 @@ fn installer_rank(
     }
 }
 
-/// Selects the installer that matches how OpenBeats is currently installed.
+/// Selects the installer that matches how Synthra is currently installed.
 pub fn pick_for_installation(
     assets: &[(String, String)],
     os: &str,
@@ -399,9 +399,9 @@ mod tests {
     #[test]
     fn installation_picks_the_asset_that_matches_the_running_package() {
         let assets = vec![
-            ("OpenBeats.AppImage".to_string(), "a".to_string()),
-            ("OpenBeats.deb".to_string(), "d".to_string()),
-            ("OpenBeats.rpm".to_string(), "r".to_string()),
+            ("Synthra.AppImage".to_string(), "a".to_string()),
+            ("Synthra.deb".to_string(), "d".to_string()),
+            ("Synthra.rpm".to_string(), "r".to_string()),
         ];
         assert_eq!(
             pick_for_installation(&assets, "linux", true, false, false)
@@ -423,7 +423,7 @@ mod tests {
         );
         assert_eq!(
             pick_for_installation(
-                &[("OpenBeats.msi".to_string(), "m".to_string())],
+                &[("Synthra.msi".to_string(), "m".to_string())],
                 "windows",
                 false,
                 false,
@@ -435,7 +435,7 @@ mod tests {
         );
         assert_eq!(
             pick_for_installation(
-                &[("OpenBeats.dmg".to_string(), "d".to_string())],
+                &[("Synthra.dmg".to_string(), "d".to_string())],
                 "macos",
                 false,
                 false,

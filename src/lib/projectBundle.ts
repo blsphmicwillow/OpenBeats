@@ -107,9 +107,9 @@ export async function openBundle(bytes: Uint8Array): Promise<OpenedBundle> {
   const decoder = new TextDecoder();
   const manifestBytes = files.get('manifest.json');
   const projectBytes = files.get('project.json');
-  if (!manifestBytes || !projectBytes) throw new Error('this is not an OpenBeats project bundle');
+  if (!manifestBytes || !projectBytes) throw new Error('this is not an Synthra project bundle');
   const manifest = JSON.parse(decoder.decode(manifestBytes)) as BundleManifest;
-  if (manifest.format !== 'openbeats-bundle') throw new Error('this is not an OpenBeats project bundle');
+  if (manifest.format !== 'openbeats-bundle') throw new Error('this is not an Synthra project bundle');
   const parsed = JSON.parse(decoder.decode(projectBytes));
   const media = (manifest.media ?? []).flatMap((entry) => {
     const data = files.get(entry.file);

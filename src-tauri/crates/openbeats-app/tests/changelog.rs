@@ -11,7 +11,7 @@ fn the_real_changelog_parses_into_entries_with_groups() {
         .find(|e| e.version.as_deref() == Some("1.1.1"))
         .unwrap();
     assert_eq!(release.date.as_deref(), Some("2026-12-02"));
-    assert!(release.headline.starts_with("OpenBeats v1.1.1"));
+    assert!(release.headline.starts_with("Synthra v1.1.1"));
     assert!(release.groups.iter().any(|g| g.0 == "Audio clips"));
 }
 

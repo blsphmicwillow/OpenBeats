@@ -607,7 +607,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -616,7 +616,7 @@ mod tests {
             .expect("the proof CLAP plugin should load")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         let processor = PluginProcessor::launch(
             &helper,
             plugin_id,

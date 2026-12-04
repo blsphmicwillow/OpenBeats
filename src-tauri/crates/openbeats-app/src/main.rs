@@ -1,4 +1,4 @@
-//! OpenBeats on GPUI. See docs/GPUI_PORT.md for what is ported so far.
+//! Synthra on GPUI. See docs/GPUI_PORT.md for what is ported so far.
 
 mod ui;
 

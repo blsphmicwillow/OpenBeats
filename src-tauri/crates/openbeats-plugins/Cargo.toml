@@ -3,7 +3,7 @@ name = "openbeats-plugins"
 version = "1.0.0"
 edition = "2021"
 rust-version = "1.92"
-description = "OpenBeats VST3/CLAP plugin hosting via plughost helper processes"
+description = "Synthra VST3/CLAP plugin hosting via plughost helper processes"
 license = "MIT"
 
 # plughost-core 0.2.1 has no Linux implementation of its platform layer, so the

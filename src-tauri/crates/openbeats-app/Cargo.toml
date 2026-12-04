@@ -1,8 +1,8 @@
 [package]
 name = "openbeats-app"
 version = "1.1.2"
-description = "OpenBeats desktop app built with GPUI (replacing the Tauri + React shell)"
-authors = ["OpenBeats contributors"]
+description = "Synthra desktop app built with GPUI (replacing the Tauri + React shell)"
+authors = ["Synthra contributors"]
 edition = "2021"
 rust-version = "1.92"
 license = "GPL-3.0-or-later"

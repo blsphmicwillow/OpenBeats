@@ -637,7 +637,7 @@ impl Studio {
     fn audio_diagnostics(&self) -> String {
         let s = self.engine.as_ref().map(NativeEngine::snapshot);
         let mut out = format!(
-            "OpenBeats {} ({})\n",
+            "Synthra {} ({})\n",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS
         );

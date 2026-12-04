@@ -32,7 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         title: "Tutorial",
         items: [
-          "The guided tour is rewritten for today's OpenBeats: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.",
+          "The guided tour is rewritten for today's Synthra: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.",
           "The tour is translated into every interface language, highlights the Record button, Session view, master meter and Settings button it talks about, and renders keys as keycaps.",
         ],
       },
@@ -151,7 +151,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         title: "Updates",
         items: [
-          "OpenBeats updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.",
+          "Synthra updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.",
           "Fixes reach you without a version bump: every build has a build number, shown in Settings → Updates.",
           "Turn it off in Settings → Updates → **Install updates automatically**.",
           "If an update ever fails to start twice, automatic updates pause and the app tells you.",
@@ -216,7 +216,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         title: 'Credits',
         items: [
-          "Lizard (lizardman124) is credited as one of OpenBeats’ main developers.",
+          "Lizard (lizardman124) is credited as one of Synthra’ main developers.",
         ],
       },
     ],
@@ -406,7 +406,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Save any strip insert chain as a template from the mixer Chains menu and recall it on any other strip, including the master.',
           'Named workspace layouts in Settings store panel widths, browser visibility, the active view and collapsed mixer groups, and restore them with one click; saved layouts are also listed in the View menu, with a tick on the active one.',
           'Added ten original Web Audio instruments: Anvil (modelled drum), Prism (additive), Sundial (analog poly), Cordwood (physical string), Vector Nine (FM hybrid), Acid Well (resonant bass), Dice (generative), Dust Devil (granular), Chatter (formant voice) and Hammer Felt (felted piano). Each preset has both a native Rust/CPAL voice and a Web Audio voice.',
-          'Added a one-by-one purpose map for the 39 instruments on FL Studio editions: original OpenBeats engines and names, no copied names or DSP.',
+          'Added a one-by-one purpose map for the 39 instruments on FL Studio editions: original Synthra engines and names, no copied names or DSP.',
           'Added Glass Keys, an original inharmonic bell instrument implemented in both the Rust/CPAL and Web Audio engines.',
           'Added Velvet Choir (additive formant pad) and FM Bass (two-operator sine bass), both in the Rust/CPAL and Web Audio engines.',
           'Added original chorus, phaser and bitcrusher inserts. Web Audio only, and included in offline bounces.',
@@ -493,7 +493,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Pack importing',
         items: [
           'Import Pack no longer crashes: the blocking picker and extraction run off the UI thread, cancellation is quiet, errors reach the UI, and an importer panic becomes an error instead of ending the app.',
-          'OpenBeats detects its own manifest packs, FL-style category folders, generic one-shot zips and flat sample dumps, then categorises or auto-tags every sample.',
+          'Synthra detects its own manifest packs, FL-style category folders, generic one-shot zips and flat sample dumps, then categorises or auto-tags every sample.',
           'The import report lists samples by category, preset metadata, skipped files and reasons, warnings, archive sizes and a per-file log.',
           'Zips are validated before extraction: size, entry, 100× compression-ratio, traversal, absolute/backslash path, duplicate and symlink guards, plus an extension allow-list.',
           'Corrupt audio headers, oversized samples and non-UTF-8 filenames are reported without panicking; zip packs can be uninstalled from their recorded file manifest while source folders are left untouched.',
@@ -642,7 +642,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.0.0',
     date: '2026-11-10',
-    headline: 'The first public OpenBeats release: a native studio, DAW interchange, autosave and accessibility.',
+    headline: 'The first public Synthra release: a native studio, DAW interchange, autosave and accessibility.',
     groups: [
       {
         title: 'Native audio engine',
@@ -691,7 +691,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Arch Linux openbeats-bin package: installs the 1.0.0 AppImage to /opt/openbeats with GTK, GStreamer and PulseAudio dependencies declared.',
           'Install guide covers Arch/AUR, AppImage, deb, RPM, Windows, macOS and source builds, plus a README FAQ.',
           'Plugin library with search, VST3/CLAP filters and vendor-style category filters, backed by a GitHub registry and bundled offline fallback; downloads open the publisher release.',
-          'OpenBeats Gain proof plugin: Rust nice-plug source exporting VST3 and CLAP, with a Linux bundle and build script. Hosting inside OpenBeats remains future work.',
+          'Synthra Gain proof plugin: Rust nice-plug source exporting VST3 and CLAP, with a Linux bundle and build script. Hosting inside Synthra remains future work.',
           'Community plugin submission template and registry validation scripts.',
         ],
       },
@@ -750,7 +750,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         items: [
           'Undo and redo are global, including when a select or dropdown has focus (Ctrl/Cmd+Z, Shift+Z, Y).',
           'Select and option text is explicitly colored against light and dark themes, with native color-scheme support.',
-          'Discord Rich Presence now uses OpenBeats built-in application ID 1569568675198140446; reports “Making a beat..” and the project name, and can be switched off.',
+          'Discord Rich Presence now uses Synthra built-in application ID 1569568675198140446; reports “Making a beat..” and the project name, and can be switched off.',
         ],
       },
       {
@@ -780,7 +780,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         title: 'Compatibility',
         items: [
-          'Third-party VST3/AU hosting is not included in 1.0.0; the plugin library, OpenBeats Gain and file downloads ship, but loading plugins into the mixer remains future work.',
+          'Third-party VST3/AU hosting is not included in 1.0.0; the plugin library, Synthra Gain and file downloads ship, but loading plugins into the mixer remains future work.',
           'reference DAW .flp is a proprietary binary format, so reference DAW projects travel through MIDI rather than .flp.',
           'The Rust/CPAL audio migration is planned in docs/RUST_AUDIO.md; 1.0.0 still renders with Web Audio.',
         ],

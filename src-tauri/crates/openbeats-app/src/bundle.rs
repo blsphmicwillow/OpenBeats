@@ -156,7 +156,7 @@ pub fn is_zip(bytes: &[u8]) -> bool {
 /// relinked) and channel samples are cached and attached. Returns the
 /// project and how many media files were collected.
 pub fn open(bytes: &[u8]) -> Result<(Project, usize), String> {
-    const NOT: &str = "this is not an OpenBeats project bundle";
+    const NOT: &str = "this is not an Synthra project bundle";
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| NOT)?;
     let mut read = |name: &str| -> Option<Vec<u8>> {
         let mut f = archive.by_name(name).ok()?;

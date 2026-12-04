@@ -1,6 +1,6 @@
 # Security policy
 
-OpenBeats is a local desktop application. It has no accounts, no server and no
+Synthra is a local desktop application. It has no accounts, no server and no
 telemetry, so the security surface is the app, its installers and the optional
 update check. Reports about any of those are welcome.
 
@@ -27,7 +27,7 @@ published.
 
 Please include:
 
-- The OpenBeats version, platform and installer type (AppImage, deb, RPM, Arch
+- The Synthra version, platform and installer type (AppImage, deb, RPM, Arch
   package, Windows setup, macOS DMG, or a browser build).
 - A description of the impact, and who could trigger it.
 - Reproduction steps or a proof of concept, with any project files reduced to
@@ -81,5 +81,5 @@ a reasonable chance to fix the issue before publishing details.
 
 ## Licence
 
-OpenBeats is free software under GPL-3.0-or-later. The source is public, so
+Synthra is free software under GPL-3.0-or-later. The source is public, so
 security does not depend on keeping the code secret. See [LICENSING.md](LICENSING.md).

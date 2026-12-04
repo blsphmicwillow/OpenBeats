@@ -5,7 +5,7 @@ instruction to keep adding DAW features.
 
 ## Intent
 
-Every DAW plays and records from a MIDI keyboard. OpenBeats only had the
+Every DAW plays and records from a MIDI keyboard. Synthra only had the
 QWERTY keys, and those write one-step notes.
 
 ## Goals

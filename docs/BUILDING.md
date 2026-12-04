@@ -1,6 +1,6 @@
-# Building OpenBeats
+# Building Synthra
 
-OpenBeats is a Tauri 2 application: a Rust host process (`src-tauri/`) that owns the window, dialogs and filesystem access, and a React + Web Audio front end (`src/`) that Tauri embeds at compile time. The Rust process is the desktop shell, not an audio engine; see [RUST_AUDIO.md](RUST_AUDIO.md) for the native-engine migration.
+Synthra is a Tauri 2 application: a Rust host process (`src-tauri/`) that owns the window, dialogs and filesystem access, and a React + Web Audio front end (`src/`) that Tauri embeds at compile time. The Rust process is the desktop shell, not an audio engine; see [RUST_AUDIO.md](RUST_AUDIO.md) for the native-engine migration.
 
 ## Prerequisites
 

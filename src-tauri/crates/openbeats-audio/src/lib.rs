@@ -1,4 +1,4 @@
-//! OpenBeats native audio engine.
+//! Synthra native audio engine.
 //!
 //! This crate is deliberately free of Tauri and of any system audio dependency
 //! unless the `device` feature is on, so the DSP, the sequencer and the feature

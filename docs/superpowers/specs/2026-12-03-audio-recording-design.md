@@ -5,7 +5,7 @@ instruction to keep adding DAW features.
 
 ## Intent
 
-Every DAW records a microphone or instrument onto the timeline. OpenBeats
+Every DAW records a microphone or instrument onto the timeline. Synthra
 could already capture a native take in **Settings → Audio**, but it saved the
 take to a file. Nothing put the take on the Playlist.
 

@@ -1,6 +1,6 @@
-# Contributing to OpenBeats
+# Contributing to Synthra
 
-Thanks for helping. OpenBeats is a Tauri + React + Web Audio project with a
+Thanks for helping. Synthra is a Tauri + React + Web Audio project with a
 Rust/CPAL audio engine; most work happens in TypeScript, with a growing amount
 of Rust in the native path.
 

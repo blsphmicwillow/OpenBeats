@@ -1,4 +1,4 @@
-# Releasing OpenBeats
+# Releasing Synthra
 
 Everything below happens on a branch, in a pull request, or in a workflow
 dispatch run. Nothing here creates a tag or publishes a GitHub Release: that is a

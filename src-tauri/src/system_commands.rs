@@ -86,7 +86,7 @@ pub async fn submit_suggestion(message: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent("OpenBeats")
+            .user_agent("Synthra")
             .build()
             .map_err(|e| format!("could not start the request: {e}"))?;
         let response = client
@@ -114,7 +114,7 @@ pub async fn check_for_updates() -> Result<UpdateCheck, String> {
     let text = tauri::async_runtime::spawn_blocking(move || {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent("OpenBeats")
+            .user_agent("Synthra")
             .build()
             .map_err(|e| format!("could not start the request: {e}"))?;
         client
@@ -151,9 +151,9 @@ pub async fn check_for_updates() -> Result<UpdateCheck, String> {
 enum UpdateAction {
     /// AppImage: the file at this path has already been replaced; run it.
     Relaunch(PathBuf),
-    /// A helper process will finish the install and relaunch OpenBeats.
+    /// A helper process will finish the install and relaunch Synthra.
     Exit,
-    /// The OS installer is open; keep OpenBeats running.
+    /// The OS installer is open; keep Synthra running.
     StayOpen(String),
 }
 
@@ -220,7 +220,7 @@ fn launch_installer(
                 .map(PathBuf::from)
                 .filter(|path| path.is_file())
                 .ok_or_else(|| {
-                    "OpenBeats is not running from an AppImage; install the .deb or .rpm update instead"
+                    "Synthra is not running from an AppImage; install the .deb or .rpm update instead"
                         .to_string()
                 })?;
             // Follow a symlinked launcher so the real AppImage is replaced.
@@ -232,7 +232,7 @@ fn launch_installer(
             let stem = current
                 .file_name()
                 .and_then(|name| name.to_str())
-                .unwrap_or("OpenBeats.AppImage");
+                .unwrap_or("Synthra.AppImage");
             let staged = parent.join(format!(".{stem}.update-{}", std::process::id()));
             if let Err(error) = std::fs::copy(target, &staged) {
                 return Err(format!(
@@ -267,7 +267,7 @@ fn launch_installer(
                 .spawn()
                 .map_err(|e| format!("could not open the package installer: {e}"))?;
             Ok(UpdateAction::StayOpen(format!(
-                "Opened {file_name} in your package manager. Finish the install, then relaunch OpenBeats."
+                "Opened {file_name} in your package manager. Finish the install, then relaunch Synthra."
             )))
         }
         _ => Err("this release does not contain a Linux installer".into()),
@@ -288,7 +288,7 @@ fn launch_installer(
                 .spawn()
                 .map_err(|e| format!("could not open the disk image: {e}"))?;
             Ok(UpdateAction::StayOpen(format!(
-                "Opened {file_name}. Drag OpenBeats into Applications, then relaunch it."
+                "Opened {file_name}. Drag Synthra into Applications, then relaunch it."
             )))
         }
         _ => Err("this release does not contain a macOS installer".into()),
@@ -303,7 +303,7 @@ fn launch_installer(
     _file_name: &str,
 ) -> Result<UpdateAction, String> {
     let executable = std::env::current_exe()
-        .map_err(|e| format!("could not find the running OpenBeats executable: {e}"))?;
+        .map_err(|e| format!("could not find the running Synthra executable: {e}"))?;
     let install = match kind {
         update::InstallerKind::Msi => format!(
             "start \"\" /wait msiexec.exe /i \"{}\" /qb",
@@ -379,7 +379,7 @@ pub async fn perform_update(
     tauri::async_runtime::spawn_blocking(move || {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(600))
-            .user_agent("OpenBeats")
+            .user_agent("Synthra")
             .build()
             .map_err(|e| format!("could not start the download: {e}"))?;
         let mut response = client
@@ -437,7 +437,7 @@ pub async fn perform_update(
                 std::thread::sleep(Duration::from_millis(450));
                 handle.exit(0);
             });
-            Ok("The update is installed — OpenBeats is restarting.".into())
+            Ok("The update is installed — Synthra is restarting.".into())
         }
         UpdateAction::Exit => {
             let handle = app.clone();
@@ -445,7 +445,7 @@ pub async fn perform_update(
                 std::thread::sleep(Duration::from_millis(450));
                 handle.exit(0);
             });
-            Ok("Installing the update — OpenBeats will restart when it finishes.".into())
+            Ok("Installing the update — Synthra will restart when it finishes.".into())
         }
         UpdateAction::StayOpen(message) => Ok(message),
     }
@@ -896,7 +896,7 @@ pub fn get_packs(app: AppHandle) -> Vec<Pack> {
 #[derive(Serialize)]
 pub struct RemovePackResult {
     pub deleted_files: usize,
-    /// True when the source folder was outside OpenBeats' data directory and
+    /// True when the source folder was outside Synthra' data directory and
     /// was deliberately left alone.
     pub left_source: bool,
 }
@@ -985,7 +985,7 @@ fn remove_pack_blocking(app: &AppHandle, root: String) -> Result<RemovePackResul
 }
 
 /// Removes a pack from the library. Files are deleted only when the pack was
-/// extracted by OpenBeats and is recorded in its own import manifest.
+/// extracted by Synthra and is recorded in its own import manifest.
 #[tauri::command]
 pub async fn remove_pack(app: AppHandle, root: String) -> Result<RemovePackResult, String> {
     let handle = app.clone();

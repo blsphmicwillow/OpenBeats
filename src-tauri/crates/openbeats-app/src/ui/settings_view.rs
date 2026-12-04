@@ -500,7 +500,7 @@ impl Studio {
             .flex_col()
             .gap(px(10.))
             .child(self.row_head(
-                "OpenBeats",
+                "Synthra",
                 "Free and open-source beatmaking studio, released under the MIT licence.",
             ))
             .child(

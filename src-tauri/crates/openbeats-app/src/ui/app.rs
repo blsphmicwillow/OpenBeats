@@ -1441,7 +1441,7 @@ impl Render for Studio {
             None => self.project.name.clone(),
         };
         window.set_window_title(&format!(
-            "{}{name} — OpenBeats",
+            "{}{name} — Synthra",
             if self.dirty { "• " } else { "" }
         ));
         let body = match self.tab {

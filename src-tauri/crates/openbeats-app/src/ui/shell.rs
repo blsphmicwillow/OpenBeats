@@ -375,15 +375,9 @@ impl Studio {
                                 div()
                                     .text_size(px(13.))
                                     .font_weight(gpui::FontWeight::BOLD)
-                                    .child(self.tr("OpenBeats")),
+                                    .child(self.tr("Synthra")),
                             )
-                            .child(
-                                div()
-                                    .text_size(px(9.))
-                                    .line_height(px(10.))
-                                    .text_color(rgb(tok::DIM()))
-                                    .child("OPEN-SOURCE STUDIO"),
-                            ),
+                            .child(style::kultura_lockup(9.)),
                     ),
             )
             // .menubar
@@ -935,7 +929,7 @@ impl Studio {
     /// `.hintbar` at the bottom of the window.
     fn render_hint_bar(&self) -> impl IntoElement {
         let status = if self.status.is_empty() {
-            self.tr("Welcome to OpenBeats — press Space to play.")
+            self.tr("Welcome to Synthra — press Space to play.")
         } else {
             self.status.clone()
         };
@@ -1362,7 +1356,7 @@ impl Studio {
                                             .mb(px(4.))
                                             .text_size(px(20.))
                                             .font_weight(gpui::FontWeight::SEMIBOLD)
-                                            .child(self.tr("What's new in OpenBeats")),
+                                            .child(self.tr("What's new in Synthra")),
                                     )
                                     .child(
                                         div()

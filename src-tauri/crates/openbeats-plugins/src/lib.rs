@@ -1,4 +1,4 @@
-//! Native VST3/CLAP hosting for OpenBeats.
+//! Native VST3/CLAP hosting for Synthra.
 //!
 //! Plugin code never runs in the application process. `plughost` starts the
 //! `plughost-helper` binary — one short-lived process per bundle scan, one

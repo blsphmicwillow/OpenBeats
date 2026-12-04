@@ -1,6 +1,6 @@
 /**
  * A small ZIP reader: walks the central directory and returns each file's
- * bytes. Handles stored entries (what OpenBeats writes) and deflate (what an
+ * bytes. Handles stored entries (what Synthra writes) and deflate (what an
  * OS "compress" re-save produces) through DecompressionStream. No ZIP64.
  */
 

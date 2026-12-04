@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenBeats</title>
+    <title>Synthra</title>
     <style>
       :root {
         color-scheme: dark;
@@ -67,6 +67,28 @@
         margin: 6px 0 0;
         font-size: 12px;
         color: rgba(246, 243, 238, 0.62);
+      }
+      .powered {
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        gap: 5px;
+      }
+      /* KULTURA wordmark: heavy letters, red offset shadow, red square full stop. */
+      .kultura {
+        display: inline-flex;
+        align-items: baseline;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        color: #ece9e2;
+        text-shadow: 1.5px 1px 0 #b3261e;
+      }
+      .kultura::after {
+        content: '';
+        width: 0.42em;
+        height: 0.42em;
+        margin-left: 2px;
+        background: #e04a3a;
       }
       .eq {
         display: flex;
@@ -138,8 +160,8 @@
             <rect x="17.5" y="12.5" width="4" height="7" rx="1.6" />
           </svg>
         </div>
-        <h1>Open<span>Beats</span></h1>
-        <p>Open-source beatmaking studio</p>
+        <h1>Synthra</h1>
+        <p class="powered">Powered by <span class="kultura">KULTURA</span></p>
         <div class="eq" aria-hidden="true">
           <i style="animation-delay: 0ms"></i>
           <i style="animation-delay: 90ms"></i>

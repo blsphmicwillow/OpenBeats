@@ -61,7 +61,7 @@ impl Render for Detached {
             };
             (body, s.tr(Self::title(tab)), s.project.name.clone())
         });
-        window.set_window_title(&format!("{title} — {project} — OpenBeats"));
+        window.set_window_title(&format!("{title} — {project} — Synthra"));
         let studio = self.studio.clone();
         let (s1, s2, s3, s4) = (
             studio.clone(),

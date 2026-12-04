@@ -73,7 +73,7 @@ export function reportAudioError(command: string, message: string) {
   lastAudioError = { command, message, at: now, count };
   // One toast per burst; polling callers cannot flood the screen.
   if (repeated) return;
-  console.error(`OpenBeats audio command “${command}” failed: ${message}`);
+  console.error(`Synthra audio command “${command}” failed: ${message}`);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent<AudioErrorReport>('openbeats:audio-error', { detail: lastAudioError }),

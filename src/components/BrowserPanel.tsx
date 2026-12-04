@@ -26,7 +26,7 @@ import { AUDIO_CLIP_MIME } from '../model/audioClip';
 type Tab = 'packs' | 'projects' | 'samples';
 
 const PACK_FORMAT: Record<NativePackFormat, string> = {
-  open_beats: 'OpenBeats',
+  open_beats: 'Synthra',
   fl_studio: 'FL layout',
   generic: 'One-shots',
   flat: 'Flat',

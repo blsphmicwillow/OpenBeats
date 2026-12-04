@@ -1,6 +1,6 @@
 # Licensing
 
-OpenBeats is free software. This page states exactly which licence applies to
+Synthra is free software. This page states exactly which licence applies to
 which part of the repository, so users, distributors and contributors do not
 have to guess.
 
@@ -27,7 +27,7 @@ are not GPL. That is a deliberate choice, not an accident.
 
 The application as a whole is distributed under GPL-3.0-or-later because it
 combines the GPL application code with those MIT crates. If you distribute an
-OpenBeats installer or a modified build, the GPL applies to that distribution:
+Synthra installer or a modified build, the GPL applies to that distribution:
 you must provide the corresponding source and keep the same freedoms for the
 combined work.
 
@@ -36,7 +36,7 @@ The MIT crates remain available under MIT on their own. If you reuse only
 
 ## MIT licence text
 
-Copyright (c) the OpenBeats contributors
+Copyright (c) the Synthra contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
@@ -93,4 +93,4 @@ CI builds the published installers from the tag, so anyone can rebuild a release
 from source.
 
 If you redistribute a modified build, keep the GPL notices, make your modified
-source available, and do not imply it is an official OpenBeats release.
+source available, and do not imply it is an official Synthra release.

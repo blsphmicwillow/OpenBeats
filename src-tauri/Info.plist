@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenBeats needs microphone access to record audio and instruments.</string>
+	<string>Synthra needs microphone access to record audio and instruments.</string>
 </dict>
 </plist>

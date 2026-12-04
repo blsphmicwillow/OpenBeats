@@ -385,7 +385,7 @@ export default function App() {
           new CustomEvent('openbeats:import-pack', { detail: { kind: 'zip', path } }),
         );
       } else {
-        state.toast('Use File → Import pack .zip… so OpenBeats can read the archive path');
+        state.toast('Use File → Import pack .zip… so Synthra can read the archive path');
       }
       return;
     }

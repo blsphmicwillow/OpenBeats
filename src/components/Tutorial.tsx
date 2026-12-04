@@ -21,9 +21,9 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 export function tutorialSteps(t: T): Step[] {
   return [
     {
-      title: t('Welcome to OpenBeats {version}', { version: APP_VERSION }),
+      title: t('Welcome to Synthra {version}', { version: APP_VERSION }),
       body: [
-        t('OpenBeats is an open-source studio built around patterns: channels play in the rack, patterns hold the notes, the Playlist arranges them into a song and the Session view launches them live.'),
+        t('Synthra is an open-source studio built around patterns: channels play in the rack, patterns hold the notes, the Playlist arranges them into a song and the Session view launches them live.'),
         t('A demo song is loaded. Press [[Space]] to hear it, then follow this tour. Help ▸ Tutorial replays it any time, and [[←]] / [[→]] move between steps.'),
       ],
       bullets: [
@@ -152,7 +152,7 @@ export function tutorialSteps(t: T): Step[] {
       title: t('You are ready'),
       body: [
         t('Start from the demo or File ▸ New project. [[Ctrl]]+[[K]] opens the command palette, which finds any action by name.'),
-        t('OpenBeats is GPL-3.0: read it, change it, share it. Now make something loud.'),
+        t('Synthra is GPL-3.0: read it, change it, share it. Now make something loud.'),
       ],
     },
   ];

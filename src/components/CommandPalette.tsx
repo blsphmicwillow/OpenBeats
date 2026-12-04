@@ -42,7 +42,7 @@ export function CommandPalette() {
       { id: 'settings', section: 'View', label: t('Open Settings'), hint: 'F11', run: () => s.setUI({ settingsOpen: true }) },
       // Always also matches the English words, so the setting can be found from any language.
       { id: 'language', section: 'View', label: s.settings.language === 'en' ? t('Change language…') : `${t('Change language…')} (Language)`, run: () => s.setUI({ settingsOpen: true }) },
-      { id: 'learn', section: 'View', label: t('Learn OpenBeats — modules and first-song path'), run: () => s.setUI({ learnOpen: true }) },
+      { id: 'learn', section: 'View', label: t('Learn Synthra — modules and first-song path'), run: () => s.setUI({ learnOpen: true }) },
       { id: 'browser', section: 'View', label: t('Toggle Browser'), hint: 'F10', run: () => s.setUI({ browserOpen: !s.ui.browserOpen }) },
       { id: 'plugins', section: 'View', label: t('Open plugin library'), run: () => s.setUI({ pluginsOpen: true }) },
       { id: 'play', section: 'Transport', label: s.transport.playing ? 'Stop' : 'Play', hint: 'Space', run: () => s.togglePlay() },

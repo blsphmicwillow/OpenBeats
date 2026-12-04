@@ -223,7 +223,7 @@ impl Studio {
                 "Undo/redo covers channel, note, clip, mixer and theme-of-project changes.".into(),
             ]))
             .child(h4(self.tr("Mixer, buses and effects")))
-            .child(p(format!("Every strip has a fader, pan, mute/solo, an insert chain and a route. Route strips into buses and buses into the master — OpenBeats blocks routes that would loop back on themselves. Sends are post-fader: add a reverb strip at 100% wet and send several channels to it. On the demo, drums go to **{}**, music to **{}**, and selected channels send to a shared **{}**.", tr("Drums Bus"), tr("Music Bus"), tr("Reverb FX"))))
+            .child(p(format!("Every strip has a fader, pan, mute/solo, an insert chain and a route. Route strips into buses and buses into the master — Synthra blocks routes that would loop back on themselves. Sends are post-fader: add a reverb strip at 100% wet and send several channels to it. On the demo, drums go to **{}**, music to **{}**, and selected channels send to a shared **{}**.", tr("Drums Bus"), tr("Music Bus"), tr("Reverb FX"))))
             .child(p("Built-in effects: 3-band parametric EQ, 10-band graphic EQ with a draggable curve, compressor, limiter, reverb, ping-pong delay, overdrive, resonant filter, chorus, phaser, bitcrusher, tremolo, auto pan and ring mod. They follow the theme and render into the bounce.".into()))
             .child(h4(self.tr("Browser, packs and preview")))
             .child(ul(vec![
@@ -248,13 +248,13 @@ impl Studio {
             .child(p("`.obeats` is plain JSON containing channels, patterns, clips, mixer state and tempo — readable and diff-friendly. Samples you import are decoded into memory for the session only; bounce a WAV to keep the result, or reload the sample after reopening the project.".into()))
             .child(h4(self.tr("Honest limits")))
             .child(ul(vec![
-                "Browsers cannot host VST/AU binaries, so OpenBeats ships its own native effects and synths instead.".into(),
+                "Browsers cannot host VST/AU binaries, so Synthra ships its own native effects and synths instead.".into(),
                 "Input monitoring and recording need the desktop build; the web demo has no microphone access.".into(),
                 "MP3, OGG and M4A export need ffmpeg installed; WAV and FLAC are encoded natively.".into(),
                 "Sample buffers are not embedded in the project file.".into(),
             ]))
             .child(h4(self.tr("Credits & license")))
-            .child(p("OpenBeats is original software distributed under the GNU General Public License v3. It contains no code, images, presets or sounds from any commercial DAW. Built with React, TypeScript, Vite, Zustand and the Web Audio API. Interface conventions are inspired by classic pattern-based studios; the implementation is entirely its own. Main developers: blsphmicwillow and Lizard (lizardman124), with the community of contributors on GitHub.".into()))
+            .child(p("Synthra is original software distributed under the GNU General Public License v3. It contains no code, images, presets or sounds from any commercial DAW. Built with React, TypeScript, Vite, Zustand and the Web Audio API. Interface conventions are inspired by classic pattern-based studios; the implementation is entirely its own. Main developers: blsphmicwillow and Lizard (lizardman124), with the community of contributors on GitHub.".into()))
             .into_any_element();
         let footer = div()
             .flex()
@@ -280,7 +280,7 @@ impl Studio {
         self.modal(
             "help",
             920.,
-            "OpenBeats manual".into(),
+            "Synthra manual".into(),
             Some(
                 format!(
                     "Version {} · GPL-3.0 · an original open-source studio",

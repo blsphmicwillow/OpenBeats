@@ -52,7 +52,7 @@ for (const file of docs) {
   }
   for (const match of text.matchAll(/OpenBeats[_-](\d+\.\d+\.\d+)/g)) {
     if (match[1] !== version) {
-      errors.push(`${file} names an OpenBeats ${match[1]} asset, expected ${version}`);
+      errors.push(`${file} names an Synthra ${match[1]} asset, expected ${version}`);
     }
   }
 
@@ -69,11 +69,11 @@ for (const file of docs) {
   }
 }
 
-if (!read('README.md').includes(`Install OpenBeats ${version}`)) {
-  errors.push(`README.md has no "Install OpenBeats ${version}" heading`);
+if (!read('README.md').includes(`Install Synthra ${version}`)) {
+  errors.push(`README.md has no "Install Synthra ${version}" heading`);
 }
-if (!read('docs/INSTALL.md').includes(`Installing OpenBeats ${version}`)) {
-  errors.push(`docs/INSTALL.md has no "Installing OpenBeats ${version}" heading`);
+if (!read('docs/INSTALL.md').includes(`Installing Synthra ${version}`)) {
+  errors.push(`docs/INSTALL.md has no "Installing Synthra ${version}" heading`);
 }
 
 if (errors.length > 0) {

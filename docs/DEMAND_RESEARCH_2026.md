@@ -1,7 +1,7 @@
 # DAW demand research — November 2026
 
 What FL Studio, Ableton Live and open-source DAW users ask for most, what they use most,
-and where OpenBeats 1.0.6 already stands.
+and where Synthra 1.0.6 already stands.
 
 **Research date:** 2026-11-11
 **Scope:** public official forums, release notes, vendor manuals and public GitHub issues/discussions.
@@ -14,7 +14,7 @@ evidence; no forum content is copied wholesale.
 
 ---
 
-## 1. OpenBeats 1.0.6 baseline
+## 1. Synthra 1.0.6 baseline
 
 Compiled from `CHANGELOG.md`, `README.md` and `git log` (1.0.0 → 1.0.6). This is what the demand
 map is measured against.
@@ -69,7 +69,7 @@ Grouped by how often the same ask appears across FL, Ableton and open-source pro
    [Ardour roadmap](https://ardour.org/future.html).
 4. **Plugin hosting that actually loads into the mixer.** This is the number-one open-source parity
    gap: Zrythm's 2.0 alphas are largely native VST3/LV2 hosting with preset browsing; LMMS is blocked
-   on multi-channel plugin support; Ardour keeps expanding plugin pin/routing. OpenBeats ships a
+   on multi-channel plugin support; Ardour keeps expanding plugin pin/routing. Synthra ships a
    plugin browser but does not route plugin inserts.
    Sources: [Zrythm changelog](https://github.com/zrythm/zrythm/blob/master/CHANGELOG.md),
    [LMMS progress report](https://github.com/LMMS/lmms/discussions/7676),
@@ -105,11 +105,11 @@ Grouped by how often the same ask appears across FL, Ableton and open-source pro
     Sources: [Ableton: what is Live](https://www.ableton.com/en/live/what-is-live),
     [Ardour 9.0](https://ardour.org/news/9.0.html).
 11. **Custom keyboard shortcuts.** A June 2026 Ableton wishlist request; FL routes most actions
-    through scripts and a fixed map. OpenBeats already remaps every action, which is a real
+    through scripts and a fixed map. Synthra already remaps every action, which is a real
     differentiator rather than a backlog item.
     Source: [Ableton custom shortcuts request](https://forum.ableton.com/viewforum.php?f=3&start=50).
 12. **Loudness analysis and metering.** Ableton users ask for clip LUFS values; Ardour threads cover
-    LUFS export and dynamic range; OpenBeats has Fix My Mix and mastering targets but no per-clip
+    LUFS export and dynamic range; Synthra has Fix My Mix and mastering targets but no per-clip
     LUFS readout.
 
 ### Tier C — visible but niche
@@ -119,7 +119,7 @@ Grouped by how often the same ask appears across FL, Ableton and open-source pro
 - Cloud sync of preferences/user library (Ableton wishlist; FL Cloud backup shipped in 2026).
 - AI assistance that actually performs edits (FL Gopher, 2026). Users are sceptical when it claims
   work it did not do.
-- GUI scaling and accessibility (LMMS issue #6353; OpenBeats already ships scale, contrast,
+- GUI scaling and accessibility (LMMS issue #6353; Synthra already ships scale, contrast,
   reduced motion and focus rings).
 
 ---
@@ -144,7 +144,7 @@ Ranked by where each product invests its tutorials, default workspaces and relea
 
 ---
 
-## 4. Gap map against OpenBeats 1.0.6
+## 4. Gap map against Synthra 1.0.6
 
 | Demand | 1.0.6 today | Gap | Engine to change |
 | --- | --- | --- | --- |
@@ -248,7 +248,7 @@ Recent clusters on the board:
 
 **Correction to the first pass:** FL 2026.1 ships **25 FX insert slots** per mixer track, per the
 October 2026 thread that calls the updated Split by Channel and 25 slots "amazing additions". That
-supersedes the June 2026 request for 20 slots. OpenBeats still has no insert cap, so it remains
+supersedes the June 2026 request for 20 slots. Synthra still has no insert cap, so it remains
 competitive here, but "FL is stuck at 10" is no longer true.
 
 ### Ableton Centercode
@@ -261,7 +261,7 @@ The suggestion list is not public, so this pass did **not** log in or bypass the
 One shipped feature is direct validation for our own Learn work: Live 12.4 added a **Learn View**
 from the Help menu — structured lessons combining video and text, filterable by topic, with
 **completed** markers ([Live 12 beta notes](https://www.ableton.com/en/release-notes/live-12-beta/)).
-That is the same module/progress model OpenBeats Learn now uses, offline and without an account.
+That is the same module/progress model Synthra Learn now uses, offline and without an account.
 
 ### General sites
 
@@ -272,7 +272,7 @@ That is the same module/progress model OpenBeats Learn now uses, offline and wit
   as its most active asks.
 - Steinberg's Cubase wishlist repeats template saving without media and **FX-chain templates**.
 
-### Import list into OpenBeats
+### Import list into Synthra
 
 | Signal | Import | Status |
 | --- | --- | --- |

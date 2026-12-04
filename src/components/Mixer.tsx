@@ -1112,7 +1112,7 @@ export function Mixer() {
           </div>
         ) : selected.effects.length === 0 && !selected.clapPlugin ? (
           <div className="tiny-note">
-            No inserts yet — add an EQ, compressor, delay or reverb. Effects are native to OpenBeats, follow your theme and render into the WAV bounce.
+            No inserts yet — add an EQ, compressor, delay or reverb. Effects are native to Synthra, follow your theme and render into the WAV bounce.
           </div>
         ) : (
           <div className="fx-cards">

@@ -11,7 +11,7 @@ const FILES: Record<string, string> = {
   'darwin-x86_64-app': 'OpenBeats_x64.app.tar.gz',
   'linux-x86_64-appimage': 'OpenBeats_1.1.1_amd64.AppImage',
   'linux-x86_64-deb': 'OpenBeats_1.1.1_amd64.deb',
-  'linux-x86_64-rpm': 'OpenBeats-1.1.1-1.x86_64.rpm',
+  'linux-x86_64-rpm': 'Synthra-1.1.1-1.x86_64.rpm',
 };
 
 function packages(skip?: string) {

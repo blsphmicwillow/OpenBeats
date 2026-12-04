@@ -51,11 +51,11 @@ struct PluginState {
 }
 
 static PLUGIN_ID: &[u8] = b"studio.openbeats.gui-fixture\0";
-static PLUGIN_NAME: &[u8] = b"OpenBeats GUI Fixture\0";
-static VENDOR: &[u8] = b"OpenBeats\0";
+static PLUGIN_NAME: &[u8] = b"Synthra GUI Fixture\0";
+static VENDOR: &[u8] = b"Synthra\0";
 static URL: &[u8] = b"https://github.com/blsphmicwillow/OpenBeats\0";
 static VERSION: &[u8] = b"0.1.0\0";
-static DESCRIPTION: &[u8] = b"Native X11 GUI fixture for OpenBeats host tests\0";
+static DESCRIPTION: &[u8] = b"Native X11 GUI fixture for Synthra host tests\0";
 static FEATURE: &[u8] = b"utility\0";
 struct Features([*const c_char; 2]);
 unsafe impl Sync for Features {}
@@ -166,7 +166,7 @@ unsafe extern "C" fn create(
         }
         return false;
     }
-    let title = b"OpenBeats GUI Fixture\0";
+    let title = b"Synthra GUI Fixture\0";
     unsafe {
         XStoreName(display, window, title.as_ptr().cast());
         XSync(display, 0);

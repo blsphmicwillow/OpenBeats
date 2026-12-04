@@ -272,7 +272,7 @@ export function SettingsDialog() {
                       patchSettings({ themeId: 'custom', customTheme: { ...imported, id: 'custom' } });
                       toast(t('Theme imported'));
                     } catch {
-                      toast(t('That file is not an OpenBeats theme'));
+                      toast(t('That file is not an Synthra theme'));
                     }
                     e.target.value = '';
                   }}
@@ -427,7 +427,7 @@ export function SettingsDialog() {
 
               {(
                 [
-                  ['startupChime', 'Startup chime', 'Play a short synthesized ding when OpenBeats opens. Takes effect on the next launch.'],
+                  ['startupChime', 'Startup chime', 'Play a short synthesized ding when Synthra opens. Takes effect on the next launch.'],
                   ['showMeters', 'Channel rack meters', 'Display a live level meter on every channel.'],
                   ['autoScroll', 'Follow the playhead', 'Keep the playlist and piano roll near the playhead.'],
                 ] as const
@@ -485,7 +485,7 @@ export function SettingsDialog() {
               <div className="field">
                 <div className="field-label">
                   {t('Discord Rich Presence')}
-                  <small>{t('Show “Making a beat..” and the current project name in Discord using the built-in OpenBeats app ID.')}</small>
+                  <small>{t('Show “Making a beat..” and the current project name in Discord using the built-in Synthra app ID.')}</small>
                 </div>
                 <div className="field-control">
                   <input
@@ -666,7 +666,7 @@ export function SettingsDialog() {
             <>
               <h3>{t('Updates')}</h3>
               <p className="hinttext">
-                {t('OpenBeats checks this repository’s GitHub Releases for a newer build. The check is a single request to api.github.com; nothing about you or your projects is sent.')}
+                {t('Synthra checks this repository’s GitHub Releases for a newer build. The check is a single request to api.github.com; nothing about you or your projects is sent.')}
               </p>
               <div className="field">
                 <div className="field-label">
@@ -696,7 +696,7 @@ export function SettingsDialog() {
                     <small>
                       {updaterStatus?.signed_feed === false
                         ? t('Signed automatic updates are not set up for this build yet; updates are offered as downloads.')
-                        : t('Updates install while OpenBeats starts and it reopens by itself. If you are already working, it waits and installs when you quit.')}
+                        : t('Updates install while Synthra starts and it reopens by itself. If you are already working, it waits and installs when you quit.')}
                     </small>
                   </div>
                   <div className="field-control">
@@ -714,7 +714,7 @@ export function SettingsDialog() {
                 <div className="field-label">
                   {t('Automatic update checks')}
                   <small>
-                    {t('Off means OpenBeats never contacts GitHub on its own — no launch check, no banner. You can still check manually below.')}
+                    {t('Off means Synthra never contacts GitHub on its own — no launch check, no banner. You can still check manually below.')}
                   </small>
                 </div>
                 <div className="field-control">
@@ -822,9 +822,9 @@ export function SettingsDialog() {
 
           {tab === 'opensource' && (
             <>
-              <h3>{t('OpenBeats is free software')}</h3>
+              <h3>{t('Synthra is free software')}</h3>
               <p className="hinttext">
-                {t('OpenBeats is an original, open-source beatmaking studio built with React, TypeScript and the Web Audio API. It is licensed under the GNU GPL v3: you can use it, study it, change it and share it. No code, assets or samples from any commercial DAW are included — the workflow is inspired by classic pattern-based studios, and every sound is synthesised or supplied by you.')}
+                {t('Synthra is an original, open-source beatmaking studio built with React, TypeScript and the Web Audio API. It is licensed under the GNU GPL v3: you can use it, study it, change it and share it. No code, assets or samples from any commercial DAW are included — the workflow is inspired by classic pattern-based studios, and every sound is synthesised or supplied by you.')}
               </p>
               <div className="field">
                 <div className="field-label">{t('License')}</div>
@@ -1031,7 +1031,7 @@ function AudioTab() {
       <MidiPanel />
       <h3>{t('Audio engine')}</h3>
       <p className="hinttext">
-        OpenBeats renders everything with Web Audio: instruments are synthesised per note, effects run as native nodes, and
+        Synthra renders everything with Web Audio: instruments are synthesised per note, effects run as native nodes, and
         the WAV bounce reuses the same graph in an offline context.
       </p>
       <div className="field">

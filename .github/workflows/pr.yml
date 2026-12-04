@@ -339,7 +339,7 @@ jobs:
           fi
           ls -l binaries
 
-      - name: Build OpenBeats Gain CLAP fixture
+      - name: Build Synthra Gain CLAP fixture
         if: matrix.platform == 'ubuntu-22.04'
         working-directory: plugins/openbeats-gain
         run: bash build.sh

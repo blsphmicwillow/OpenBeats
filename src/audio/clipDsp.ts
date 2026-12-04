@@ -6,7 +6,7 @@
  * into new media (see `processAudioClip` in the store), which means Web Audio
  * playback and the native Rust engine play exactly the same processed audio.
  *
- * The algorithms are standard, written from scratch for OpenBeats:
+ * The algorithms are standard, written from scratch for Synthra:
  * - time stretch: WSOLA (waveform-similarity overlap-add), pitch preserved;
  * - pitch shift: WSOLA stretch followed by cubic resampling, length preserved;
  * - noise reduction: STFT spectral gate against a noise profile learned from

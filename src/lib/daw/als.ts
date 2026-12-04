@@ -4,7 +4,7 @@
  * Since Live 8.2 an .als is a gzip-compressed XML document. We read the tempo,
  * MIDI tracks, clips and note events. Devices, automation and audio clips are
  * intentionally ignored — there is no safe way to translate Live's device
- * graph into OpenBeats instruments.
+ * graph into Synthra instruments.
  */
 import { clamp, type ExchangeNote, type ExchangeSong, type ExchangeTrack } from './types';
 

@@ -991,7 +991,7 @@ impl Studio {
             920.,
             self.tr("Plugin library"),
             Some(self.trf(
-                "Native VST3/CLAP releases · OpenBeats {version} browses downloads; insert Linux CLAP effects on mixer strips",
+                "Native VST3/CLAP releases · Synthra {version} browses downloads; insert Linux CLAP effects on mixer strips",
                 &[("version", env!("CARGO_PKG_VERSION").to_string())],
             )),
             body,
@@ -1137,7 +1137,7 @@ impl Studio {
             );
         if let Some(w) = catalog.and_then(|c| c.warning.as_ref()) {
             col = col.child(self.plugin_warning(self.trf(
-                "Live registry unavailable ({reason}); using the copy bundled with OpenBeats.",
+                "Live registry unavailable ({reason}); using the copy bundled with Synthra.",
                 &[("reason", w.clone())],
             )));
         }

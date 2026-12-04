@@ -1,7 +1,7 @@
 //! Signed automatic updates.
 //!
 //! All update work happens here, through `tauri-plugin-updater`, behind a few
-//! OpenBeats commands; the webview gets no updater permission of its own. The
+//! Synthra commands; the webview gets no updater permission of its own. The
 //! plugin verifies every package against the public key in `tauri.conf.json`
 //! before installing it. The frontend (`src/lib/autoUpdate.ts`) only decides
 //! when to call `updater_install`.
@@ -160,7 +160,7 @@ async fn find_update(app: &AppHandle, manual: bool) -> Result<Option<Update>, St
 
 /// Records the install for the crash-loop guard, then hands the verified
 /// package to the plugin. On Windows the plugin starts the installer and
-/// exits this process; the installer reopens OpenBeats.
+/// exits this process; the installer reopens Synthra.
 fn install_pending(app: &AppHandle, pending: Pending, reopen: bool) -> Result<(), String> {
     with_health(app, |state| state.record_install(app_build(), pending.info.build))?;
     // Windows installers reopen the app by default; installing on quit must not.

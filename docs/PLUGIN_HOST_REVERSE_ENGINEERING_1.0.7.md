@@ -1,4 +1,4 @@
-# OpenBeats plugin host — Linux reverse engineering (1.0.7)
+# Synthra plugin host — Linux reverse engineering (1.0.7)
 
 Status: **Linux CLAP scan/load/process implemented; mixer insert and installer
 validation still pending.**
@@ -12,7 +12,7 @@ validation still pending.**
 > host” are preserved as evidence, not as the current branch state. Mixer insert
 > routing is still blocked (see section 3 and the companion audit).
 
-Source audited: `release/1.0.6` at `855699d` (OpenBeats 1.0.6), plus the
+Source audited: `release/1.0.6` at `855699d` (Synthra 1.0.6), plus the
 `plughost-core 0.2.1` and `clack-host 0.2.0` crate sources.
 
 This document answers the four questions directly, records the evidence, and
@@ -48,7 +48,7 @@ commands with no caller, and the exact per-strip mixer blocker.
 | `src/components/PluginBrowser.tsx` | Reads the registry and calls `openExternal` for downloads. It has no `invokeNative('scan_plugins')` or chain command. Its subtitle still says 1.0.0. |
 | `src/lib/pluginRegistry.ts` | Fetches `plugins/registry.json`, resolves GitHub Releases, caches for 15 minutes. No Tauri import. |
 | `docs/PLUGINS.md` | Already documents that `plughost-core 0.2.1` has no Linux platform layer; version text was stale at 1.0.0. |
-| `plugins/registry.json` | The first-party OpenBeats Gain entry is a real Linux VST3/CLAP archive; the library only downloads it. |
+| `plugins/registry.json` | The first-party Synthra Gain entry is a real Linux VST3/CLAP archive; the library only downloads it. |
 
 `plughost-core 0.2.1` source contains no `cfg(target_os = "linux")` and no
 Linux platform module. Its shared-memory/doorbell/clock modules implement macOS
@@ -268,7 +268,7 @@ Inspect, in order:
 CLAP is the best first target on Linux:
 
 - open, documented C ABI with a Rust host crate that builds on Linux;
-- the first-party OpenBeats Gain plugin is already a real `.clap` and `.vst3`;
+- the first-party Synthra Gain plugin is already a real `.clap` and `.vst3`;
 - no COM, no Apple frameworks, no VST3 SDK GUI dependency for headless
   processing;
 - CLAP’s host API covers audio ports, parameters, state and restart callbacks.
@@ -276,7 +276,7 @@ CLAP is the best first target on Linux:
 Proposed shape:
 
 ```text
-OpenBeats app (Linux)
+Synthra app (Linux)
   └── openbeats-plugins/src/host_linux.rs
         └── spawn openbeats-clap-helper (new sidecar)
               ├── scan ~/.clap, /usr/lib/clap, /usr/local/lib/clap, $CLAP_PATH
@@ -315,7 +315,7 @@ Implementation steps:
    `.obeats`; never store the plugin binary.
 
 Minimum honest 1.0.7 milestone: **CLAP scan + load + offline stereo processing
-of OpenBeats Gain, with a UI scan list and a documented “not yet in the mixer”
+of Synthra Gain, with a UI scan list and a documented “not yet in the mixer”
 state.** That is testable and does not claim full hosting. Mixer inserts and
 VST3 are a later milestone.
 
@@ -378,7 +378,7 @@ Before a Linux host can be called fully working:
   the frontend, and inserts are not routed into CPAL.
 - **Realtime safety.** CLAP callbacks must not allocate or lock on the audio
   thread; the helper IPC and watchdog need careful design.
-- **Licensing.** OpenBeats is GPL-3.0-or-later. Reverse engineering for
+- **Licensing.** Synthra is GPL-3.0-or-later. Reverse engineering for
   interoperability is generally permitted, but redistributing modified code or
   bundling plugins requires complying with the GPL and each plugin's license.
   Do not bundle proprietary plugins or bypass their licensing.

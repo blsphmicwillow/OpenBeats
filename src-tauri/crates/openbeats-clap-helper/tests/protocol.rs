@@ -336,7 +336,7 @@ fn scans_clap_path_then_loads_and_processes_gain() {
     assert!(
         entries
             .iter()
-            .any(|(id, name, _)| id == "studio.openbeats.gain" && name == "OpenBeats Gain"),
+            .any(|(id, name, _)| id == "studio.openbeats.gain" && name == "Synthra Gain"),
         "scan did not find the proof plugin: {entries:?}"
     );
 
@@ -390,7 +390,7 @@ fn parameter_metadata_and_changes_reach_the_plugin_processor() {
     let gain = parameters
         .iter()
         .find(|parameter| parameter["name"] == "Gain")
-        .expect("OpenBeats Gain parameter");
+        .expect("Synthra Gain parameter");
     let id = gain["id"].as_u64().unwrap() as u32;
     assert!(gain["min_value"].as_f64().unwrap() < 0.5);
     assert!(gain["max_value"].as_f64().unwrap() > 0.5);
@@ -505,7 +505,7 @@ fn plugin_state_can_be_saved_and_restored_before_activation() {
         .expect("PARAMS")
         .iter()
         .find(|parameter| parameter["name"] == "Gain")
-        .expect("OpenBeats Gain parameter")["id"]
+        .expect("Synthra Gain parameter")["id"]
         .as_u64()
         .unwrap() as u32;
     helper

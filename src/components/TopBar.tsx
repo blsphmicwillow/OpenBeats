@@ -176,7 +176,7 @@ export function TopBar() {
     },
     { label: t('Discord support'), onClick: () => void openExternal(DISCORD_URL) },
     { separator: true },
-    { label: t('OpenBeats is free software (GPL-3.0)'), disabled: true },
+    { label: t('Synthra is free software (GPL-3.0)'), disabled: true },
   ];
 
   const patternMenu: MenuItem[] = [
@@ -268,8 +268,10 @@ export function TopBar() {
           <IconLogo size={17} />
         </span>
         <span className="logo-text">
-          <b>{t('OpenBeats')}</b>
-          <span>open-source studio</span>
+          <b>{t('Synthra')}</b>
+          <span className="kultura-line">
+            Powered by <span className="kultura">KULTURA</span>
+          </span>
         </span>
       </div>
 

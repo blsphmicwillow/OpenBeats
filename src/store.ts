@@ -789,7 +789,7 @@ export const useApp = create<AppState>((set, get) => ({
     rackWidth: 470,
     browserWidth: 232,
     lowerHeight: 46,
-    hint: 'Welcome to OpenBeats — press Space to play, or take the tour from Help ▸ Tutorial.',
+    hint: 'Welcome to Synthra — press Space to play, or take the tour from Help ▸ Tutorial.',
     contextMenu: null,
     settingsOpen: false,
     aboutOpen: false,
@@ -2574,7 +2574,7 @@ export const useApp = create<AppState>((set, get) => ({
       );
       void loadProjectMedia(project);
     } catch (err) {
-      get().toast('That file is not a valid OpenBeats project');
+      get().toast('That file is not a valid Synthra project');
       console.error(err);
     }
   },
@@ -2871,7 +2871,7 @@ export const useApp = create<AppState>((set, get) => ({
       engine.sync(project);
       get().toast(`Opened “${project.name}”`);
     } catch {
-      get().toast('That file is not a valid OpenBeats project');
+      get().toast('That file is not a valid Synthra project');
     }
   },
 
@@ -3116,7 +3116,7 @@ export const useApp = create<AppState>((set, get) => ({
       if (found) {
         set((s) => ({ ui: { ...s.ui, autoUpdate: { phase: 'idle', version: found.version, build: found.build } } }));
         get().toast(
-          translate(get().settings.language, 'OpenBeats {version} is available', {
+          translate(get().settings.language, 'Synthra {version} is available', {
             version: `${found.version} (build ${found.build})`,
           }),
         );
@@ -3146,7 +3146,7 @@ export const useApp = create<AppState>((set, get) => ({
     get().patchSettings({ lastUpdateCheck: Date.now() });
     if (info) {
       get().toast(
-        translate(get().settings.language, 'OpenBeats {version} is available', { version: info.version }),
+        translate(get().settings.language, 'Synthra {version} is available', { version: info.version }),
       );
     } else if (!silent) {
       get().toast(translate(get().settings.language, 'You are on the latest build'));

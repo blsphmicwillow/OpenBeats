@@ -1,6 +1,6 @@
-# Moving OpenBeats from Tauri + React to GPUI
+# Moving Synthra from Tauri + React to GPUI
 
-OpenBeats is replacing its Tauri shell and React interface with a native Rust
+Synthra is replacing its Tauri shell and React interface with a native Rust
 interface built on [GPUI](https://www.gpui.rs). The audio engine
 (`src-tauri/crates/openbeats-audio`) is already Rust and stays as it is; the
 port moves the project model, the editing logic in `src/store.ts` and every

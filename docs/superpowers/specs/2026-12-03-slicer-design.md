@@ -5,7 +5,7 @@ instruction to keep adding DAW features.
 
 ## Intent
 
-Chopping a breakbeat or loop at its hits is a staple of beat-making. OpenBeats
+Chopping a breakbeat or loop at its hits is a staple of beat-making. Synthra
 could only split a clip at the playhead, one cut at a time.
 
 ## Decision: slices are Playlist clips

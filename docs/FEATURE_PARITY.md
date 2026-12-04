@@ -44,7 +44,7 @@ These are on the same page but are not audio/DSP work, or cannot be local:
 
 | FL feature | Why not |
 | --- | --- |
-| Gopher (AI assistant), cloud project backup | Requires cloud services; OpenBeats 1.0.0 is fully local by design. |
+| Gopher (AI assistant), cloud project backup | Requires cloud services; Synthra 1.0.0 is fully local by design. |
 | FLEX sample packs, Loop Starter, stem separation | Content libraries / model-based source separation, not a DSP primitive. |
 | Edison audio editor, Slicex, DirectWave samplers | Full separate applications; out of scope for the 1.0.0 engine. |
 | Realtime pitch-preserving time-stretch (Elastique-style) | `clips::expand_clip` scales note timing (a sequencer stretch, not a phase-vocoder). A sample-accurate stretcher is a separate project. |

@@ -1,6 +1,6 @@
 # Support
 
-OpenBeats is maintained by volunteers. There is no paid support, no account and
+Synthra is maintained by volunteers. There is no paid support, no account and
 no telemetry, so the fastest route is usually the documentation.
 
 ## Read this first
@@ -15,7 +15,7 @@ no telemetry, so the fastest route is usually the documentation.
 
 ## Ask a question
 
-For quick help, join the [OpenBeats Discord](https://discord.gg/xQfQQCH443) and ask in the support channel.
+For quick help, join the [Synthra Discord](https://discord.gg/xQfQQCH443) and ask in the support channel.
 
 Use [GitHub Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions)
 for:

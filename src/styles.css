@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OpenBeats — FL-inspired studio skin.
+   Synthra — FL-inspired studio skin.
    Every colour comes from theme tokens, so Settings → Appearance restyles
    the whole application, including the built-in effects.
    ========================================================================== */
@@ -108,11 +108,33 @@ textarea {
   font-size: 13px;
   letter-spacing: 0.2px;
 }
-.logo-text span {
-  font-size: 9px;
+.kultura-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35em;
   color: var(--dim);
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  letter-spacing: 0.2px;
+}
+.logo-text .kultura-line {
+  justify-content: flex-start;
+  font-size: 9px;
+}
+/* KULTURA wordmark: heavy letters, red offset shadow, red square full stop. */
+.kultura {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: 0.3px;
+  text-shadow: 1px 0.5px 0 #b3261e;
+}
+.kultura::after {
+  content: '';
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 1px;
+  background: #e04a3a;
 }
 
 .menubar {

@@ -544,3 +544,55 @@ pub fn led(id: impl Into<ElementId>, label: &'static str, on: bool, solo: bool) 
         .hover(|s| s.border_color(rgb(tok::ACCENT())))
         .child(label)
 }
+
+/// KULTURA's red: the square full stop and the offset shadow under the letters.
+pub const KULTURA_RED: u32 = 0xe04a3a;
+pub const KULTURA_SHADOW: u32 = 0xb3261e;
+
+/// "Powered by KULTURA." under the app name: heavy letters with a red offset
+/// shadow and a red square for the full stop, after the KULTURA wordmark.
+pub fn kultura_lockup(size: f32) -> Div {
+    let off = (size / 9.0).max(1.0);
+    let word = |color: u32| {
+        div()
+            .text_size(px(size))
+            .line_height(px(size + 1.))
+            .font_weight(gpui::FontWeight::BLACK)
+            .text_color(rgb(color))
+            .child("KULTURA")
+    };
+    div()
+        .flex()
+        .items_end()
+        .gap(px(size * 0.35))
+        .child(
+            div()
+                .text_size(px(size))
+                .line_height(px(size + 1.))
+                .text_color(rgb(DIM()))
+                .child("Powered by"),
+        )
+        .child(
+            div()
+                .flex()
+                .items_end()
+                .child(
+                    div()
+                        .relative()
+                        .child(
+                            word(KULTURA_SHADOW)
+                                .absolute()
+                                .left(px(off))
+                                .top(px(off * 0.5)),
+                        )
+                        .child(word(TEXT()).relative()),
+                )
+                .child(
+                    div()
+                        .size(px(size * 0.42))
+                        .ml(px(off))
+                        .mb(px(size * 0.12))
+                        .bg(rgb(KULTURA_RED)),
+                ),
+        )
+}

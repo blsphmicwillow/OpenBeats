@@ -202,7 +202,7 @@ pub struct Project {
 impl ProjectFile {
     pub fn parse(text: &str) -> Result<Self, String> {
         let file: ProjectFile =
-            serde_json::from_str(text).map_err(|e| format!("not an OpenBeats project: {e}"))?;
+            serde_json::from_str(text).map_err(|e| format!("not an Synthra project: {e}"))?;
         if file.format != FILE_FORMAT {
             return Err(format!("unknown project format '{}'", file.format));
         }

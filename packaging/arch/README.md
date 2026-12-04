@@ -25,7 +25,7 @@ sudo pacman -S --needed pulseaudio pulseaudio-alsa
 `pipewire-alsa` / `pulseaudio-alsa` is required. The native engine talks to ALSA
 through CPAL, and only that bridge package provides the `pipewire`/`pulse` ALSA
 PCM which forwards to the sound server. With the server running but the bridge
-missing, `aplay -L | grep -iE 'pipewire|pulse'` prints nothing and OpenBeats
+missing, `aplay -L | grep -iE 'pipewire|pulse'` prints nothing and Synthra
 opens a null or already-owned device instead.
 
 The package declares the GStreamer base/good/bad/ugly/libav plugins because
@@ -65,7 +65,7 @@ published. Regenerate metadata with `makepkg --printsrcinfo > .SRCINFO`.
 ```bash
 command -v openbeats
 openbeats
-# Desktop menu: OpenBeats
+# Desktop menu: Synthra
 ```
 
 Run `openbeats` as your normal user, not with `sudo`. If an older 1.0.0

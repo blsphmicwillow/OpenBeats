@@ -73,11 +73,11 @@ impl Studio {
     pub(crate) fn tour_steps(&self) -> Vec<TourStep> {
         let mut welcome = step(
             self.trf(
-                "Welcome to OpenBeats {version}",
+                "Welcome to Synthra {version}",
                 &[("version", env!("CARGO_PKG_VERSION").to_string())],
             ),
             vec![
-                self.tr("OpenBeats is an open-source studio built around patterns: channels play in the rack, patterns hold the notes, the Playlist arranges them into a song and the Session view launches them live."),
+                self.tr("Synthra is an open-source studio built around patterns: channels play in the rack, patterns hold the notes, the Playlist arranges them into a song and the Session view launches them live."),
                 self.tr("A demo song is loaded. Press [[Space]] to hear it, then follow this tour. Help ▸ Tutorial replays it any time, and [[←]] / [[→]] move between steps."),
             ],
             None,
@@ -222,7 +222,7 @@ impl Studio {
                 self.tr("You are ready"),
                 vec![
                     self.tr("Start from the demo or File ▸ New project. [[Ctrl]]+[[K]] opens the command palette, which finds any action by name."),
-                    self.tr("OpenBeats is GPL-3.0: read it, change it, share it. Now make something loud."),
+                    self.tr("Synthra is GPL-3.0: read it, change it, share it. Now make something loud."),
                 ],
                 None,
             ),

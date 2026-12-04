@@ -1,7 +1,7 @@
-# OpenBeats plugin registry
+# Synthra plugin registry
 
-This directory is the source of truth for the **plugin library** in OpenBeats.
-It is a discovery and download index, not a plugin host. OpenBeats 1.0.6 can
+This directory is the source of truth for the **plugin library** in Synthra.
+It is a discovery and download index, not a plugin host. Synthra 1.0.6 can
 browse the registry and open GitHub Release downloads. 1.1.0 routes Linux CLAP effects into the mixer: the helper processes blocks, the engine applies them per strip and in the offline export, and plugin state is saved with the project. The source-verified implementation
 report is in [`docs/PLUGIN_HOST_REVERSE_ENGINEERING_1.0.7.md`](../docs/PLUGIN_HOST_REVERSE_ENGINEERING_1.0.7.md). See
 [`docs/PLUGINS.md`](../docs/PLUGINS.md) for the native-hosting boundary.
@@ -42,7 +42,7 @@ Rules:
 - `category` is optional but recommended, using a vendor-style path such as
   `Dynamics - Compressor`, `Delay` or `Instrument - Synth` so the plugin library
   can filter a large collection.
-- `verified` means an OpenBeats maintainer checked the publisher, licence and
+- `verified` means an Synthra maintainer checked the publisher, licence and
   release provenance. It is not a security audit. Leave it `false` for new
   submissions.
 - Do not put secrets, tokens, or direct non-GitHub download URLs in this file.
@@ -55,7 +55,7 @@ that adds the entry to `registry.json` and regenerates any lock/cache used by
 the site.
 
 The app refreshes the registry when the Plugin library opens. A release can be
-replaced without shipping a new OpenBeats build; this is why the app fetches
+replaced without shipping a new Synthra build; this is why the app fetches
 GitHub Release metadata instead of baking download links into the binary.
 
 ## Validate locally

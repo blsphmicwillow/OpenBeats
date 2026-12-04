@@ -330,7 +330,7 @@ fn fetch(url: &str) -> Result<(u16, String), String> {
             "-H",
             "Accept: application/json",
             "-H",
-            "User-Agent: OpenBeats",
+            "User-Agent: Synthra",
             "-w",
             "\n%{http_code}",
             url,

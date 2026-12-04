@@ -217,7 +217,7 @@ export function LearnDialog() {
 
   return (
     <Modal
-      title="OpenBeats Learn"
+      title="Synthra Learn"
       subtitle={`${completed}/${MODULES.length} modules complete · saved on this device`}
       onClose={close}
       footer={

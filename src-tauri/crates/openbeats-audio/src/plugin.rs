@@ -1125,7 +1125,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1134,7 +1134,7 @@ mod tests {
             .expect("the proof CLAP plugin should load, activate and process")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         let samples = vec![(0.1, 0.1); 48_000];
         let (output, latency) = PluginProcessor::process_offline(
             &helper,
@@ -1176,7 +1176,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1193,7 +1193,7 @@ mod tests {
             .expect("the plugin should expose parameters")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         processor
             .set_parameter(gain.id, 0.25)
             .expect("the lock-free parameter queue should accept the value");
@@ -1234,7 +1234,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1248,7 +1248,7 @@ mod tests {
         .expect("the proof CLAP plugin should load for GUI testing");
         let error = processor
             .set_gui_open(true, None)
-            .expect_err("OpenBeats Gain does not expose a native GUI");
+            .expect_err("Synthra Gain does not expose a native GUI");
         assert!(
             error.contains("does not provide the CLAP GUI extension"),
             "{error}"

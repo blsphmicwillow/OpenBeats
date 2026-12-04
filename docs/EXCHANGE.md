@@ -1,10 +1,10 @@
 # Working with other DAWs
 
-OpenBeats exchanges **musical data**, not plugin graphs. What travels: track names, notes, note lengths, velocities, tempo, arrangement markers for REAPER and (where the format supports it) MIDI programs. What does not: devices, automation, audio clips, routing and plugin state. Every DAW's project format is proprietary; MIDI is the only format all of them read reliably.
+Synthra exchanges **musical data**, not plugin graphs. What travels: track names, notes, note lengths, velocities, tempo, arrangement markers for REAPER and (where the format supports it) MIDI programs. What does not: devices, automation, audio clips, routing and plugin state. Every DAW's project format is proprietary; MIDI is the only format all of them read reliably.
 
 ## Matrix
 
-| DAW | Into OpenBeats | Out of OpenBeats | Notes |
+| DAW | Into Synthra | Out of Synthra | Notes |
 | --- | --- | --- | --- |
 | **reference DAW** | MIDI | MIDI | FLP is a binary event stream with plugin data; export MIDI from FL (`File → Export → MIDI`) and import it here. |
 | **Ableton Live** | `.als` (10–12), MIDI | MIDI | `.als` is gzipped XML — tracks, clips, notes and tempo are read. Live imports SMF type 1 as separate tracks. |
@@ -36,7 +36,7 @@ OpenBeats exchanges **musical data**, not plugin graphs. What travels: track nam
 
 - **MIDI** writes one `MTrk` per channel with notes flattened to the arrangement timeline. If a channel has no clips, its current-pattern notes are written instead.
 - **REAPER** writes a text project with one track and one MIDI item per channel, plus the project's named arrangement markers.
-- **OpenBeats `.obeats`** is the only lossless round-trip (mixer, effects, theme, settings).
+- **Synthra `.obeats`** is the only lossless round-trip (mixer, effects, theme, settings).
 - **WAV** is the audio path when devices matter.
 
 ## Fidelity limits
@@ -44,7 +44,7 @@ OpenBeats exchanges **musical data**, not plugin graphs. What travels: track nam
 - No FLP, ALS or RPP **writing** except RPP: reproducing another DAW's full project schema without that DAW to validate against would produce files that silently fail to open. MIDI and RPP are safe to generate.
 - Ableton import reads MIDI tracks only. Audio tracks, warping, devices and automation are counted and reported as skipped.
 - reference DAW `.flp` is a proprietary binary (header `FLhd`, `FLdt` event stream with length-prefixed plugin blobs). Parsing it is possible but version-fragile; MIDI is the supported path.
-- Drum racks, sampler mappings and plugin presets are not translated. Imported drum tracks use OpenBeats' synthesised kits.
+- Drum racks, sampler mappings and plugin presets are not translated. Imported drum tracks use Synthra' synthesised kits.
 - Tempo changes inside a song are not imported: the first tempo becomes the project tempo.
 
 ## Testing

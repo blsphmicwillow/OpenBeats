@@ -1,6 +1,6 @@
 //! Sample-pack scanning, safe archive extraction and import reports.
 //!
-//! The Browser's Packs tab uses this module. It recognises OpenBeats manifests,
+//! The Browser's Packs tab uses this module. It recognises Synthra manifests,
 //! FL-style category folders, generic one-shot zips and flat sample dumps. Audio
 //! headers are checked before a file is listed, ZIP entries are validated before
 //! anything is written, and FL preset/project files are read only as metadata.
@@ -41,7 +41,7 @@ const MAX_COMPRESSION_RATIO: u64 = 100;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum PackFormat {
-    OpenBeats,
+    Synthra,
     FlStudio,
     Generic,
     #[default]
@@ -51,7 +51,7 @@ pub enum PackFormat {
 impl PackFormat {
     pub fn label(self) -> &'static str {
         match self {
-            Self::OpenBeats => "OpenBeats pack",
+            Self::Synthra => "Synthra pack",
             Self::FlStudio => "FL-style pack",
             Self::Generic => "One-shot zip",
             Self::Flat => "Flat sample dump",
@@ -111,7 +111,7 @@ pub struct Pack {
     pub format: PackFormat,
     #[serde(default)]
     pub presets: Vec<PackPreset>,
-    /// True when OpenBeats extracted this pack into its own data directory.
+    /// True when Synthra extracted this pack into its own data directory.
     #[serde(default)]
     pub managed: bool,
     #[serde(default)]
@@ -282,7 +282,7 @@ pub fn detect_format(root: &Path, from_archive: bool) -> PackFormat {
         .as_ref()
         .is_some_and(|manifest| manifest.format.eq_ignore_ascii_case("openbeats-pack"))
     {
-        return PackFormat::OpenBeats;
+        return PackFormat::Synthra;
     }
     if has_category_dirs(root) {
         return PackFormat::FlStudio;
@@ -571,7 +571,7 @@ pub fn scan_pack(root: &Path, format: PackFormat, managed: bool) -> Result<PackS
                     preset
                         .name
                         .clone()
-                        .unwrap_or_else(|| "OpenBeats preset".into()),
+                        .unwrap_or_else(|| "Synthra preset".into()),
                     preset.plugin.clone(),
                     preset.notes.clone(),
                     preset.params.clone(),
@@ -585,12 +585,12 @@ pub fn scan_pack(root: &Path, format: PackFormat, managed: bool) -> Result<PackS
             }
             state.presets.push(PackPreset {
                 name: name.trim().to_string(),
-                plugin: plugin.unwrap_or_else(|| "OpenBeats".into()),
+                plugin: plugin.unwrap_or_else(|| "Synthra".into()),
                 source: "manifest.json".into(),
                 kind: "openbeats".into(),
                 playable: params.is_some(),
                 notes: notes
-                    .unwrap_or_else(|| "OpenBeats preset from the pack manifest.".to_string()),
+                    .unwrap_or_else(|| "Synthra preset from the pack manifest.".to_string()),
                 params,
             });
         }
@@ -817,7 +817,7 @@ pub fn parse_fxp(
         kind: "vst2-fxp".into(),
         playable: false,
         notes: format!(
-            "VST2 preset with {kind}. FXP does not store parameter names, and OpenBeats does not host VST2 plugins; this is metadata only."
+            "VST2 preset with {kind}. FXP does not store parameter names, and Synthra does not host VST2 plugins; this is metadata only."
         ),
         params: None,
     })
@@ -883,7 +883,7 @@ fn parse_flp(bytes: &[u8], fallback_name: &str) -> Result<PackPreset, String> {
 }
 
 /* ------------------------------------------------------------------ *
- * OpenBeats manifest
+ * Synthra manifest
  * ------------------------------------------------------------------ */
 
 #[derive(Debug, Deserialize)]
@@ -1254,7 +1254,7 @@ mod tests {
             br#"{"format":"openbeats-pack","name":"Native"}"#,
         )
         .unwrap();
-        assert_eq!(detect_format(&native, false), PackFormat::OpenBeats);
+        assert_eq!(detect_format(&native, false), PackFormat::Synthra);
 
         let fl = temp_dir("format-fl");
         fs::create_dir_all(fl.join("Kicks")).unwrap();
@@ -1324,11 +1324,11 @@ mod tests {
                 "format":"openbeats-pack",
                 "name":"Testing Pack",
                 "samples":[{"path":"Kick.wav","name":"Manifest Kick","category":"Kicks"}],
-                "presets":[{"name":"Warm Keys","plugin":"OpenBeats","params":{"preset":"keys"}}]
+                "presets":[{"name":"Warm Keys","plugin":"Synthra","params":{"preset":"keys"}}]
             }"#,
         )
         .unwrap();
-        let scan = scan_pack(&root, PackFormat::OpenBeats, false).unwrap();
+        let scan = scan_pack(&root, PackFormat::Synthra, false).unwrap();
         assert_eq!(scan.pack.name, "Testing Pack");
         assert_eq!(scan.pack.samples[0].name, "Manifest Kick");
         assert_eq!(scan.pack.samples[0].category, "kick");
