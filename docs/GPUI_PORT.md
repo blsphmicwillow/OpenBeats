@@ -54,6 +54,8 @@ gpui 0.2 depends on `xattr` 0.2, which no longer compiles against current
 
 ## Parity checklist
 
+> **Current status and next steps: see [GPUI_HANDOFF.md](GPUI_HANDOFF.md).** The table below is older.
+
 Each item is one or more pull requests. Done means the GPUI app matches the
 React app for that area, with tests.
 
