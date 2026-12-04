@@ -2,7 +2,8 @@
 //! BS.1770 loudness, sample peaks and correlation. Measures while playing.
 
 use super::app::Studio;
-use super::widgets::{button, f, paint_rect, panel, theme};
+use super::style::{self, tok};
+use super::widgets::{button, f, paint_rect, theme};
 use gpui::{canvas, div, prelude::*, px, rgb, Context, PathPromptOptions, SharedString};
 use openbeats_app::analyzer::{correlation, peak_db, spectrum_db, split, LoudnessMeter};
 use openbeats_app::reference::{self, gain_db, match_gain};
@@ -153,19 +154,30 @@ impl Studio {
     }
 
     fn render_reference(&self, cx: &Context<Self>) -> impl IntoElement {
-        let row = div().flex().flex_wrap().items_center().gap_2();
+        let row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(10.))
+            .gap_y(px(6.))
+            .px(px(10.))
+            .py(px(8.))
+            .border_t_1()
+            .border_color(rgb(tok::BORDER()));
         let Some(r) = &self.reference else {
             return row
                 .child(
                     div()
-                        .text_xs()
+                        .flex_1()
+                        .min_w(px(180.))
+                        .text_size(px(10.5))
                         .text_color(rgb(theme::MUTED()))
                         .child(self.tr(
                         "Compare your mix with a finished song, in sync and at the same loudness.",
                     )),
                 )
                 .child(
-                    button("ref-load", self.tr("Load reference…"), false)
+                    style::btn_ghost_small("ref-load", self.tr("Load reference…"))
                         .on_click(cx.listener(|s, _, _, cx| s.load_reference(cx))),
                 );
         };
@@ -315,67 +327,103 @@ impl Studio {
         };
         let stat = |label: SharedString, value: SharedString, color: u32| {
             div()
+                .w(gpui::relative(0.3))
+                .min_w(px(120.))
                 .flex()
                 .flex_col()
-                .child(div().text_xs().text_color(rgb(theme::MUTED())).child(label))
-                .child(div().text_color(rgb(color)).child(value))
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(rgb(theme::MUTED()))
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .text_color(rgb(color))
+                        .child(value),
+                )
+        };
+        let seg = |id: &'static str, label: SharedString, on: bool| {
+            div()
+                .id(id)
+                .px(px(9.))
+                .py(px(3.))
+                .text_size(px(12.))
+                .cursor_pointer()
+                .text_color(rgb(if on { tok::TEXT() } else { tok::DIM() }))
+                .when(on, |d| d.bg(rgb(tok::PANEL3())))
+                .child(label)
         };
         let m = &a.meter;
-        panel()
-            .p_3()
+        div()
             .flex()
             .flex_col()
-            .gap_2()
-            .size_full()
+            .gap(px(8.))
+            .px(px(12.))
+            .py(px(10.))
             .child(
                 div()
                     .flex()
-                    .gap_2()
+                    .gap(px(8.))
                     .items_center()
                     .child(
                         div()
-                            .text_color(rgb(theme::TEXT()))
+                            .text_size(px(12.5))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(self.tr("Master analyzer")),
                     )
                     .child(
-                        button("an-spec", self.tr("Spectrum"), !stereo).on_click(cx.listener(
-                            |s, _, _, cx| {
-                                s.analyzer.stereo = false;
-                                cx.notify();
-                            },
-                        )),
-                    )
-                    .child(
-                        button("an-stereo", self.tr("Stereo"), stereo).on_click(cx.listener(
-                            |s, _, _, cx| {
-                                s.analyzer.stereo = true;
-                                cx.notify();
-                            },
-                        )),
+                        div()
+                            .flex()
+                            .rounded(px(6.))
+                            .border_1()
+                            .border_color(rgb(tok::BORDER()))
+                            .overflow_hidden()
+                            .child(seg("an-spec", self.tr("Spectrum"), !stereo).on_click(cx.listener(
+                                |s, _, _, cx| {
+                                    s.analyzer.stereo = false;
+                                    cx.notify();
+                                },
+                            )))
+                            .child(seg("an-stereo", self.tr("Stereo"), stereo).on_click(cx.listener(
+                                |s, _, _, cx| {
+                                    s.analyzer.stereo = true;
+                                    cx.notify();
+                                },
+                            ))),
                     )
                     .child(div().flex_1())
+                    .child(style::btn_ghost_small("an-reset", self.tr("Reset")).on_click(cx.listener(
+                        |s, _, _, cx| {
+                            s.analyzer.reset();
+                            cx.notify();
+                        },
+                    )))
                     .child(
-                        button("an-reset", self.tr("Reset"), false).on_click(cx.listener(
-                            |s, _, _, cx| {
-                                s.analyzer.reset();
+                        style::btn_ghost_small("an-close", "")
+                            .px(px(6.))
+                            .child(style::icon("close", 11., tok::TEXT()))
+                            .on_click(cx.listener(|s, _, _, cx| {
+                                s.show_analyzer = false;
                                 cx.notify();
-                            },
-                        )),
+                            })),
                     ),
             )
             .child(
                 div()
-                    .flex_1()
-                    .min_h(px(160.))
+                    .h(px(170.))
                     .bg(rgb(theme::BG()))
-                    .rounded_sm()
+                    .rounded(px(6.))
+                    .overflow_hidden()
                     .child(graph),
             )
             .child(
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap_4()
+                    .gap_x(px(12.))
+                    .gap_y(px(6.))
                     .child(stat(
                         self.tr("Momentary"),
                         format!("{} LUFS", fmt(m.momentary())).into(),
@@ -407,7 +455,7 @@ impl Studio {
                     )),
             )
             .child(self.render_reference(cx))
-            .child(div().text_xs().text_color(rgb(theme::MUTED())).child(self.tr(
+            .child(div().text_size(px(11.)).text_color(rgb(theme::MUTED())).child(self.tr(
                 "Measures while the transport plays. Loudness follows ITU-R BS.1770 / EBU R128.",
             )))
     }

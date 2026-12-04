@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Typ een opdracht, patroon, kanaal, effect of thema…",
   "Version": "Versie",
   "View": "Beeld",
-  "Autosaved": "Automatisch opgeslagen:"
+  "Autosaved": "Automatisch opgeslagen:",
+  "Releases": "Releases",
+  "current": "huidig"
 }

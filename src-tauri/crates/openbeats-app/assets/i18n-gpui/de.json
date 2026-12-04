@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Befehl, Pattern, Kanal, Effekt oder Theme eingeben…",
   "Version": "Version",
   "View": "Ansicht",
-  "Autosaved": "Automatisch gespeichert:"
+  "Autosaved": "Automatisch gespeichert:",
+  "Releases": "Releases",
+  "current": "aktuell"
 }

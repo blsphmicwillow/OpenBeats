@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "コマンド、パターン、チャンネル、エフェクト、テーマを入力…",
   "Version": "バージョン",
   "View": "表示",
-  "Autosaved": "自動保存しました:"
+  "Autosaved": "自動保存しました:",
+  "Releases": "リリース",
+  "current": "現在"
 }

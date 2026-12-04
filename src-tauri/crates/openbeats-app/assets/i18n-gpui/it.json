@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Digita un comando, pattern, canale, effetto o tema…",
   "Version": "Versione",
   "View": "Vista",
-  "Autosaved": "Salvataggio automatico:"
+  "Autosaved": "Salvataggio automatico:",
+  "Releases": "Versioni",
+  "current": "attuale"
 }

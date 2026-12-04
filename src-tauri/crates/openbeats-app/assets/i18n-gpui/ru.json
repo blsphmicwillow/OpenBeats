@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Введите команду, паттерн, канал, эффект или тему…",
   "Version": "Версия",
   "View": "Вид",
-  "Autosaved": "Автосохранено:"
+  "Autosaved": "Автосохранено:",
+  "Releases": "Релизы",
+  "current": "текущая"
 }

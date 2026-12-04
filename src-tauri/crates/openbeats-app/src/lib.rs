@@ -6,6 +6,7 @@
 
 pub mod analyzer;
 pub mod browser;
+pub mod changelog;
 pub mod clip_dsp;
 pub mod edit;
 pub mod effects;

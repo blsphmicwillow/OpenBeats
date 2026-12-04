@@ -913,7 +913,7 @@ impl Studio {
                         .right(px(16.))
                         .bottom(px(44.))
                         .w(px(440.))
-                        .rounded(px(6.))
+                        .rounded(px(10.))
                         .border_1()
                         .border_color(rgb(tok::BORDER()))
                         .bg(rgb(tok::PANEL()))
@@ -970,58 +970,265 @@ pub enum MenuAction {
 const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");
 
 impl Studio {
-    /// The Changelog tab: CHANGELOG.md, newest release first.
-    pub fn render_changelog(&self) -> impl IntoElement {
-        let mut rows: Vec<AnyElement> = Vec::new();
-        for line in CHANGELOG.lines().map(str::trim_end) {
-            if let Some(h) = line.strip_prefix("## ") {
-                rows.push(
+    /// The Changelog tab (`Changelog.tsx`): release cards, newest first,
+    /// with "In this build" for the Unreleased section.
+    pub fn render_changelog(&self, cx: &Context<Self>) -> impl IntoElement {
+        use openbeats_app::changelog::{inline, parse, pretty_date};
+        let version = env!("CARGO_PKG_VERSION");
+        let badge = |t: SharedString| {
+            div()
+                .px(px(7.))
+                .py(px(2.))
+                .rounded_full()
+                .bg(rgb(tok::ACCENT()))
+                .text_color(rgb(tok::ACCENT_TEXT()))
+                .text_size(px(8.5))
+                .font_weight(gpui::FontWeight::BOLD)
+                .child(t.to_uppercase())
+        };
+        let item = |text: &str| {
+            let mut plain = String::new();
+            let mut marks = Vec::new();
+            for (run, bold, code) in inline(text) {
+                let start = plain.len();
+                plain.push_str(&run);
+                if bold {
+                    marks.push((
+                        start..plain.len(),
+                        gpui::HighlightStyle {
+                            font_weight: Some(gpui::FontWeight::SEMIBOLD),
+                            color: Some(rgb(tok::TEXT()).into()),
+                            ..Default::default()
+                        },
+                    ));
+                } else if code {
+                    marks.push((
+                        start..plain.len(),
+                        gpui::HighlightStyle {
+                            background_color: Some(style::alpha(tok::WHITE, 0.06)),
+                            color: Some(rgb(tok::TEXT()).into()),
+                            ..Default::default()
+                        },
+                    ));
+                }
+            }
+            div()
+                .relative()
+                .w_full()
+                .pl(px(14.))
+                .child(div().absolute().left(px(3.)).top(px(0.)).child("•"))
+                .child(gpui::StyledText::new(plain).with_highlights(marks))
+        };
+        let group = |title: &String, items: &Vec<String>| {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
                     div()
-                        .mt(px(14.))
-                        .pb(px(4.))
-                        .border_b_1()
-                        .border_color(rgb(tok::BORDER()))
-                        .text_size(px(14.))
-                        .font_weight(gpui::FontWeight::BOLD)
+                        .text_size(px(9.))
                         .text_color(rgb(tok::ACCENT()))
-                        .child(h.replace(['[', ']'], ""))
-                        .into_any_element(),
-                );
-            } else if let Some(h) = line.strip_prefix("### ") {
-                rows.push(
+                        .child(title.to_uppercase()),
+                )
+                .child(
                     div()
-                        .mt(px(8.))
-                        .text_size(px(10.))
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.))
+                        .text_size(px(11.))
+                        .line_height(px(17.))
                         .text_color(rgb(tok::DIM()))
-                        .child(h.to_uppercase())
-                        .into_any_element(),
-                );
-            } else if let Some(item) = line.strip_prefix("- ") {
-                rows.push(
+                        .children(items.iter().map(|i| item(i))),
+                )
+        };
+        // Two balanced columns; each has a definite width so text wraps.
+        let groups = |groups: &[(String, Vec<String>)]| {
+            let col = |parity: usize| {
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .children(
+                        groups
+                            .iter()
+                            .enumerate()
+                            .filter(move |(i, _)| i % 2 == parity)
+                            .map(|(_, (t, it))| group(t, it)),
+                    )
+            };
+            div()
+                .w_full()
+                .flex()
+                .gap(px(22.))
+                .child(col(0))
+                .child(col(1))
+        };
+        let entries = parse(CHANGELOG);
+        let total = entries.len();
+        // Older releases on demand: laying out every entry each frame is slow.
+        let shown = if self.changelog_all {
+            total
+        } else {
+            total.min(3)
+        };
+        let cards = entries.iter().take(shown).enumerate().map(|(i, e)| {
+            let latest = i == 0;
+            let (title, date, tag, headline): (
+                SharedString,
+                String,
+                Option<SharedString>,
+                SharedString,
+            ) = match &e.version {
+                None => (
+                    self.tr("In this build"),
+                    self.trf("Since {version}", &[("version", version.to_string())])
+                        .to_string(),
+                    Some(self.tr("new")),
+                    self.tr(
+                        "Arrived through automatic updates and not yet part of a numbered release.",
+                    ),
+                ),
+                Some(v) => (
+                    v.clone().into(),
+                    e.date.as_deref().map(pretty_date).unwrap_or_default(),
+                    (v == version).then(|| self.tr("current")),
+                    e.headline.clone().into(),
+                ),
+            };
+            div()
+                .flex()
+                .flex_col()
+                .px(px(16.))
+                .pt(px(14.))
+                .pb(px(16.))
+                .rounded(px(10.))
+                .border_1()
+                .border_color(rgb(if latest {
+                    style::mix(tok::ACCENT(), tok::BORDER(), 0.55)
+                } else {
+                    tok::BORDER()
+                }))
+                .bg(rgb(tok::PANEL()))
+                .child(
                     div()
                         .flex()
-                        .gap(px(6.))
-                        .pl(px(4.))
-                        .text_size(px(11.5))
-                        .child(div().text_color(rgb(tok::ACCENT())).child("•"))
+                        .items_center()
+                        .gap(px(8.))
+                        .mb(px(6.))
                         .child(
                             div()
-                                .flex_1()
-                                .child(item.replace("**", "").replace('`', "")),
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .text_size(px(13.))
+                                .font_weight(gpui::FontWeight::BOLD)
+                                .child(style::icon("wave", 13., tok::TEXT()))
+                                .child(title),
                         )
-                        .into_any_element(),
-                );
-            }
-        }
+                        .child(
+                            div()
+                                .text_size(px(10.))
+                                .text_color(rgb(tok::DIM()))
+                                .child(date),
+                        )
+                        .children(tag.map(badge)),
+                )
+                .when(!headline.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .mt(px(2.))
+                            .mb(px(10.))
+                            .text_size(px(12.5))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(rgb(style::mix(tok::TEXT(), tok::PANEL(), 0.88)))
+                            .child(headline),
+                    )
+                })
+                .child(groups(&e.groups))
+        });
+        let ghost = |id: &'static str, label: SharedString| {
+            style::btn(id, label).bg(gpui::transparent_black())
+        };
         div()
             .id("changelog")
-            .flex_1()
+            .size_full()
             .overflow_y_scroll()
-            .px(px(18.))
-            .pb(px(18.))
             .flex()
-            .flex_col()
-            .gap(px(3.))
-            .children(rows)
+            .justify_center()
+            .child(
+                div()
+                    .w_full()
+                    .max_w(px(1000.))
+                    .pt(px(18.))
+                    .px(px(22.))
+                    .pb(px(46.))
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_start()
+                            .gap(px(12.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .text_size(px(9.))
+                                            .text_color(rgb(tok::DIM()))
+                                            .child(self.tr("Release notes").to_uppercase()),
+                                    )
+                                    .child(
+                                        div()
+                                            .mt(px(3.))
+                                            .mb(px(4.))
+                                            .text_size(px(20.))
+                                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                                            .child(self.tr("What's new in OpenBeats")),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .gap(px(4.))
+                                            .text_size(px(11.))
+                                            .text_color(rgb(tok::DIM()))
+                                            .child(self.tr(
+                                                "Open-source beatmaking studio · you are running",
+                                            ))
+                                            .child(
+                                                div()
+                                                    .font_weight(gpui::FontWeight::BOLD)
+                                                    .text_color(rgb(tok::TEXT()))
+                                                    .child(version),
+                                            ),
+                                    ),
+                            )
+                            .child(div().flex_1())
+                            .child(
+                                ghost("cl-releases", "".into())
+                                    .child(style::icon("download", 12., tok::TEXT()))
+                                    .child(self.tr("Releases"))
+                                    .on_click(cx.listener(|_, _, _, cx| {
+                                        cx.open_url(
+                                            "https://github.com/blsphmicwillow/OpenBeats/releases",
+                                        )
+                                    })),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .mt(px(16.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(14.))
+                            .children(cards),
+                    ),
+            )
     }
 }

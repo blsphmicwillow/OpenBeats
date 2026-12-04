@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Wpisz polecenie, pattern, kanał, efekt lub motyw…",
   "Version": "Wersja",
   "View": "Widok",
-  "Autosaved": "Zapisano automatycznie:"
+  "Autosaved": "Zapisano automatycznie:",
+  "Releases": "Wydania",
+  "current": "bieżąca"
 }

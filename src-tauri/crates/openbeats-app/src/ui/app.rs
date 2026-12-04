@@ -231,6 +231,7 @@ pub struct Studio {
     pub show_settings: bool,
     pub settings_section: usize,
     pub palette_sel: usize,
+    pub changelog_all: bool,
     pub shift_held: bool,
     last_autosave: Instant,
     pub open_menu: Option<super::shell::Menu>,
@@ -347,6 +348,7 @@ impl Studio {
             show_settings: false,
             settings_section: 0,
             palette_sel: 0,
+            changelog_all: false,
             shift_held: false,
             last_autosave: Instant::now(),
             open_menu: None,
@@ -1243,7 +1245,7 @@ impl Render for Studio {
             if self.dirty { "• " } else { "" }
         ));
         let body = match self.tab {
-            Tab::Changelog => self.render_changelog().into_any_element(),
+            Tab::Changelog => self.render_changelog(cx).into_any_element(),
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
             Tab::Mixer => self.render_mixer(cx).into_any_element(),

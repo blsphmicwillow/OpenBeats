@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "Komut, desen, kanal, efekt veya tema yazın…",
   "Version": "Sürüm",
   "View": "Görünüm",
-  "Autosaved": "Otomatik kaydedildi:"
+  "Autosaved": "Otomatik kaydedildi:",
+  "Releases": "Sürümler",
+  "current": "güncel"
 }

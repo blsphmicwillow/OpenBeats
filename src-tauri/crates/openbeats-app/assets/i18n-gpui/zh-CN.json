@@ -148,5 +148,7 @@
   "Type a command, pattern, channel, effect or theme…": "输入命令、样式、通道、效果或主题…",
   "Version": "版本",
   "View": "视图",
-  "Autosaved": "已自动保存："
+  "Autosaved": "已自动保存：",
+  "Releases": "发布",
+  "current": "当前"
 }
