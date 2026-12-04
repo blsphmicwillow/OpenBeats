@@ -71,14 +71,14 @@ fn snapshot_repeats_each_slot_from_its_start() {
         * (len / plen) as usize;
     assert_eq!(snap["notes"].as_array().unwrap().len(), per_loop);
     // A note on pattern step 0 now sounds on clock steps 4, 4 + plen, …
-    let starts: Vec<u64> = snap["notes"]
+    let starts: Vec<f64> = snap["notes"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|n| n["start"].as_u64().unwrap())
+        .map(|n| n["start"].as_f64().unwrap())
         .collect();
     if pat.notes.values().flatten().any(|n| n.start == 0.0) {
-        assert!(starts.contains(&(4 % plen)));
+        assert!(starts.contains(&((4 % plen) as f64)));
     }
     playback(&p, &live, 37).unwrap();
 }

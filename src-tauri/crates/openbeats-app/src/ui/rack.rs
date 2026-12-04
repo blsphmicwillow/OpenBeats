@@ -10,6 +10,7 @@ use gpui::{
     SharedString,
 };
 use openbeats_app::presets;
+use openbeats_app::step_logic::{self, StepPatch, CHANCE_PRESETS, CONDITION_PRESETS};
 
 /// A value you drag up or down, shown as text.
 pub fn drag_value(
@@ -117,6 +118,188 @@ impl Studio {
         )
         .with_priority(1)
         .into_any_element()
+    }
+
+    /// Right-click on a step: chance, ratchet and condition for a lit step
+    /// (each opens its list in place), then the channel-wide actions.
+    fn step_menu(&self, index: usize, step: u32, cx: &Context<Self>) -> gpui::AnyElement {
+        const RATCHETS: [u32; 6] = [1, 2, 3, 4, 6, 8];
+        let Some(ch) = self.project.channels.get(index) else {
+            return div().into_any_element();
+        };
+        let id = ch.id.clone();
+        let note = self.project.step_note(&ch.id, step).cloned();
+        let sep = || {
+            div()
+                .h(px(1.))
+                .my(px(3.))
+                .bg(rgb(tok::BORDER()))
+                .into_any_element()
+        };
+        let mark = |on: bool| if on { "✓ " } else { "" };
+        let rid = |k: String| SharedString::from(format!("stm-{index}-{step}-{k}"));
+        let set = |patch: StepPatch| {
+            let id = id.clone();
+            move |this: &mut Studio, cx: &mut Context<Studio>| {
+                this.open_menu = None;
+                let id = id.clone();
+                this.edit(None, cx, move |p| p.set_step_logic(&id, step, patch));
+            }
+        };
+        let sub = match self.open_menu {
+            Some(Menu::StepSub(_, _, which)) => Some(which),
+            _ => None,
+        };
+        let mut items = Vec::new();
+        match (sub, &note) {
+            (Some(0), Some(n)) => {
+                let cur = step_logic::chance(n);
+                for v in CHANCE_PRESETS {
+                    items.push(Self::menu_row(
+                        rid(format!("c{v}")),
+                        format!("{}{}%", mark((cur - v).abs() < 0.001), (v * 100.0).round()),
+                        false,
+                        cx,
+                        set(StepPatch {
+                            chance: Some(v),
+                            ..Default::default()
+                        }),
+                    ));
+                }
+            }
+            (Some(1), Some(n)) => {
+                let cur = step_logic::ratchet(n);
+                for v in RATCHETS {
+                    let label = if v == 1 {
+                        self.tr("Off").to_string()
+                    } else {
+                        format!("×{v}")
+                    };
+                    items.push(Self::menu_row(
+                        rid(format!("r{v}")),
+                        format!("{}{label}", mark(cur == v)),
+                        false,
+                        cx,
+                        set(StepPatch {
+                            ratchet: Some(v),
+                            ..Default::default()
+                        }),
+                    ));
+                }
+            }
+            (Some(_), Some(n)) => {
+                let cur = step_logic::condition(n);
+                items.push(Self::menu_row(
+                    rid("always".into()),
+                    format!("{}{}", mark(cur.is_none()), self.tr("Always")),
+                    false,
+                    cx,
+                    set(StepPatch {
+                        cond: Some(None),
+                        ..Default::default()
+                    }),
+                ));
+                items.push(sep());
+                for (k, of) in CONDITION_PRESETS {
+                    items.push(Self::menu_row(
+                        rid(format!("k{k}-{of}")),
+                        format!(
+                            "{}{}",
+                            mark(cur == Some((k, of))),
+                            self.trf(
+                                "Loop {n} of {of}",
+                                &[("n", k.to_string()), ("of", of.to_string())]
+                            )
+                        ),
+                        false,
+                        cx,
+                        set(StepPatch {
+                            cond: Some(Some((k, of))),
+                            ..Default::default()
+                        }),
+                    ));
+                }
+            }
+            _ => {
+                if let Some(n) = &note {
+                    let open_sub = |which: u8| {
+                        move |this: &mut Studio, cx: &mut Context<Studio>| {
+                            this.open_menu = Some(Menu::StepSub(index, step, which));
+                            cx.notify();
+                        }
+                    };
+                    let cond = step_logic::condition(n).map_or_else(
+                        || self.tr("Always").to_string(),
+                        |(k, of)| format!("{k}:{of}"),
+                    );
+                    items.push(Self::menu_row(
+                        rid("chance".into()),
+                        format!(
+                            "{}: {}% ›",
+                            self.tr("Chance"),
+                            (step_logic::chance(n) * 100.0).round()
+                        ),
+                        false,
+                        cx,
+                        open_sub(0),
+                    ));
+                    items.push(Self::menu_row(
+                        rid("ratchet".into()),
+                        format!("{}: ×{} ›", self.tr("Ratchet"), step_logic::ratchet(n)),
+                        false,
+                        cx,
+                        open_sub(1),
+                    ));
+                    items.push(Self::menu_row(
+                        rid("cond".into()),
+                        format!("{}: {cond} ›", self.tr("Condition")),
+                        false,
+                        cx,
+                        open_sub(2),
+                    ));
+                    let reset = Self::menu_row(
+                        rid("reset".into()),
+                        self.tr("Reset step"),
+                        false,
+                        cx,
+                        set(StepPatch::RESET),
+                    );
+                    items.push(if step_logic::label(n).is_empty() {
+                        div().opacity(0.4).child(reset).into_any_element()
+                    } else {
+                        reset
+                    });
+                    items.push(sep());
+                }
+                items.push(Self::menu_row(
+                    rid("reroll".into()),
+                    self.tr("Re-roll chance steps"),
+                    false,
+                    cx,
+                    |this, cx| {
+                        this.open_menu = None;
+                        let seed = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(7, |d| d.subsec_nanos());
+                        this.edit(None, cx, move |p| p.reroll_chance(seed));
+                        this.status = this.tr("Chance steps re-rolled");
+                    },
+                ));
+                let clear_id = id.clone();
+                items.push(Self::menu_row(
+                    rid("clear".into()),
+                    self.tr("Clear notes in this pattern"),
+                    true,
+                    cx,
+                    move |this, cx| {
+                        this.open_menu = None;
+                        let id = clear_id.clone();
+                        this.edit(None, cx, move |p| p.clear_channel_steps(&id))
+                    },
+                ));
+            }
+        }
+        self.popup("step-menu", items, cx)
     }
 
     /// One `.ctx-menu` row.
@@ -499,10 +682,26 @@ impl Studio {
             } else {
                 tok::PANEL()
             };
+            let open = self.open_menu;
             let cells = (0..steps).map(|step| {
                 let on = self.project.step_on(&ch.id, step);
+                let note = self.project.step_note(&ch.id, step);
+                let logic = note.map(step_logic::label).unwrap_or_default();
+                let chance = note.map_or(1.0, step_logic::chance);
+                let tag = note.filter(|_| !logic.is_empty()).map(|n| {
+                    if step_logic::ratchet(n) > 1 {
+                        format!("×{}", step_logic::ratchet(n))
+                    } else if step_logic::condition(n).is_some() {
+                        "◐".to_string()
+                    } else {
+                        "%".to_string()
+                    }
+                });
                 let here = play_step == Some(step);
-                let bg = if on {
+                let bg = if on && !logic.is_empty() {
+                    // The lit part shows the chance (`.step.on.has-logic`).
+                    style::mix(color, tok::BG(), 0.35)
+                } else if on {
                     color
                 } else if here {
                     style::mix(tok::PLAYHEAD(), tok::BG(), 0.16)
@@ -536,13 +735,50 @@ impl Studio {
                         }])
                     })
                     .cursor_pointer()
+                    .relative()
                     .hover(|s| s.border_color(rgb(style::mix(tok::ACCENT(), tok::BORDER(), 0.6))))
+                    .when(on && !logic.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .bottom_0()
+                                .h(gpui::relative(chance as f32))
+                                .bg(rgb(color)),
+                        )
+                    })
+                    .when_some(tag, |d, tag| {
+                        d.child(
+                            div()
+                                .absolute()
+                                .top(px(-1.))
+                                .right(px(0.))
+                                .text_size(px(7.))
+                                .line_height(px(8.))
+                                .font_weight(gpui::FontWeight::BOLD)
+                                .text_color(rgb(tok::TEXT()))
+                                .child(tag),
+                        )
+                    })
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, _, cx| {
                             let id = id.clone();
                             this.edit(None, cx, move |p| p.toggle_step(&id, step))
                         }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, _, _, cx| {
+                            this.open_menu = Some(Menu::Step(index, step));
+                            cx.stop_propagation();
+                            cx.notify();
+                        }),
+                    )
+                    .when(
+                        matches!(open, Some(Menu::Step(i, s)) | Some(Menu::StepSub(i, s, _)) if i == index && s == step),
+                        |d| d.child(self.step_menu(index, step, cx)),
                     )
             });
             let flag = |solo: bool| {

@@ -29,5 +29,6 @@ pub mod settings;
 pub mod slicer;
 pub mod snapshots;
 pub mod stems;
+pub mod step_logic;
 pub mod themes;
 pub mod track_folders;

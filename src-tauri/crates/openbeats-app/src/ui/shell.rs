@@ -26,6 +26,10 @@ pub enum Menu {
     AddChannel,
     AddLinked,
     Channel(usize),
+    /// A step's menu (channel index, step); `StepSub` adds which flyout:
+    /// 0 chance, 1 ratchet, 2 condition.
+    Step(usize, u32),
+    StepSub(usize, u32, u8),
     Instrument,
     Route,
     TopAdd,

@@ -581,21 +581,31 @@ pub fn snapshot_json(project: &Project, live: &Live, clock: u64) -> Value {
             continue;
         };
         let plen = project.pattern_steps(&slot.pattern).max(1) as u64;
-        // A pattern step k sounds whenever (clock - start) % plen == k.
-        for channel in &project.channels {
-            if !project.channel_audible(&channel.id) {
-                continue;
+        // Each pass of the pattern starts on a loop position b with
+        // (b - start) % plen == 0. Its loop number is counted from the
+        // session step that position stands for in the current cycle, and
+        // step logic resolves per pass with the web app's `s{track}` key.
+        let key = format!("s{track}");
+        let base = clock - clock % len as u64;
+        let first = (slot.start % plen) as i64 - plen as i64;
+        let mut begin = first;
+        while begin < len as i64 {
+            let mut at_clock = base as i64 + begin;
+            if at_clock < slot.start as i64 {
+                at_clock += len as i64;
             }
-            for n in pattern.notes.get(&channel.id).into_iter().flatten() {
-                let k = ((n.start * 4.0).round() / 4.0).round() as u64 % plen;
-                let first = (k + slot.start) % plen;
-                let mut at = first;
-                while at < len as u64 {
-                    notes.push(json!({"channel": channel.id, "pitch": n.pitch.round().clamp(0.0, 127.0) as u8,
-                        "start": at, "len": n.len, "vel": n.vel, "gain": 1, "pan": 0}));
-                    at += plen;
+            let iteration = (at_clock - slot.start as i64).div_euclid(plen as i64);
+            for (channel, n) in crate::playback::resolved_pattern(project, pattern, iteration, &key)
+            {
+                let at = begin as f64 + n.start;
+                if at >= 0.0 && at < len as f64 {
+                    notes.push(
+                        json!({"channel": channel, "pitch": n.pitch.round().clamp(0.0, 127.0) as u8,
+                        "start": at, "len": n.len, "vel": n.vel, "gain": 1, "pan": 0}),
+                    );
                 }
             }
+            begin += plen as i64;
         }
     }
     snap["steps"] = json!(len);

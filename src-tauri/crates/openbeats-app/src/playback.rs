@@ -6,7 +6,8 @@
 //! Not yet ported: playlist audio clips (they need the media cache) and
 //! frozen strips, which play live until the freeze port lands.
 
-use crate::model::{Project, Strip, STEPS_PER_BAR};
+use crate::model::{Note, Project, Strip, STEPS_PER_BAR};
+use crate::step_logic;
 use openbeats_audio::sequencer::PlaybackProject;
 use serde_json::{json, Value};
 
@@ -135,25 +136,89 @@ fn mixer_strip(strip: &Strip) -> Value {
 }
 
 /// Snapshot of the current pattern looping from `start_step`, as JSON.
+/// `eventsAtPatternStep`: (channel, note, offset inside the step) for every
+/// audible note that starts in `step`, after step logic for loop `iteration`.
+pub fn events_at_pattern_step<'a>(
+    project: &'a Project,
+    pattern: &crate::model::Pattern,
+    step: u32,
+    iteration: i64,
+    key: &str,
+) -> Vec<(&'a str, Note, f64)> {
+    let seed = step_logic::seed(project);
+    let mut out = Vec::new();
+    for channel in &project.channels {
+        if !project.channel_audible(&channel.id) {
+            continue;
+        }
+        let Some(list) = pattern.notes.get(&channel.id) else {
+            continue;
+        };
+        for n in step_logic::resolve_notes(list, iteration, seed, key) {
+            // Float noise next to a grid line snaps onto it.
+            let near = n.start.round();
+            let start = if (n.start - near).abs() < 0.001 {
+                near
+            } else {
+                n.start
+            };
+            let offset = start - step as f64;
+            if offset > -0.001 && offset < 0.999 {
+                out.push((
+                    channel.id.as_str(),
+                    n,
+                    if offset > 0.001 { offset } else { 0.0 },
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// Every audible note of `pattern` on loop `iteration`, after step logic,
+/// with starts snapped onto the grid when within float noise of it.
+pub fn resolved_pattern<'a>(
+    project: &'a Project,
+    pattern: &crate::model::Pattern,
+    iteration: i64,
+    key: &str,
+) -> Vec<(&'a str, Note)> {
+    let seed = step_logic::seed(project);
+    let mut out = Vec::new();
+    for channel in &project.channels {
+        if !project.channel_audible(&channel.id) {
+            continue;
+        }
+        for mut n in pattern
+            .notes
+            .get(&channel.id)
+            .map(|l| step_logic::resolve_notes(l, iteration, seed, key))
+            .unwrap_or_default()
+        {
+            let near = n.start.round();
+            if (n.start - near).abs() < 0.001 {
+                n.start = near;
+            }
+            out.push((channel.id.as_str(), n));
+        }
+    }
+    out
+}
+
 pub fn pattern_snapshot_json(project: &Project, start_step: u32) -> Value {
-    let steps = project.pattern_steps(&project.current_pattern);
+    // Chance steps and trig conditions change from loop to loop, which the
+    // engine does not know about: send enough loops unrolled to repeat.
+    let len = project.pattern_steps(&project.current_pattern);
+    let loops = step_logic::unroll_loops(project.current_pattern());
+    let steps = len * loops;
     let mut notes = Vec::new();
     if let Some(pattern) = project.current_pattern() {
-        // Step order, then channel order, matching eventsAtPatternStep.
         for step in 0..steps {
-            for channel in &project.channels {
-                if !project.channel_audible(&channel.id) {
-                    continue;
-                }
-                for n in pattern.notes.get(&channel.id).into_iter().flatten() {
-                    let start = (n.start * 4.0).round() / 4.0;
-                    if (start - step as f64).abs() < 0.001 {
-                        notes.push(
-                            json!({"channel": channel.id, "pitch": midi(n.pitch), "start": step,
-                            "len": n.len, "vel": n.vel, "gain": 1, "pan": 0}),
-                        );
-                    }
-                }
+            for e in events_at_pattern_step(project, pattern, step % len, (step / len) as i64, "") {
+                notes.push(
+                    json!({"channel": e.0, "pitch": midi(e.1.pitch), "start": step as f64 + e.2,
+                    "len": e.1.len, "vel": e.1.vel, "gain": 1, "pan": 0}),
+                );
             }
         }
     }
@@ -177,6 +242,43 @@ pub fn pattern_snapshot_json(project: &Project, start_step: u32) -> Value {
         "mixer": {"strips": project.strips.iter().map(mixer_strip).collect::<Vec<_>>()},
         "patterns": [],
     })
+}
+
+/// `unrollClipPatterns`: for each clip whose pattern uses step logic, a
+/// private pattern covering the whole clip with every loop resolved, keyed
+/// by the clip id. Its id is `{pattern}~{clip}`.
+pub fn unroll_clip_patterns(project: &Project) -> Vec<(String, crate::model::Pattern)> {
+    let seed = step_logic::seed(project);
+    let mut out = Vec::new();
+    for clip in &project.clips {
+        let Some(pattern) = project.pattern(&clip.pattern) else {
+            continue;
+        };
+        if !step_logic::pattern_has_step_logic(pattern) {
+            continue;
+        }
+        let len = project.pattern_steps(&pattern.id) as f64;
+        let stretch = clip.stretch.filter(|s| *s > 0.05).unwrap_or(1.0);
+        let cycles = (clip.len / (len * stretch)).ceil().max(1.0) as u32;
+        let mut p = pattern.clone();
+        p.id = format!("{}~{}", pattern.id, clip.id);
+        p.bars = pattern.bars * cycles;
+        for (channel, list) in p.notes.iter_mut() {
+            let source = &pattern.notes[channel];
+            *list = (0..cycles)
+                .flat_map(|cycle| {
+                    step_logic::resolve_notes(source, cycle as i64, seed, &clip.id)
+                        .into_iter()
+                        .map(move |mut n| {
+                            n.start += cycle as f64 * len;
+                            n
+                        })
+                })
+                .collect();
+        }
+        out.push((clip.id.clone(), p));
+    }
+    out
 }
 
 /// Song length in steps (`songLengthSteps`): whole bars, at least four, and
@@ -250,12 +352,18 @@ pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
     if project.clips.is_empty() {
         return snap;
     }
+    let unrolled = unroll_clip_patterns(project);
     let clips: Vec<Value> = project
         .clips
         .iter()
         .map(|c| {
             let stretch = c.stretch.filter(|s| *s > 0.05).unwrap_or(1.0);
-            json!({"id": c.id, "pattern": c.pattern, "track": c.track, "start": c.start, "len": c.len,
+            let pattern = if unrolled.iter().any(|(id, _)| id == &c.id) {
+                format!("{}~{}", c.pattern, c.id)
+            } else {
+                c.pattern.clone()
+            };
+            json!({"id": c.id, "pattern": pattern, "track": c.track, "start": c.start, "len": c.len,
                 "gain": c.gain.unwrap_or(1.0), "pan": c.pan.unwrap_or(0.0), "pitch": c.pitch.unwrap_or(0.0).round() as i32,
                 "stretch": stretch, "fade_in": c.fade_in.unwrap_or(0.0), "fade_out": c.fade_out.unwrap_or(0.0),
                 "muted": project.tracks.get(c.track).is_some_and(|t| t.mute)})
@@ -264,6 +372,7 @@ pub fn song_snapshot_json(project: &Project, start_step: u32) -> Value {
     let patterns: Vec<Value> = project
         .patterns
         .iter()
+        .chain(unrolled.iter().map(|(_, p)| p))
         .map(|p| {
             let notes: Vec<Value> = p
                 .notes

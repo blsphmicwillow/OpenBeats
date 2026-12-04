@@ -592,10 +592,21 @@ impl Studio {
                         if studio.session_on {
                             studio.session_tick(snap.step, cx);
                         }
-                        if snap.step != studio.step {
+                        // Pattern mode may send several loops unrolled (step
+                        // chance and conditions); show the place in the pattern.
+                        let step = if studio.song_mode || studio.session_on {
+                            snap.step
+                        } else {
+                            snap.step
+                                % studio
+                                    .project
+                                    .pattern_steps(&studio.project.current_pattern)
+                                    .max(1)
+                        };
+                        if step != studio.step {
                             studio.note_step_advanced();
                         }
-                        studio.step = snap.step;
+                        studio.step = step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
                         // Meters fall at ~20 dB/s rather than snapping to zero.
                         for m in studio.strip_peaks.values_mut() {
