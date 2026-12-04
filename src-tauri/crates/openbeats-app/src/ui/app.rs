@@ -219,6 +219,9 @@ pub struct Studio {
     pub song_mode: bool,
     pub step: u32,
     pub peak: f32,
+    /// Audio engine load (average, worst block), 0..1; None before the
+    /// engine has reported.
+    pub dsp_load: Option<(f32, f32)>,
     /// Decaying peak per mixer strip id.
     pub strip_peaks: std::collections::HashMap<u32, f32>,
     pub status: SharedString,
@@ -344,6 +347,7 @@ impl Studio {
             song_mode: false,
             step: 0,
             peak: 0.0,
+            dsp_load: None,
             strip_peaks: Default::default(),
             status: SharedString::default(),
             focus: cx.focus_handle(),
@@ -608,6 +612,7 @@ impl Studio {
                         }
                         studio.step = step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
+                        studio.dsp_load = Some((snap.dsp_load, snap.dsp_peak));
                         // Meters fall at ~20 dB/s rather than snapping to zero.
                         for m in studio.strip_peaks.values_mut() {
                             *m *= 0.85;

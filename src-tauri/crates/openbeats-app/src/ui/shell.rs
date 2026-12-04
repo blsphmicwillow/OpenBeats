@@ -58,6 +58,55 @@ pub enum Menu {
 }
 
 impl Studio {
+    /// `.cpu-meter`: the share of each buffer period the engine spends
+    /// rendering. Green below 60%, amber below 90%, red above.
+    fn cpu_meter(&self, (avg, peak): (f32, f32)) -> impl IntoElement {
+        let pct = (avg * 100.0).round();
+        let worst = avg.max(peak);
+        let fill = if worst >= 0.9 {
+            0xe05252
+        } else if worst >= 0.6 {
+            0xe0a83a
+        } else {
+            0x4caf7a
+        };
+        div()
+            .id("cpu-meter")
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(4.))
+            .text_size(px(10.))
+            .text_color(rgb(tok::DIM()))
+            .child(self.tr("DSP"))
+            .child(
+                div()
+                    .relative()
+                    .w(px(28.))
+                    .h(px(5.))
+                    .rounded(px(3.))
+                    .overflow_hidden()
+                    .bg(style::alpha(0xffffff, 0.1))
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .bottom_0()
+                            .w(px(28. * (avg.clamp(0.0, 1.0))))
+                            .bg(rgb(fill)),
+                    ),
+            )
+            .child(
+                div()
+                    .min_w(px(26.))
+                    .flex()
+                    .justify_end()
+                    .when(worst >= 0.9, |d| d.text_color(rgb(0xe05252)))
+                    .child(format!("{pct}%")),
+            )
+    }
+
     pub(crate) fn menu_items(
         &self,
         menu: Menu,
@@ -566,6 +615,7 @@ impl Studio {
                                 cx.notify();
                             })),
                     )
+                    .when_some(self.dsp_load, |d, load| d.child(self.cpu_meter(load)))
                     .child(
                         style::knob(
                             "master",
