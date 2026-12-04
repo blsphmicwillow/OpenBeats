@@ -113,15 +113,24 @@ impl Studio {
     ) -> Vec<(&'static str, Option<&'static str>, MenuAction)> {
         use MenuAction::*;
         match menu {
-            Menu::File => vec![
-                ("New project", Some("Ctrl+N"), New),
-                ("Open project…", Some("Ctrl+O"), Open),
-                ("Save project", Some("Ctrl+S"), Save),
-                ("Save project as…", Some("Ctrl+Shift+S"), SaveAs),
-                ("Export audio…", Some("Ctrl+R"), Export),
-                ("Export stems…", None, Stems),
-                ("Import audio…", None, ImportAudio),
-            ],
+            Menu::File => {
+                let mut items = vec![
+                    ("New project", Some("Ctrl+N"), New),
+                    ("Open project…", Some("Ctrl+O"), Open),
+                    ("Save project", Some("Ctrl+S"), Save),
+                    ("Save project as…", Some("Ctrl+Shift+S"), SaveAs),
+                    ("Collect & save with media…", None, Collect),
+                ];
+                if self.missing_media > 0 {
+                    items.push(("Relink missing media…", None, Relink));
+                }
+                items.extend([
+                    ("Export audio…", Some("Ctrl+R"), Export),
+                    ("Export stems…", None, Stems),
+                    ("Import audio…", None, ImportAudio),
+                ]);
+                items
+            }
             Menu::Edit => vec![
                 ("Undo", Some("Ctrl+Z"), UndoIt),
                 ("Redo", Some("Ctrl+Shift+Z"), RedoIt),
@@ -173,6 +182,8 @@ impl Studio {
             Marker => self.add_marker(&AddMarker, w, cx),
             View(tab) => self.tab = tab,
             CaptureMidi => self.capture_midi(cx),
+            Collect => self.collect_and_save(cx),
+            Relink => self.relink_media(cx),
             Detach(tab) => self.detach(tab, cx),
             ToggleBrowser => self.show_browser = !self.show_browser,
             ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
@@ -198,6 +209,7 @@ impl Studio {
             anchored().child(
                 div()
                     .id(SharedString::from(format!("menu-{menu:?}")))
+                    .occlude()
                     .mt(px(30.))
                     .min_w(px(200.))
                     .py(px(4.))
@@ -1068,6 +1080,8 @@ pub enum MenuAction {
     NewPattern,
     ClonePattern,
     CaptureMidi,
+    Collect,
+    Relink,
 }
 
 const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");

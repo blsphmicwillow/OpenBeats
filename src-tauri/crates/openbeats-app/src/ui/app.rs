@@ -222,6 +222,8 @@ pub struct Studio {
     /// Audio engine load (average, worst block), 0..1; None before the
     /// engine has reported.
     pub dsp_load: Option<(f32, f32)>,
+    /// Media files the open project uses that this computer does not have.
+    pub missing_media: usize,
     /// Decaying peak per mixer strip id.
     pub strip_peaks: std::collections::HashMap<u32, f32>,
     pub status: SharedString,
@@ -351,6 +353,7 @@ impl Studio {
             step: 0,
             peak: 0.0,
             dsp_load: None,
+            missing_media: 0,
             strip_peaks: Default::default(),
             status: SharedString::default(),
             focus: cx.focus_handle(),
@@ -667,6 +670,7 @@ impl Studio {
             let _ = self.settings.save();
         }
         self.path = path;
+        self.missing_media = openbeats_app::bundle::missing_media(&self.project).len();
         self.push_playback();
     }
 
@@ -679,19 +683,132 @@ impl Studio {
     }
 
     pub fn open_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        let loaded = std::fs::read_to_string(&path)
+        // A .obeatspack bundle brings its media; it is not saved over.
+        let loaded = std::fs::read(&path)
             .map_err(|e| e.to_string())
-            .and_then(|text| ProjectFile::parse(&text));
+            .and_then(|bytes| {
+                if openbeats_app::bundle::is_zip(&bytes) {
+                    openbeats_app::bundle::open(&bytes).map(|(p, n)| (p, Some(n)))
+                } else {
+                    ProjectFile::parse(&String::from_utf8_lossy(&bytes)).map(|f| (f.project, None))
+                }
+            });
         match loaded {
-            Ok(file) => {
-                self.status = format!("{} {}", self.tr("Opened"), path.display()).into();
-                self.load(file.project, Some(path));
+            Ok((project, bundled)) => {
+                self.status = match bundled {
+                    Some(n) if n > 0 => self.trf(
+                        "Opened “{name}” with {count} media files",
+                        &[("name", project.name.clone()), ("count", n.to_string())],
+                    ),
+                    _ => format!("{} {}", self.tr("Opened"), path.display()).into(),
+                };
+                let keep = bundled.is_none().then_some(path);
+                self.load(project, keep);
+                self.check_media();
             }
             Err(err) => {
                 self.status = format!("{}: {err}", self.tr("Could not open the project")).into()
             }
         }
         cx.notify();
+    }
+
+    /// Counts the open project's missing media and says how to find it.
+    pub fn check_media(&mut self) {
+        self.missing_media = openbeats_app::bundle::missing_media(&self.project).len();
+        if self.missing_media > 0 {
+            self.status = self.trf(
+                "{count} media files are missing. File → Relink missing media… finds them.",
+                &[("count", self.missing_media.to_string())],
+            );
+        }
+    }
+
+    /// Collect & Save: one .obeatspack with the project and its media.
+    pub fn collect_and_save(&mut self, cx: &mut Context<Self>) {
+        let name = format!(
+            "{}.{}",
+            safe_name(&self.project.name),
+            openbeats_app::bundle::EXTENSION
+        );
+        let dir = self
+            .path
+            .as_ref()
+            .and_then(|p| p.parent().map(PathBuf::from))
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        let picked = cx.prompt_for_new_path(&dir, Some(&name));
+        let project = self.project.clone();
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = picked.await else {
+                return;
+            };
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let built = openbeats_app::bundle::build(&project)?;
+                    std::fs::write(&path, &built.zip).map_err(|e| e.to_string())?;
+                    Ok::<_, String>(built)
+                })
+                .await;
+            this.update(cx, |s, cx| {
+                s.status = match result {
+                    Ok(b) if b.missing.is_empty() => s.trf(
+                        "Saved with {count} media files",
+                        &[("count", (b.media + b.samples).to_string())],
+                    ),
+                    Ok(b) => s.trf(
+                        "Saved with {count} media files; {missing} could not be found",
+                        &[
+                            ("count", (b.media + b.samples).to_string()),
+                            ("missing", b.missing.len().to_string()),
+                        ],
+                    ),
+                    Err(e) => format!("{}: {e}", s.tr("Could not save the project")).into(),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Points missing media at chosen files, matched by file name.
+    pub fn relink_media(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            this.update(cx, |s, cx| {
+                let mut found = 0;
+                s.edit(None, cx, |p| {
+                    found = openbeats_app::bundle::relink(p, &paths)
+                });
+                s.missing_media = openbeats_app::bundle::missing_media(&s.project).len();
+                s.status = if s.missing_media > 0 {
+                    s.trf(
+                        "Relinked {count}; {left} still missing",
+                        &[
+                            ("count", found.to_string()),
+                            ("left", s.missing_media.to_string()),
+                        ],
+                    )
+                } else {
+                    s.trf(
+                        "Relinked {count} media files",
+                        &[("count", found.to_string())],
+                    )
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     pub fn open_project(&mut self, _: &OpenProject, _: &mut Window, cx: &mut Context<Self>) {
