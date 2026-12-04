@@ -5,7 +5,9 @@ whoever picks the work up next, person or agent. Read it together with
 `docs/GPUI_PORT.md`, which explains the plan and how to run the app. The
 parity table in that file is out of date; the lists below replace it.
 
-Last updated 2026-12-04, at commit `7cc8c4a` on `feat/gpui-port`.
+Last updated 2026-12-04 on `feat/gpui-port` (after the automation editor, `63bb4d3`).
+An earlier handoff named commit `bc60198`; no such commit exists on any branch
+or on GitHub, so ignore that reference.
 
 ## The goal, in the owner's words
 
@@ -21,10 +23,8 @@ labels.
 
 ## Branches and pull requests
 
-- Work happens on **`feat/gpui-port`**. It holds 33 commits that are not on
-  `main`.
-- `main` has 7 commits that are not on this branch: #65–#70 and #60. They are
-  web features the GPUI app does not have yet (see "Not ported yet").
+- Work happens on **`feat/gpui-port`**. It holds 45 commits that are not on
+  `main` and is up to date with `main` (it already contains #60 and #65–#70).
 - There is an older stacked chain of open PRs, each based on the one before:
   - [#61](https://github.com/blsphmicwillow/OpenBeats/pull/61) `feat/gpui-foundation` → `main`
   - [#62](https://github.com/blsphmicwillow/OpenBeats/pull/62) `feat/gpui-editors` → #61
@@ -145,65 +145,63 @@ screenshot it with Playwright.
 
 These match the web look unless a note says otherwise.
 
-- Frame: top bar, browser | rack | tabbed workspace, hint bar and status bar.
-- Charcoal theme plus all 11 web themes, a custom theme editor, and theme
-  import/export as JSON.
-- Channel rack: steps, step graph, sample channels, linked channels, the
-  channel inspector and presets.
-- Piano roll, with tools, chord stamps, ghost notes, the clipboard and scale
-  highlighting.
-- Playlist:
-  - pattern and audio clips, tracks, markers, loop and song playback;
-  - the slicer, clip DSP (stretch, pitch, amplify, denoise, invert, DC,
-    spectral editor) and stem separation;
-  - waveforms drawn from a multi-level overview (`media::Overview`).
-- Mixer:
-  - strips with dB-scaled live meters for every strip;
-  - inserts, effect cards, sends, routing, sidechain ducking, freeze and MIDI
-    learn;
-  - **folders** (`mixer_folders.rs`: header, M/S/freeze, rename, colour,
-    collapse, delete).
-- Session view, History with snapshot diffing, Changelog (parsed from
-  `CHANGELOG.md`), and the master analyzer with the reference track.
-- Export to WAV/FLAC, stem export, audio and MIDI recording, and count-in.
-- Settings dialog: Appearance, Workflow, Keyboard, Audio and Open source.
-  Knob drag modes (vertical or both; Shift for fine steps), autosave every N
-  minutes, and recent projects.
-- Command palette (Ctrl+K), Settings (F11), crash recovery, and detachable
+- Frame: top bar (with the web's width breakpoints, so the right-hand actions
+  stay on screen at 1440 px), browser | rack | tabbed workspace, hint bar and
+  status bar.
+- Charcoal plus all 11 web themes, the custom theme editor, theme import/export.
+- Channel rack: steps, step graph, sample and linked channels, the channel
+  inspector, presets, and per-step **chance, ratchets and conditions**
+  (`step_logic.rs`; the hash matches the web values, see `tests/step_logic.rs`).
+- Piano roll with tools, chord stamps, ghost notes, clipboard, scale highlight
+  and **groove** extract/apply (`groove.rs`).
+- Playlist: pattern and audio clips, **track folders**, markers, loop and song
+  playback, the slicer, clip DSP, spectral editor and stem separation.
+- Mixer: strips with live meters, inserts, effect cards, sends, routing,
+  sidechain ducking, freeze, MIDI learn, folders, and the **automation editor**
+  (`automation.rs`, `ui/automation.rs`: volume and pan lanes, presets,
+  linear/hold/smooth segments).
+- Session view with **follow actions** and **Capture to Playlist**.
+- History with snapshot diffs, Changelog tab, master analyzer with reference.
+- Export to WAV/FLAC, stems, audio and MIDI recording, count-in, **MIDI
+  capture** (⟲ in the top bar), and **Collect & save** bundles with media
+  relink (`bundle.rs`).
+- **CPU meter** next to the master meter.
+- **Guided tour** (`ui/tour.rs`): 16 steps with spotlight, starts on first
+  launch, replays from Help ▸ Tutorial, "? tour" and the browser's TUTORIAL.
+- Settings, command palette (Ctrl+K), crash recovery, autosave, detachable
   Mixer and Piano roll windows.
+
+### Known approximations
+
+- Pan automation is saved and edited but the native engine plays only volume
+  lanes; the panel says so instead of the web's "Web Audio only" badge.
+- Session step-logic chance repeats with the snapshot loop.
+- A track stopped by a follow action is captured as ending on the boundary.
+- MIDI capture hears MIDI devices only; the GPUI app has no computer-keyboard
+  notes yet, although the tour text (copied from the web) mentions them.
+- The Help top-bar button opens the Help menu; the web opens the F1 manual.
 
 ## Not ported yet
 
-The list runs roughly in priority order.
+1. **CLAP plugin hosting** in the mixer (`ClapPluginEditor`, plugin library).
+2. **Dialogs:** MP3/OGG/M4A export with mastering, audio device selection, the
+   F1 manual/about dialog.
+3. **Pan automation in the engine** (`openbeats-audio` applies only `gain`).
+4. **Computer-keyboard note input** (needed by recording and MIDI capture).
+5. **Updater.** Blocked: the signed feed (`latest.json`, Tauri `updater`
+   plugin) only carries Tauri bundles, so a GPUI updater installing from it
+   would swap the GPUI app for the Tauri one. First publish GPUI packages in
+   `release.yml` and their own feed entries; then verify with the *public* key
+   from `tauri.conf.json` only. Never touch the private key.
+6. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
+   `pr.yml` but has not run yet; CI runs only on pull requests.
+7. **Cut over:** remove Tauri, React and the web build in a final PR.
 
-1. **Features that landed on `main` after this branch forked.** Merge `main`
-   into `feat/gpui-port` first; expect conflicts in `CHANGELOG.md` and the
-   test fixtures. Then port each feature from its web source:
-   - #65 step chance, ratchets and conditions (native timing parity is
-     already in `openbeats-audio`; check after merging);
-   - #66 playlist track folders and track moves;
-   - #67 portable projects: Collect & Save bundles, media reload, relink;
-   - #68 retrospective MIDI capture;
-   - #69 groove extraction and groove quantize;
-   - #70 audio engine load (CPU) meter;
-   - #60 Session follow actions and Capture to Playlist.
-2. **Mixer automation editor.** Strips already carry `automation` lanes in the
-   model and playback applies them. The UI to draw and edit them is missing.
-   The web source is `src/audio/automation.ts` and the automation UI in
-   `Mixer.tsx`/`Playlist.tsx`.
-3. **Help and the tutorial.** The web `Tutorial.tsx` has a 16-step guided
-   tour, already translated. The GPUI "? tour" and "TUTORIAL" buttons have
-   nothing behind them yet.
-4. **Updater.** The GPUI app should use the same signed feed as the Tauri
-   updater in `src-tauri/src/updater` and the shared code in
-   `openbeats-audio/src/update.rs`. Verify signatures with the *public* key
-   only. Never touch the private key.
-5. **CLAP plugin hosting** in the GPUI mixer, plus a few remaining dialogs:
-   MP3/OGG/M4A export with mastering, and audio device selection.
-6. **CI.** Add macOS and Windows build and test jobs for the GPUI app to
-   `.github/workflows`, and update `docs/GPUI_PORT.md`.
-7. **Cut over.** Once there is parity, remove Tauri, React and the web build.
-   This is a separate, final PR.
+### Not verified here
+
+The container has no audio device, so playback, meters, the CPU meter and the
+MIDI paths were never seen running. Everything visual listed above was checked
+in `gshot.sh` screenshots.
 
 ## Landing plan
 

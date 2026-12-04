@@ -54,31 +54,27 @@ gpui 0.2 depends on `xattr` 0.2, which no longer compiles against current
 
 ## Parity checklist
 
-> **Current status and next steps: see [GPUI_HANDOFF.md](GPUI_HANDOFF.md).** The table below is older.
-
-Each item is one or more pull requests. Done means the GPUI app matches the
-React app for that area, with tests.
+Current status, next steps and known gaps: [GPUI_HANDOFF.md](GPUI_HANDOFF.md).
 
 | Area | React source | GPUI |
 |---|---|---|
-| Project model, open/save `.obeats` (lossless) | `src/model/types.ts`, `store.ts` | Done |
-| Pattern and song playback snapshots, effect inserts, volume automation | `src/lib/nativeAudio.ts` | Done (audio clips and freeze to come) |
-| Top bar: play/stop, song/pattern, tempo and master drag, view tabs, undo/redo, open/save | `TopBar.tsx` | Done (menus, export, record to come) |
-| Channel rack: steps, mute, solo, volume, pan, add from presets, remove, clear, patterns (new, clone, delete, length) | `ChannelRack.tsx` | Done (sample channels, channel settings to come) |
-| Undo/redo and history snapshots | `store.ts`, `HistoryPanel.tsx` | Undo/redo done; snapshots to come |
-| Channel rack: step graph, chance/ratchets, channel settings, presets | `ChannelRack.tsx`, `StepGraph.tsx` | |
-| Piano roll and its tools (quantize, arpeggiate, chords, groove, capture) | `PianoRoll.tsx`, `src/model/*` | Editing, selection (box, toggle, group move), copy/paste/duplicate, scale highlight and the Tools menu (quantize, humanize, legato, chop, glue, strum, arpeggiate, flips, velocity ramps, snap to scale) done; chord stamps, ghost notes, groove and capture to come |
-| Playlist: tracks, folders, clips, audio clips, markers, song playback | `Playlist.tsx` | Pattern clips, tracks, mute/solo, loop, seek and song playback done; audio clips, folders, markers to come |
-| Session view: launcher, follow actions, capture | `SessionView.tsx` | |
-| Mixer: strips, sends, effects, sidechain, freeze, CLAP plugins | `Mixer.tsx`, `EffectEditor.tsx` | Faders, pan, mute, solo, routing shown, effect bypass done; effect editing, sends, sidechain, freeze, CLAP to come |
-| Browser: samples, packs, import, preview | `Browser.tsx` | |
-| Recording: MIDI input, MIDI learn, audio recording, count-in | `src/lib/midi*.ts` | |
-| Analyzer, reference track, CPU meter | `Analyzer.tsx` | |
-| Export: WAV/MP3, stems, project bundle | `ExportDialog.tsx` | WAV and FLAC of the song or pattern done (native offline render); MP3/OGG/M4A, stems, bundle to come |
-| Settings, audio devices, keymap, themes | `SettingsDialog.tsx` | Language and recent projects done |
-| Languages (13 locales) | `src/i18n` | Done: web dictionaries exported to `assets/i18n`, GPUI-only strings in `assets/i18n-gpui`, coverage test |
-| Tutorial, changelog tab, help | `Tutorial.tsx` | |
-| Crash recovery, autosave | `recovery.rs`, `store.ts` | |
-| Updater (same signed feed), installers in `release.yml` | `src-tauri/src/updater` | |
-| macOS and Windows CI for the GPUI app | `.github/workflows` | |
-| Remove Tauri, React and the web build | | |
+| Project model, open/save `.obeats` (lossless), bundles, relink | `src/model/types.ts`, `store.ts` | Done |
+| Playback snapshots, inserts, volume automation, step logic | `src/lib/nativeAudio.ts` | Done |
+| Top bar, menus, breakpoints, CPU meter, MIDI capture | `TopBar.tsx` | Done |
+| Channel rack: steps, step graph, chance/ratchets/conditions, settings, presets | `ChannelRack.tsx` | Done |
+| Undo/redo and History snapshots with diffs | `store.ts`, `HistoryPanel.tsx` | Done |
+| Piano roll: tools, chord stamps, ghosts, groove | `PianoRoll.tsx` | Done |
+| Playlist: tracks, folders, clips, audio clips, markers, clip DSP | `Playlist.tsx` | Done |
+| Session view: launcher, follow actions, capture | `SessionView.tsx` | Done |
+| Mixer: strips, folders, sends, effects, sidechain, freeze, MIDI learn, automation | `Mixer.tsx` | Done; CLAP plugins not yet |
+| Browser: samples, packs, import, preview | `BrowserPanel.tsx` | Done |
+| Recording: MIDI input, audio, count-in | `src/lib/midi*.ts` | Done |
+| Analyzer and reference track | `Analyzer.tsx` | Done |
+| Export: WAV/FLAC, stems | `ExportDialog.tsx` | Done; MP3/OGG/M4A with mastering not yet |
+| Settings, themes, keymap | `SettingsDialog.tsx` | Done; audio device selection not yet |
+| Languages (13 locales) | `src/i18n` | Done |
+| Tutorial, changelog tab, help menu | `Tutorial.tsx` | Done; the F1 manual dialog not yet |
+| Crash recovery, autosave | `recovery.rs`, `store.ts` | Done |
+| Updater (same signed feed) | `src-tauri/src/updater` | Blocked until GPUI packages are in the feed |
+| macOS and Windows CI | `.github/workflows/pr.yml` | Jobs added (`gpui-desktop`), not yet run |
+| Remove Tauri, React and the web build | | Not started |

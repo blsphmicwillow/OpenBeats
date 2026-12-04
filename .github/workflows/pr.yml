@@ -417,3 +417,30 @@ jobs:
       - name: Window builds
         working-directory: src-tauri/crates/openbeats-app
         run: cargo build --locked
+
+  gpui-desktop:
+    # The same GPUI app on macOS and Windows: the parity tests, then a
+    # type-check of the window code (Metal / DirectX backends).
+    name: GPUI app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri/crates/openbeats-app
+
+      - name: Model and playback parity tests
+        working-directory: src-tauri/crates/openbeats-app
+        run: cargo test --locked --no-default-features
+
+      - name: Window code compiles
+        working-directory: src-tauri/crates/openbeats-app
+        run: cargo check --locked --features ui
