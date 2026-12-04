@@ -1328,11 +1328,6 @@ export async function nativePlayChime(): Promise<boolean> {
   return (await nativeInvoke<null>('play_chime')) !== undefined;
 }
 
-/** Closes the native splash window. */
-export async function nativeCloseSplash(): Promise<boolean> {
-  if (!isNative()) return false;
-  return Boolean(await nativeInvoke<boolean>('close_splash'));
-}
 
 /** Decodes and previews a file on the separate preview stream. */
 export async function nativePreviewSample(

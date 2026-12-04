@@ -193,6 +193,10 @@ These match the web look unless a note says otherwise.
 
 ## Not ported yet
 
+The splash screen was removed from the web app as well; the GPUI window opens
+fast enough not to need one.
+
+
 1. **Signed updater.** Blocked: the signed feed (`latest.json`, Tauri `updater`
    plugin) only carries Tauri bundles, so a GPUI updater installing from it
    would swap the GPUI app for the Tauri one. First publish GPUI packages in
@@ -200,9 +204,7 @@ These match the web look unless a note says otherwise.
    from `tauri.conf.json` only. Never touch the private key.
 2. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
    `pr.yml` but has not run yet; CI runs only on pull requests.
-3. **Splash screen** (`SplashScreen.tsx`): the GPUI window opens fast enough
-   that it was left out.
-4. **Cut over:** remove Tauri, React and the web build in a final PR.
+3. **Cut over:** remove Tauri, React and the web build in a final PR.
 
 ### Not verified here
 

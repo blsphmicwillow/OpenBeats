@@ -20,20 +20,6 @@
         "resizable": true,
         "fullscreen": false,
         "dragDropEnabled": true
-      },
-      {
-        "label": "splash",
-        "url": "splash.html",
-        "title": "Synthra",
-        "width": 480,
-        "height": 320,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "center": true,
-        "skipTaskbar": true,
-        "shadow": false
       }
     ],
     "security": {

@@ -61,21 +61,6 @@ pub struct UpdateAssetInput {
 }
 
 /* ------------------------------------------------------------------ *
- * Splash window
- * ------------------------------------------------------------------ */
-
-/// Closes the native splash window once the main UI has mounted.
-#[tauri::command]
-pub fn close_splash(app: AppHandle) -> bool {
-    if let Some(window) = app.get_webview_window("splash") {
-        let _ = window.close();
-        true
-    } else {
-        false
-    }
-}
-
-/* ------------------------------------------------------------------ *
  * Suggestions webhook
  * ------------------------------------------------------------------ */
 

@@ -274,8 +274,7 @@ pub fn run() {
             recovery::recovery_flush,
             recovery::read_recovery,
             recovery::clear_recovery,
-            // Splash, export, suggestions and updates
-            system_commands::close_splash,
+            // Export, suggestions and updates
             system_commands::submit_suggestion,
             system_commands::check_for_updates,
             system_commands::perform_update,
