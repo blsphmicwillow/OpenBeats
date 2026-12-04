@@ -158,5 +158,6 @@
   "Piano roll in its own window": "在独立窗口中打开钢琴卷帘",
   "Separating “{name}” into stems…": "正在将“{name}”分离为分轨…",
   "Folder {n}": "文件夹 {n}",
-  "This folder has no strips that can be frozen": "此文件夹中没有可冻结的通道"
+  "This folder has no strips that can be frozen": "此文件夹中没有可冻结的通道",
+  "Transport": "走带控制"
 }

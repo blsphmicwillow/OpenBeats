@@ -158,5 +158,6 @@
   "Piano roll in its own window": "Piano roll dans sa propre fenêtre",
   "Separating “{name}” into stems…": "Séparation de « {name} » en stems…",
   "Folder {n}": "Dossier {n}",
-  "This folder has no strips that can be frozen": "Ce dossier n’a aucune tranche qui puisse être figée"
+  "This folder has no strips that can be frozen": "Ce dossier n’a aucune tranche qui puisse être figée",
+  "Transport": "Transport"
 }

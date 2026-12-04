@@ -155,6 +155,22 @@ impl Studio {
         }
         if !(self.recording && self.playing) {
             self.finish_take(cx);
+            use openbeats_app::midi_capture::{Event, Kind};
+            let kind = match ev {
+                MidiEvent::On { pitch, velocity } => Some(Kind::On {
+                    pitch,
+                    vel: velocity,
+                }),
+                MidiEvent::Off { pitch } => Some(Kind::Off { pitch }),
+                MidiEvent::Sustain { down } => Some(Kind::Pedal { down }),
+                MidiEvent::Cc { .. } => None,
+            };
+            if let Some(kind) = kind {
+                let step = self.playing.then(|| self.position_steps());
+                let time = self.capture_epoch.elapsed().as_secs_f64();
+                self.midi_capture.push(Event { kind, time, step });
+                cx.notify();
+            }
             return;
         }
         let at = self.position_steps();
@@ -168,6 +184,44 @@ impl Studio {
             MidiEvent::Cc { .. } => Vec::new(),
         };
         self.write_take(done, cx);
+    }
+
+    /// Retrospective capture: writes the last phrase played (recorded or
+    /// not) into the selected channel of the current pattern.
+    pub fn capture_midi(&mut self, cx: &mut Context<Self>) {
+        let phrase = openbeats_app::midi_capture::capture_notes(
+            self.midi_capture.phrase(4.0),
+            self.project.bpm,
+            self.capture_epoch.elapsed().as_secs_f64(),
+            1.0,
+        );
+        if phrase.notes.is_empty() {
+            self.status = self.tr(
+                "Nothing to capture yet. Play something on your MIDI or computer keyboard first.",
+            );
+            cx.notify();
+            return;
+        }
+        let Some(channel) = self
+            .selected_channel()
+            .or_else(|| self.project.channels.first().map(|c| c.id.clone()))
+        else {
+            return;
+        };
+        let name = self
+            .project
+            .channels
+            .iter()
+            .find(|c| c.id == channel)
+            .map(|c| c.name.clone())
+            .unwrap_or_default();
+        let mut written = 0;
+        self.edit(None, cx, |p| written = p.write_capture(&channel, &phrase));
+        self.midi_capture.clear();
+        self.status = self.trf(
+            "Captured {count} notes into {channel}",
+            &[("count", written.to_string()), ("channel", name)],
+        );
     }
 
     /// The first write of a take is one undo step; later writes join it.

@@ -16,6 +16,7 @@ pub mod history;
 pub mod i18n;
 pub mod media;
 pub mod midi;
+pub mod midi_capture;
 pub mod mixer_folders;
 pub mod model;
 pub mod note_tools;

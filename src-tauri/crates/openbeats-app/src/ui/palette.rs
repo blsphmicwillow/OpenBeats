@@ -80,6 +80,12 @@ impl Studio {
             hint: None,
             command: Command::Menu(MenuAction::View(Tab::Changelog)),
         });
+        out.push(Entry {
+            group: self.tr("Transport"),
+            label: self.tr("Capture the last phrase you played"),
+            hint: None,
+            command: Command::Menu(MenuAction::CaptureMidi),
+        });
         for p in &self.project.patterns {
             out.push(Entry {
                 group: self.tr("Pattern"),

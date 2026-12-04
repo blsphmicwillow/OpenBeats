@@ -158,5 +158,6 @@
   "Piano roll in its own window": "Пианоролл в отдельном окне",
   "Separating “{name}” into stems…": "Разделение «{name}» на стемы…",
   "Folder {n}": "Папка {n}",
-  "This folder has no strips that can be frozen": "В этой папке нет каналов, которые можно заморозить"
+  "This folder has no strips that can be frozen": "В этой папке нет каналов, которые можно заморозить",
+  "Transport": "Транспорт"
 }

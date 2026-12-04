@@ -289,6 +289,9 @@ pub struct Studio {
     pub midi: Option<super::midi_input::MidiIn>,
     pub recording: bool,
     pub take: Option<(openbeats_app::midi::Take, String, bool)>,
+    /// Everything played outside a recording, for retrospective capture.
+    pub midi_capture: openbeats_app::midi_capture::Buffer,
+    pub capture_epoch: std::time::Instant,
     pub step_at: Instant,
     pub midi_learn: Option<openbeats_app::midi::Target>,
     /// Port and output device names, listed on demand in Settings.
@@ -397,6 +400,8 @@ impl Studio {
             midi: None,
             recording: false,
             take: None,
+            midi_capture: Default::default(),
+            capture_epoch: std::time::Instant::now(),
             step_at: Instant::now(),
             midi_learn: None,
             midi_ports: Vec::new(),

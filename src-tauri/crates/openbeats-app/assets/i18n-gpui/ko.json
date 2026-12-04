@@ -158,5 +158,6 @@
   "Piano roll in its own window": "피아노 롤을 별도 창으로",
   "Separating “{name}” into stems…": "“{name}”을(를) 스템으로 분리하는 중…",
   "Folder {n}": "폴더 {n}",
-  "This folder has no strips that can be frozen": "이 폴더에는 프리즈할 수 있는 스트립이 없습니다"
+  "This folder has no strips that can be frozen": "이 폴더에는 프리즈할 수 있는 스트립이 없습니다",
+  "Transport": "트랜스포트"
 }

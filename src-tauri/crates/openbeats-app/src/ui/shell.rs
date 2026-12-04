@@ -172,6 +172,7 @@ impl Studio {
             SelectAll => self.select_all_notes(&SelectAllNotes, w, cx),
             Marker => self.add_marker(&AddMarker, w, cx),
             View(tab) => self.tab = tab,
+            CaptureMidi => self.capture_midi(cx),
             Detach(tab) => self.detach(tab, cx),
             ToggleBrowser => self.show_browser = !self.show_browser,
             ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
@@ -440,6 +441,43 @@ impl Studio {
                                 cx.notify();
                             })),
                     )
+                    .child({
+                        let count = self.midi_capture.notes();
+                        div()
+                            .relative()
+                            .child(
+                                style::tbtn("capture-midi")
+                                    .text_size(px(14.))
+                                    .when(count > 0, |d| d.text_color(rgb(tok::ACCENT())))
+                                    .when(count == 0, |d| d.opacity(0.4).cursor_default())
+                                    .child("⟲")
+                                    .on_click(cx.listener(|this, _, _, cx| this.capture_midi(cx))),
+                            )
+                            .when(count > 0, |d| {
+                                d.child(
+                                    div()
+                                        .absolute()
+                                        .top(px(-4.))
+                                        .right(px(-4.))
+                                        .min_w(px(14.))
+                                        .h(px(14.))
+                                        .px(px(3.))
+                                        .rounded(px(7.))
+                                        .flex()
+                                        .justify_center()
+                                        .text_size(px(9.))
+                                        .line_height(px(14.))
+                                        .font_weight(gpui::FontWeight::BOLD)
+                                        .bg(rgb(tok::ACCENT()))
+                                        .text_color(rgb(tok::ACCENT_TEXT()))
+                                        .child(if count > 99 {
+                                            "99+".to_string()
+                                        } else {
+                                            count.to_string()
+                                        }),
+                                )
+                            })
+                    })
                     .child(
                         style::tbtn_lit(
                             "rec-audio",
@@ -1029,6 +1067,7 @@ pub enum MenuAction {
     Palette,
     NewPattern,
     ClonePattern,
+    CaptureMidi,
 }
 
 const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");

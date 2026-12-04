@@ -158,5 +158,6 @@
   "Piano roll in its own window": "Piano roll in una finestra separata",
   "Separating “{name}” into stems…": "Separazione di «{name}» in stem…",
   "Folder {n}": "Cartella {n}",
-  "This folder has no strips that can be frozen": "Questa cartella non ha canali congelabili"
+  "This folder has no strips that can be frozen": "Questa cartella non ha canali congelabili",
+  "Transport": "Trasporto"
 }

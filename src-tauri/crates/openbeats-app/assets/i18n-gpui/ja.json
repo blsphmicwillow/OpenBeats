@@ -158,5 +158,6 @@
   "Piano roll in its own window": "ピアノロールを別ウィンドウで",
   "Separating “{name}” into stems…": "「{name}」をステムに分離中…",
   "Folder {n}": "フォルダー {n}",
-  "This folder has no strips that can be frozen": "このフォルダーにはフリーズできるストリップがありません"
+  "This folder has no strips that can be frozen": "このフォルダーにはフリーズできるストリップがありません",
+  "Transport": "トランスポート"
 }
