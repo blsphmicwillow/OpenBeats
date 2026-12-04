@@ -33,14 +33,15 @@ fn grid_defaults_and_slots_persist() {
 #[test]
 fn launches_land_on_quantize_boundaries() {
     let mut live = Live::default();
-    live.queue_slot(1, "a");
+    live.queue_slot(1, "a", None);
     assert!(!live.advance(3, 4), "not on a boundary");
     assert!(live.advance(4, 4));
     assert_eq!(
         live.active[1],
         Some(Slot {
             pattern: "a".into(),
-            start: 4
+            start: 4,
+            scene: None
         })
     );
     assert!(!live.has_queued());
@@ -55,7 +56,7 @@ fn snapshot_repeats_each_slot_from_its_start() {
     let pat = p.patterns[0].clone();
     let plen = p.pattern_steps(&pat.id) as u64;
     let mut live = Live::default();
-    live.queue_slot(0, &pat.id);
+    live.queue_slot(0, &pat.id, None);
     live.advance(4, 4);
     let snap = snapshot_json(&p, &live, 37);
     let len = snap["steps"].as_u64().unwrap();

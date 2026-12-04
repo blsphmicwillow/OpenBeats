@@ -34,7 +34,7 @@ fn swing_preset_pushes_offbeats_and_keeps_downbeats() {
 
 #[test]
 fn extracted_groove_reproduces_the_feel() {
-    let played = vec![
+    let played = [
         note("a", 16.0, 1.0),
         note("b", 17.2, 0.5),
         note("c", 18.0, 0.75),

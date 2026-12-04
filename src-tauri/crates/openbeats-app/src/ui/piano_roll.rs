@@ -45,7 +45,7 @@ struct NoteBox {
 }
 
 /// Small pseudo-random source for Humanize, seeded from the clock.
-fn jitter() -> impl FnMut() -> f64 {
+pub(crate) fn jitter() -> impl FnMut() -> f64 {
     let mut state = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)

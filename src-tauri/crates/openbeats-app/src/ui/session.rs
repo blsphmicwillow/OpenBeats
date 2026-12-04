@@ -7,20 +7,30 @@ use super::shell::Menu;
 use super::style::{self, tok};
 use super::widgets::hex_color;
 use gpui::{div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, SharedString};
-use openbeats_app::session::{self, LAUNCH_QUANTIZE};
+use openbeats_app::session::{self, Follow, FollowKind, FOLLOW_BARS, LAUNCH_QUANTIZE};
 
 impl Studio {
     /// Advances the session clock from the engine's loop position and lands
     /// queued launches on the boundary just crossed.
-    pub fn session_tick(&mut self, engine_step: u32) {
+    pub fn session_tick(&mut self, engine_step: u32, cx: &mut Context<Self>) {
         let len = session::loop_len(&self.project, &self.live) as u64;
         let pos = self.session_clock % len;
         let delta = (engine_step as u64 + len - pos) % len;
         let before = self.session_clock;
         self.session_clock += delta;
-        let q = session::grid(&self.project).quantize as u64;
+        let g = session::grid(&self.project);
+        let q = g.quantize as u64;
         let boundary = self.session_clock / q * q;
-        if self.live.has_queued() && boundary > before && self.live.advance(boundary, q as u32) {
+        let was = self.live.clone();
+        let followed =
+            self.live
+                .follow(&g, before, self.session_clock, super::piano_roll::jitter());
+        let launched =
+            self.live.has_queued() && boundary > before && self.live.advance(boundary, q as u32);
+        if followed || launched {
+            if let Some(spans) = &mut self.session_capture {
+                session::capture_at_starts(spans, &was, &self.live, boundary);
+            }
             self.push_playback();
         }
         if !self.live.is_playing() && !self.live.has_queued() {
@@ -29,7 +39,53 @@ impl Studio {
             }
             self.playing = false;
             self.session_on = false;
+            self.commit_session_capture(boundary.max(before), cx);
         }
+    }
+
+    /// Writes an armed capture's take to the Playlist (one undo step); the
+    /// capture stays armed for the next performance.
+    pub fn commit_session_capture(&mut self, end: u64, cx: &mut Context<Self>) {
+        let Some(spans) = self.session_capture.take() else {
+            return;
+        };
+        self.session_capture = Some(Vec::new());
+        if spans.is_empty() {
+            return;
+        }
+        let mut done = None;
+        self.edit(None, cx, |p| done = session::commit_capture(p, &spans, end));
+        if let Some((count, bar)) = done {
+            self.status = self.trf(
+                "Captured {count} clips to the Playlist at bar {bar}",
+                &[("count", count.to_string()), ("bar", bar.to_string())],
+            );
+        }
+    }
+
+    fn toggle_capture(&mut self, cx: &mut Context<Self>) {
+        if self.session_capture.is_some() {
+            if self.playing && self.session_on {
+                self.commit_session_capture(self.session_clock + 1, cx);
+            }
+            self.session_capture = None;
+        } else {
+            // Arming mid-performance starts the take with what already plays.
+            let mut spans = Vec::new();
+            if self.playing && self.session_on {
+                session::capture_changes(
+                    &mut spans,
+                    &Default::default(),
+                    &self.live,
+                    self.session_clock,
+                );
+            }
+            self.session_capture = Some(spans);
+            self.status = self.tr(
+                "Capture armed: launches you play in the Session view are written to the Playlist when you stop.",
+            );
+        }
+        cx.notify();
     }
 
     /// Starts the session transport if it is not running (launches land now).
@@ -46,6 +102,9 @@ impl Studio {
         self.session_clock = 0;
         let q = session::grid(&self.project).quantize;
         self.live.advance(0, q);
+        if let Some(spans) = &mut self.session_capture {
+            session::capture_changes(spans, &Default::default(), &self.live, 0);
+        }
         self.playing = true;
         self.push_playback();
         if self.playing {
@@ -62,7 +121,7 @@ impl Studio {
             .cloned()
             .flatten()
         {
-            Some(p) => self.live.queue_slot(track, &p),
+            Some(p) => self.live.queue_slot(track, &p, Some(scene)),
             None => self.live.queue_stop(track),
         }
         self.session_start(cx);
@@ -114,6 +173,16 @@ impl Studio {
                     .into_any_element(),
             );
             items.push(Self::menu_row(
+                SharedString::from(format!("sm-follow-{t}-{sc}")),
+                format!("{} ›", self.tr("Follow action")),
+                false,
+                cx,
+                move |this, cx| {
+                    this.open_menu = Some(Menu::SessionFollow(t, sc));
+                    cx.notify();
+                },
+            ));
+            items.push(Self::menu_row(
                 SharedString::from(format!("sm-edit-{t}-{sc}")),
                 self.tr("Edit in Piano roll"),
                 false,
@@ -133,6 +202,80 @@ impl Studio {
             ));
         }
         self.popup("slot-menu", items, cx)
+    }
+
+    /// A slot's follow actions: keep looping, an action, then after how
+    /// many bars it fires.
+    fn follow_menu(&self, t: usize, sc: usize, cx: &Context<Self>) -> gpui::AnyElement {
+        let current = session::grid(&self.project)
+            .follow
+            .get(t)
+            .and_then(|c| c.get(sc))
+            .copied()
+            .flatten();
+        let mark = |on: bool| if on { "✓ " } else { "" };
+        let sep = || {
+            div()
+                .h(px(1.))
+                .my(px(3.))
+                .bg(rgb(tok::BORDER()))
+                .into_any_element()
+        };
+        let set = move |f: Option<Follow>| {
+            move |this: &mut Studio, cx: &mut Context<Studio>| {
+                this.open_menu = None;
+                this.edit(None, cx, |p| session::set_follow(p, t, sc, f));
+            }
+        };
+        let mut items = vec![
+            Self::menu_row(
+                SharedString::from(format!("fl-keep-{t}-{sc}")),
+                format!("{}{}", mark(current.is_none()), self.tr("Keep looping")),
+                false,
+                cx,
+                set(None),
+            ),
+            sep(),
+        ];
+        for action in FollowKind::ALL {
+            let bars = current.map_or(4, |c| c.bars);
+            items.push(Self::menu_row(
+                SharedString::from(format!("fl-{}-{t}-{sc}", action.key())),
+                format!(
+                    "{}{}  {}",
+                    mark(current.is_some_and(|c| c.action == action)),
+                    action.icon(),
+                    self.tr(action.label())
+                ),
+                false,
+                cx,
+                set(Some(Follow { action, bars })),
+            ));
+        }
+        items.push(sep());
+        for bars in FOLLOW_BARS {
+            let row = Self::menu_row(
+                SharedString::from(format!("fl-bars-{bars}-{t}-{sc}")),
+                format!(
+                    "{}{}",
+                    mark(current.is_some_and(|c| c.bars == bars)),
+                    self.trf("After {count} bars", &[("count", bars.to_string())])
+                ),
+                false,
+                cx,
+                move |this, cx| {
+                    if let Some(c) = current {
+                        set(Some(Follow { bars, ..c }))(this, cx)
+                    }
+                },
+            );
+            items.push(if current.is_none() {
+                div().opacity(0.4).child(row).into_any_element()
+            } else {
+                row
+            });
+        }
+        self.popup("follow-menu", items, cx)
     }
 
     pub fn render_session(&self, cx: &Context<Self>) -> impl IntoElement {
@@ -179,7 +322,12 @@ impl Studio {
             let cells = self.project.tracks.iter().enumerate().map(|(t, track)| {
                 let slot = g.slots.get(t).and_then(|c| c.get(sc)).cloned().flatten();
                 let pattern = slot.as_ref().and_then(|id| self.project.pattern(id));
-                let active = running && slot.is_some() && self.live.active.get(t).cloned().flatten().is_some_and(|p| Some(&p.pattern) == slot.as_ref());
+                let active = running
+                    && slot.is_some()
+                    && self.live.active.get(t).cloned().flatten().is_some_and(|p| {
+                        Some(&p.pattern) == slot.as_ref() && p.scene.is_none_or(|s| s == sc)
+                    });
+                let follow = g.follow.get(t).and_then(|c| c.get(sc)).copied().flatten();
                 let queued = running && matches!(self.live.queued.get(t), Some(Some(Some(q))) if Some(q) == slot.as_ref());
                 let menu = Menu::SessionSlot(t, sc);
                 let cur = slot.clone();
@@ -208,7 +356,20 @@ impl Studio {
                                     .text_color(rgb(if active { tok::ACCENT() } else { tok::TEXT() }))
                                     .child(if active { "▶" } else if queued { "◷" } else { "▷" }),
                             )
-                            .child(p.name.clone())
+                            .child(div().flex_1().min_w_0().overflow_hidden().child(p.name.clone()))
+                            .when_some(follow, |d, f| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .px(px(5.))
+                                        .py(px(1.))
+                                        .rounded(px(4.))
+                                        .bg(style::alpha(tok::BG(), 0.55))
+                                        .text_size(px(10.))
+                                        .text_color(rgb(tok::DIM()))
+                                        .child(format!("{} {}", f.action.icon(), f.bars)),
+                                )
+                            })
                             .on_mouse_down(
                                 MouseButton::Left,
                                 cx.listener(move |this, _: &MouseDownEvent, _, cx| this.launch_slot(t, sc, cx)),
@@ -224,6 +385,7 @@ impl Studio {
                     .min_w(px(110.))
                     .child(cell)
                     .when(open == Some(menu), |d| d.child(self.slot_menu(t, sc, cur, cx)))
+                    .when(open == Some(Menu::SessionFollow(t, sc)), |d| d.child(self.follow_menu(t, sc, cx)))
             });
             div().flex().gap(px(4.)).children(cells).child(
                 slot_base(SharedString::from(format!("scene-{sc}")))
@@ -333,8 +495,31 @@ impl Studio {
                                 cx.notify();
                             })),
                     )
+                    .child({
+                        let armed = self.session_capture.is_some();
+                        let takes = self.session_capture.as_ref().map_or(0, Vec::len);
+                        ghost("session-capture")
+                            .when(armed, |d| {
+                                d.bg(rgb(style::mix(0xef4444, tok::PANEL2(), 0.25)))
+                                    .border_color(rgb(0xef4444))
+                                    .text_color(rgb(tok::TEXT()))
+                            })
+                            .child(format!("● {}", self.tr("Capture to Playlist")))
+                            .when(armed && takes > 0, |d| {
+                                d.child(
+                                    div()
+                                        .ml(px(2.))
+                                        .px(px(5.))
+                                        .rounded(px(8.))
+                                        .bg(rgb(0xef4444))
+                                        .text_color(rgb(0xffffff))
+                                        .child(takes.to_string()),
+                                )
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_capture(cx)))
+                    })
                     .child(div().text_size(px(12.)).child(self.tr(
-                        "Click a slot to launch it, right-click to choose its pattern. Launches wait for the next bar or beat.",
+                        "Click a slot to launch it, right-click to choose its pattern or follow action. Launches wait for the next bar or beat.",
                     ))),
             )
             .child(

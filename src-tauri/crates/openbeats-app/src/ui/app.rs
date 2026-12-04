@@ -279,6 +279,8 @@ pub struct Studio {
     pub live: openbeats_app::session::Live,
     pub session_on: bool,
     pub session_clock: u64,
+    /// Capture to Playlist: Some while armed, holding the take so far.
+    pub session_capture: Option<Vec<openbeats_app::session::Span>>,
     /// MIDI keyboard: open ports, Record, the take being recorded (take,
     /// channel, wrote yet), when the playhead last moved, and MIDI learn.
     pub midi: Option<super::midi_input::MidiIn>,
@@ -387,6 +389,7 @@ impl Studio {
             live: Default::default(),
             session_on: false,
             session_clock: 0,
+            session_capture: None,
             midi: None,
             recording: false,
             take: None,
@@ -545,6 +548,9 @@ impl Studio {
             self.playing = false;
             self.peak = 0.0;
             self.strip_peaks.clear();
+            if self.session_on {
+                self.commit_session_capture(self.session_clock + 1, cx);
+            }
             self.session_on = false;
             self.live = Default::default();
             self.finish_audio_take(cx);
@@ -584,7 +590,7 @@ impl Studio {
                             .then(|| engine.recent_master(0.4))
                             .flatten();
                         if studio.session_on {
-                            studio.session_tick(snap.step);
+                            studio.session_tick(snap.step, cx);
                         }
                         if snap.step != studio.step {
                             studio.note_step_advanced();

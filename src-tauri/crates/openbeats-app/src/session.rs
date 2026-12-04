@@ -21,6 +21,90 @@ pub struct Grid {
     /// `slots[track][scene]`: a pattern id or empty.
     pub slots: Vec<Vec<Option<String>>>,
     pub quantize: u32,
+    /// `follow[track][scene]`: what the slot does after a while (None = loop).
+    pub follow: Vec<Vec<Option<Follow>>>,
+}
+
+/// What a track does when a slot's follow action fires. `Next` and
+/// `Previous` wrap around the column's filled slots, `Other` picks a random
+/// filled slot that is not this one, `Again` restarts this slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FollowKind {
+    Next,
+    Previous,
+    First,
+    Random,
+    Other,
+    Again,
+    Stop,
+}
+
+impl FollowKind {
+    pub const ALL: [FollowKind; 7] = [
+        FollowKind::Next,
+        FollowKind::Previous,
+        FollowKind::First,
+        FollowKind::Random,
+        FollowKind::Other,
+        FollowKind::Again,
+        FollowKind::Stop,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            FollowKind::Next => "next",
+            FollowKind::Previous => "previous",
+            FollowKind::First => "first",
+            FollowKind::Random => "random",
+            FollowKind::Other => "other",
+            FollowKind::Again => "again",
+            FollowKind::Stop => "stop",
+        }
+    }
+
+    /// The web app's menu label (a dictionary key).
+    pub fn label(self) -> &'static str {
+        match self {
+            FollowKind::Next => "Next",
+            FollowKind::Previous => "Previous",
+            FollowKind::First => "First",
+            FollowKind::Random => "Random",
+            FollowKind::Other => "Any other",
+            FollowKind::Again => "Play again",
+            FollowKind::Stop => "Stop",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            FollowKind::Next => "↓",
+            FollowKind::Previous => "↑",
+            FollowKind::First => "⤒",
+            FollowKind::Random => "⚄",
+            FollowKind::Other => "⇄",
+            FollowKind::Again => "↻",
+            FollowKind::Stop => "■",
+        }
+    }
+}
+
+pub const FOLLOW_BARS: [u32; 5] = [1, 2, 4, 8, 16];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Follow {
+    pub action: FollowKind,
+    pub bars: u32,
+}
+
+/// `normalizeFollow`.
+pub fn read_follow(raw: &Value) -> Option<Follow> {
+    let key = raw.get("action")?.as_str()?;
+    let action = FollowKind::ALL.into_iter().find(|k| k.key() == key)?;
+    let bars = raw["bars"]
+        .as_f64()
+        .filter(|b| b.is_finite())
+        .map_or(4, |b| (b.round() as i64).clamp(1, 64) as u32);
+    Some(Follow { action, bars })
 }
 
 /// `normalizeSession`: reads the project's grid, sized to its tracks.
@@ -39,18 +123,103 @@ pub fn grid(project: &Project) -> Grid {
         .collect();
     let q = raw["quantize"].as_u64().unwrap_or(16) as u32;
     let quantize = if LAUNCH_QUANTIZE.contains(&q) { q } else { 16 };
+    let follow = (0..project.tracks.len())
+        .map(|t| {
+            (0..scenes)
+                .map(|s| read_follow(&raw["follow"][t][s]))
+                .collect()
+        })
+        .collect();
     Grid {
         scenes,
         slots,
         quantize,
+        follow,
     }
 }
 
 pub fn store(project: &mut Project, g: &Grid) {
+    let follow: Vec<Vec<Value>> = g
+        .follow
+        .iter()
+        .map(|col| {
+            col.iter()
+                .map(|f| {
+                    f.map_or(
+                        Value::Null,
+                        |f| json!({"action": f.action.key(), "bars": f.bars}),
+                    )
+                })
+                .collect()
+        })
+        .collect();
     project.extra.insert(
         "session".into(),
-        json!({"scenes": g.scenes, "slots": g.slots, "quantize": g.quantize}),
+        json!({"scenes": g.scenes, "slots": g.slots, "quantize": g.quantize, "follow": follow}),
     );
+}
+
+/// `setFollow`: sets or clears a slot's follow action.
+pub fn set_follow(project: &mut Project, track: usize, scene: usize, follow: Option<Follow>) {
+    let mut g = grid(project);
+    if let Some(cell) = g.follow.get_mut(track).and_then(|c| c.get_mut(scene)) {
+        *cell = follow.map(|f| Follow {
+            bars: f.bars.clamp(1, 64),
+            ..f
+        });
+        store(project, &g);
+    }
+}
+
+/// `followTarget`: the scene a follow action moves to, or None to stop.
+/// `random` is in 0..1.
+pub fn follow_target(
+    g: &Grid,
+    track: usize,
+    scene: usize,
+    action: FollowKind,
+    random: f64,
+) -> Option<usize> {
+    let filled: Vec<usize> = g
+        .slots
+        .get(track)
+        .map(|col| {
+            col.iter()
+                .enumerate()
+                .filter(|(_, p)| p.is_some())
+                .map(|(i, _)| i)
+                .collect()
+        })
+        .unwrap_or_default();
+    if action == FollowKind::Stop || filled.is_empty() {
+        return None;
+    }
+    let pick = |from: &[usize]| from[((random * from.len() as f64) as usize).min(from.len() - 1)];
+    Some(match action {
+        FollowKind::Again => scene,
+        FollowKind::First => filled[0],
+        FollowKind::Next => filled
+            .iter()
+            .copied()
+            .find(|&i| i > scene)
+            .unwrap_or(filled[0]),
+        FollowKind::Previous => filled
+            .iter()
+            .rev()
+            .copied()
+            .find(|&i| i < scene)
+            .unwrap_or(filled[filled.len() - 1]),
+        FollowKind::Random => pick(&filled),
+        FollowKind::Other => {
+            let others: Vec<usize> = filled.iter().copied().filter(|&i| i != scene).collect();
+            if others.is_empty() {
+                scene
+            } else {
+                pick(&others)
+            }
+        }
+        FollowKind::Stop => return None,
+    })
 }
 
 /// `setSlot`: grows scenes to fit (up to 64); tracks are the project's.
@@ -64,6 +233,12 @@ pub fn set_slot(project: &mut Project, track: usize, scene: usize, pattern: Opti
         for col in &mut g.slots {
             col.resize(g.scenes, None);
         }
+        for col in &mut g.follow {
+            col.resize(g.scenes, None);
+        }
+    }
+    if pattern.is_none() {
+        g.follow[track][scene] = None;
     }
     g.slots[track][scene] = pattern;
     store(project, &g);
@@ -74,6 +249,9 @@ pub fn add_scene(project: &mut Project) {
     if g.scenes < MAX_SCENES {
         g.scenes += 1;
         for col in &mut g.slots {
+            col.push(None);
+        }
+        for col in &mut g.follow {
             col.push(None);
         }
         store(project, &g);
@@ -93,6 +271,8 @@ pub struct Slot {
     pub pattern: String,
     /// Session clock step it started on.
     pub start: u64,
+    /// Scene it was launched from, so follow actions know where they are.
+    pub scene: Option<usize>,
 }
 
 /// What plays per track, and what is waiting for the next boundary:
@@ -101,6 +281,8 @@ pub struct Slot {
 pub struct Live {
     pub active: Vec<Option<Slot>>,
     pub queued: Vec<Option<Option<String>>>,
+    /// Per track: the scene of the queued pattern, when known.
+    pub queued_scene: Vec<Option<usize>>,
 }
 
 impl Live {
@@ -111,11 +293,15 @@ impl Live {
         if self.queued.len() < tracks {
             self.queued.resize(tracks, None);
         }
+        if self.queued_scene.len() < tracks {
+            self.queued_scene.resize(tracks, None);
+        }
     }
 
-    pub fn queue_slot(&mut self, track: usize, pattern: &str) {
+    pub fn queue_slot(&mut self, track: usize, pattern: &str, scene: Option<usize>) {
         self.fit(track + 1);
         self.queued[track] = Some(Some(pattern.into()));
+        self.queued_scene[track] = scene;
     }
 
     pub fn queue_stop(&mut self, track: usize) {
@@ -127,6 +313,7 @@ impl Live {
         self.fit(g.slots.len());
         for (t, col) in g.slots.iter().enumerate() {
             self.queued[t] = Some(col.get(scene).cloned().flatten());
+            self.queued_scene[t] = Some(scene);
         }
     }
 
@@ -150,6 +337,7 @@ impl Live {
             return false;
         }
         let queued = std::mem::take(&mut self.queued);
+        let scenes = std::mem::take(&mut self.queued_scene);
         self.fit(queued.len());
         for (t, q) in queued.into_iter().enumerate() {
             match q {
@@ -159,13 +347,203 @@ impl Live {
                     self.active[t] = Some(Slot {
                         pattern,
                         start: step,
+                        scene: scenes.get(t).copied().flatten(),
                     })
                 }
             }
         }
         self.queued = vec![None; self.active.len()];
+        self.queued_scene = vec![None; self.active.len()];
         true
     }
+
+    /// `applyFollowActions` over the clock steps in `(from, to]`: a slot
+    /// launched at `start` with an action after N bars moves on at
+    /// `start + N bars`. A launch queued for the track wins. Returns true
+    /// when something changed.
+    pub fn follow(
+        &mut self,
+        g: &Grid,
+        from: u64,
+        to: u64,
+        mut random: impl FnMut() -> f64,
+    ) -> bool {
+        let mut changed = false;
+        for track in 0..self.active.len() {
+            if self.queued.get(track).is_some_and(Option::is_some) {
+                continue;
+            }
+            // A short loop can follow more than once inside a long jump.
+            for _ in 0..64 {
+                let Some(slot) = &self.active[track] else {
+                    break;
+                };
+                let Some(scene) = slot.scene else { break };
+                let Some(f) = g
+                    .follow
+                    .get(track)
+                    .and_then(|c| c.get(scene))
+                    .copied()
+                    .flatten()
+                else {
+                    break;
+                };
+                let due = slot.start + (f.bars * STEPS_PER_BAR) as u64;
+                if due <= from || due > to {
+                    break;
+                }
+                let target = follow_target(g, track, scene, f.action, random());
+                let pattern = target.and_then(|t| g.slots[track].get(t).cloned().flatten());
+                self.active[track] = match (pattern, target) {
+                    (Some(pattern), Some(scene)) => Some(Slot {
+                        pattern,
+                        start: due,
+                        scene: Some(scene),
+                    }),
+                    _ => None,
+                };
+                changed = true;
+            }
+        }
+        changed
+    }
+}
+
+/// One stretch of a captured performance: a pattern that played on a track
+/// from `start` until `end` (exclusive; None while it still plays).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Span {
+    pub track: usize,
+    pub pattern: String,
+    pub start: u64,
+    pub end: Option<u64>,
+}
+
+/// `captureChanges`: records what changed between two live states at `step`.
+pub fn capture_changes(spans: &mut Vec<Span>, before: &Live, after: &Live, step: u64) {
+    capture_each(spans, before, after, |_| step);
+}
+
+/// Like `capture_changes`, but a track that started a slot records it at the
+/// slot's own start (follow actions land between launch boundaries); a track
+/// that stopped records `stop_at`.
+pub fn capture_at_starts(spans: &mut Vec<Span>, before: &Live, after: &Live, stop_at: u64) {
+    capture_each(spans, before, after, |b| b.map_or(stop_at, |s| s.start));
+}
+
+fn capture_each(
+    spans: &mut Vec<Span>,
+    before: &Live,
+    after: &Live,
+    at: impl Fn(Option<&Slot>) -> u64,
+) {
+    let tracks = before.active.len().max(after.active.len());
+    for track in 0..tracks {
+        let a = before.active.get(track).cloned().flatten();
+        let b = after.active.get(track).cloned().flatten();
+        let same = match (&a, &b) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a.pattern == b.pattern && a.start == b.start,
+            _ => false,
+        };
+        if same {
+            continue;
+        }
+        let step = at(b.as_ref());
+        for span in spans.iter_mut() {
+            if span.track == track && span.end.is_none() {
+                span.end = Some(step);
+            }
+        }
+        if let Some(b) = b {
+            spans.push(Span {
+                track,
+                pattern: b.pattern,
+                start: step,
+                end: None,
+            });
+        }
+    }
+}
+
+/// `closeCapture`: ends every open span at `step`, dropping empty ones.
+pub fn close_capture(spans: &[Span], step: u64) -> Vec<Span> {
+    spans
+        .iter()
+        .map(|s| Span {
+            end: Some(s.end.unwrap_or(step)),
+            ..s.clone()
+        })
+        .filter(|s| s.end.unwrap_or(0) > s.start)
+        .collect()
+}
+
+/// `captureToClips`: (track, pattern, start, len) clips placed from song
+/// step `at`, keeping their timing; the first captured bar lands on `at`.
+pub fn capture_to_clips(
+    spans: &[Span],
+    at: u64,
+    steps_per_bar: u64,
+) -> Vec<(usize, String, u64, u64)> {
+    let closed: Vec<&Span> = spans
+        .iter()
+        .filter(|s| s.end.is_some_and(|e| e > s.start))
+        .collect();
+    let Some(first) = closed.iter().map(|s| s.start).min() else {
+        return Vec::new();
+    };
+    let origin = first - first % steps_per_bar.max(1);
+    let mut out: Vec<_> = closed
+        .iter()
+        .map(|s| {
+            (
+                s.track,
+                s.pattern.clone(),
+                at + s.start - origin,
+                s.end.unwrap_or(s.start) - s.start,
+            )
+        })
+        .collect();
+    out.sort_by_key(|c| (c.2, c.0));
+    out
+}
+
+/// Writes a captured take after everything already in the Playlist (rounded
+/// up to a bar). Returns the number of clips and the 1-based bar they start.
+pub fn commit_capture(project: &mut Project, spans: &[Span], end: u64) -> Option<(usize, u64)> {
+    let spans = close_capture(spans, end);
+    let spb = STEPS_PER_BAR as u64;
+    let pattern_end = project
+        .clips
+        .iter()
+        .map(|c| c.start + c.len)
+        .fold(0.0, f64::max);
+    let audio_end = project
+        .audio_clips
+        .iter()
+        .map(|c| {
+            (c["start_tick"].as_f64().unwrap_or(0.0) + c["length_ticks"].as_f64().unwrap_or(0.0))
+                / crate::media::TICKS_PER_STEP
+        })
+        .fold(0.0, f64::max);
+    let at = (pattern_end.max(audio_end) / spb as f64).ceil() as u64 * spb;
+    let tracks = project.tracks.len();
+    let clips: Vec<_> = capture_to_clips(&spans, at, spb)
+        .into_iter()
+        .filter(|c| c.0 < tracks)
+        .collect();
+    if clips.is_empty() {
+        return None;
+    }
+    let n = clips.len();
+    for (track, pattern, start, len) in clips {
+        let clip = json!({"id": crate::model::uid("cl"), "pattern": pattern, "track": track,
+            "start": start, "len": len});
+        if let Ok(clip) = serde_json::from_value(clip) {
+            project.clips.push(clip);
+        }
+    }
+    Some((n, at / spb + 1))
 }
 
 fn gcd(a: u32, b: u32) -> u32 {

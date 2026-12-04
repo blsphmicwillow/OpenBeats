@@ -49,6 +49,7 @@ pub enum Menu {
     FxAdd,
     SessionSlot(usize, usize),
     SessionQuantize,
+    SessionFollow(usize, usize),
     Language,
 }
 
