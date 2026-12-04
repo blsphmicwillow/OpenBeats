@@ -1,14 +1,14 @@
 # Synthra
 
-**An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, built with a Rust/Tauri desktop shell, a native Rust/CPAL audio engine and a React/Web Audio front end. Linux, Windows and macOS.
+**An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, with a native Rust/CPAL audio engine. Two desktop apps ship side by side: the new **GPUI app**, drawn natively on the GPU, and the established Tauri + React app. Linux, Windows and macOS.
 
 [![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/Synthra?label=release&color=ffa31a)](https://github.com/blsphmicwillow/Synthra/releases/latest)
-[![Release build](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml/badge.svg?branch=v1.2.0)](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml)
+[![Release build](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml/badge.svg?branch=v1.1.3)](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/Synthra/discussions)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
 [![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/Synthra/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/Synthra/contribute)
-[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-111)
+[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-synthra-113)
 
 ![Synthra studio](docs/screenshots/studio-default.png)
 
@@ -52,21 +52,38 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 
 ---
 
-## Install Synthra 1.2.0
+## The new desktop app (GPUI)
+
+Synthra 1.1.3 adds a second desktop app, written in Rust on
+[GPUI](https://www.gpui.rs/). It is the same studio, view for view and dialog for
+dialog, with no web view in between: channel rack, piano roll, playlist, mixer with
+effects, routing and automation, Session view, history, analyzer, exports, CLAP
+plugins (Linux), the Projects hub and the assistants. It updates itself from a
+signed feed. It ships next to the Tauri app while it gets real-world use; the plan
+is for it to replace the Tauri app in a later release
+([docs/GPUI_PORT.md](docs/GPUI_PORT.md)).
+
+To try it, download `synthra-gpui-<platform>.gz` from the release, unpack it and
+run the program inside (on Linux and macOS, `chmod +x` it first).
+
+---
+
+## Install Synthra 1.1.3
 
 Every package is built by GitHub Actions and attached to the
-[1.2.0 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.2.0).
+[1.1.3 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.1.3).
 No account is required.
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (in this repo) | `cd packaging/arch && yay -Bi .` , see below |
-| Linux (any) | `Synthra_1.2.0_amd64.AppImage` | `chmod +x`, then run it |
-| Debian / Ubuntu | `Synthra_1.2.0_amd64.deb` | `sudo apt install ./Synthra_1.2.0_amd64.deb` |
-| Fedora / RPM | `Synthra-1.2.0-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm` |
-| Windows 10/11 | `Synthra_1.2.0_x64-setup.exe` | Run the installer (or use the `.msi`) |
-| macOS (Apple silicon) | `Synthra_1.2.0_aarch64.dmg` | Open the DMG and drag Synthra to Applications |
-| macOS (Intel) | `Synthra_1.2.0_x64.dmg` | Open the DMG and drag Synthra to Applications |
+| Linux (any) | `Synthra_1.1.3_amd64.AppImage` | `chmod +x`, then run it |
+| Debian / Ubuntu | `Synthra_1.1.3_amd64.deb` | `sudo apt install ./Synthra_1.1.3_amd64.deb` |
+| Fedora / RPM | `Synthra-1.1.3-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm` |
+| Windows 10/11 | `Synthra_1.1.3_x64-setup.exe` | Run the installer (or use the `.msi`) |
+| macOS (Apple silicon) | `Synthra_1.1.3_aarch64.dmg` | Open the DMG and drag Synthra to Applications |
+| macOS (Intel) | `Synthra_1.1.3_x64.dmg` | Open the DMG and drag Synthra to Applications |
+| GPUI app (any of the above) | `synthra-gpui-<platform>.gz` | Unpack, `chmod +x` on Linux/macOS, run |
 | Source | `git clone` | [docs/BUILDING.md](docs/BUILDING.md) |
 
 1.1.1 is the first release with an Intel-Mac DMG.
@@ -76,7 +93,7 @@ Full per-platform commands, dependencies and troubleshooting are in
 ### Arch Linux with `yay`
 
 The AUR-ready package lives in [`packaging/arch`](packaging/arch). It installs
-the official 1.2.0 AppImage under `/opt/openbeats`, creates
+the official 1.1.3 AppImage under `/opt/openbeats`, creates
 `/usr/bin/openbeats`, and declares the GTK, GStreamer and PulseAudio runtime it needs.
 
 **Install from this repository now** (works without the AUR):
@@ -122,14 +139,14 @@ ssh -T aur@aur.archlinux.org   # must greet you; needs an AUR SSH key
 git clone ssh://aur@aur.archlinux.org/openbeats-bin.git
 cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO openbeats-bin/
 cd openbeats-bin && git add PKGBUILD .SRCINFO
-git commit -m "openbeats-bin 1.2.0" && git push
+git commit -m "openbeats-bin 1.1.3" && git push
 ```
 
 ### AppImage (portable Linux)
 
 ```bash
 curl -L -o Synthra.AppImage \
-  https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.AppImage
+  https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.AppImage
 chmod +x Synthra.AppImage
 ./Synthra.AppImage
 ```
@@ -144,8 +161,8 @@ and retry; `--appimage-extract-and-run` also bypasses the FUSE mount.
 ### Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.deb
-sudo apt install ./Synthra_1.2.0_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.deb
+sudo apt install ./Synthra_1.1.3_amd64.deb
 openbeats
 ```
 
@@ -156,7 +173,7 @@ should not need to install audio plugins by hand.
 ### Fedora
 
 ```bash
-sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm
+sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm
 openbeats
 ```
 
@@ -165,7 +182,7 @@ server, so no separate multimedia package list is required.
 
 ### Windows
 
-1. Download `Synthra_1.2.0_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `Synthra_1.1.3_x64-setup.exe` (or the `.msi`) from the release.
 2. Run it. Current installers use the WebView2 download bootstrapper: if
    WebView2 is missing, setup downloads it once, so allow network access on the
    first install.
@@ -174,7 +191,7 @@ server, so no separate multimedia package list is required.
 
 ### macOS (Apple silicon and Intel)
 
-1. Download `Synthra_1.2.0_aarch64.dmg` (Apple silicon) or `Synthra_1.2.0_x64.dmg` (Intel) and open it.
+1. Download `Synthra_1.1.3_aarch64.dmg` (Apple silicon) or `Synthra_1.1.3_x64.dmg` (Intel) and open it.
 2. Drag **Synthra** into **Applications**.
 3. The DMG is not notarised, so on first launch use **Control-click → Open**, or
    run `xattr -dr com.apple.quarantine /Applications/Synthra.app`.
@@ -253,7 +270,7 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Yes, from 1.1.1: `Synthra_1.2.0_x64.dmg`, next to the Apple silicon DMG. CI
+Yes, from 1.1.1: `Synthra_1.1.3_x64.dmg`, next to the Apple silicon DMG. CI
 builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
@@ -265,9 +282,11 @@ started working it never interrupts: a banner offers **Restart now**, and the
 update installs when you quit. Turn it off with **Settings → Updates → Install
 updates automatically**. deb/rpm installs ask for your password once per update.
 Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
-the app only notifies you and links to the release.
+the app only notifies you and links to the release. The GPUI app checks its own
+signed feed: **Update** in the strip under the top bar downloads the new build,
+verifies it and **Restart** opens it, with unsaved work offered back.
 
-**What is new in 1.2.0?**
+**What is new in 1.1.3?**
 A new native desktop app built on GPUI ships next to the existing one, with the
 whole studio and signed in-place updates (download `synthra-gpui-<platform>.gz`
 from the release). Knobs, faders and value boxes now follow the mouse wheel, pan
@@ -366,7 +385,8 @@ automation and CLAP plugins are heard in exports, and the project is called
 
 ### Interface
 - **Classic** and **Modern** interface modes over the same theme tokens.
-- Startup splash with a short, synthesized ding; the chime can be switched off in **Settings → Workflow**.
+- A short, synthesized startup ding; it can be switched off in **Settings → Workflow**.
+- Scroll over any knob, fader or value box to change it; hold Shift for finer steps.
 - Built-in themes, including **Glass (dark)** and **Liquid Glass (light)** glassmorphism styles.
 - **My theme** editor: colour wheel, HEX field and RGB sliders for every token; import/export theme JSON.
 - **Synthra Learn** from **Help ▸ Learn**: a lazy-loaded, offline walkthrough of every module (rack, piano roll, playlist, mixer, browser, bounce) plus a first-song path. Per-module progress is stored on the device; there are no accounts or network calls.
@@ -419,6 +439,14 @@ npm run plugins:fetch # resolve GitHub Releases into plugins/registry.lock.json
 npm run docs:check   # verify README/INSTALL versions and relative links
 ```
 
+The GPUI app is its own Cargo workspace in `src-tauri/crates/openbeats-app`:
+
+```bash
+cd src-tauri/crates/openbeats-app
+cargo run --release                  # the GPUI desktop app
+cargo test --no-default-features     # model, playback and updater tests, no window
+```
+
 Repository layout and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Theming and the colour editor: [docs/THEMING.md](docs/THEMING.md).
 The glass design review (glassmorphism vs Liquid Glass): [docs/GLASS.md](docs/GLASS.md).
@@ -438,6 +466,8 @@ src/
   lib/          analysis, mastering, theory, tagging, updates, native bridge
   model/        project types and demo song
 src-tauri/      Rust shell, capabilities, icons, bundler config
+  crates/openbeats-app/    the GPUI desktop app (own workspace)
+  crates/openbeats-audio/  native audio engine shared by both apps
 plugins/        registry, submission guide and Synthra Gain example
   openbeats-gain/  Rust VST3 + CLAP proof plugin
 docs/           build, architecture and theming guides
@@ -451,7 +481,7 @@ scripts/        icon generation and plugin validation/fetching
 - Installers are produced by CI. Building them requires the platform SDKs (Xcode on macOS, MSVC on Windows); cross-building installers is not supported.
 - CI builds the Linux packages on Ubuntu 22.04 (glibc 2.35), so they run on 22.04 and newer. A local build follows the host's glibc and may not start on older distributions.
 - Automatic installs need the maintainers' updater signing key to be configured (`TAURI_SIGNING_PRIVATE_KEY`, `plugins.updater.pubkey`); until then the app notifies and links to the release. See [docs/RELEASING.md](docs/RELEASING.md).
-- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; the modular graph, pan automation and Windows/macOS plugin inserts are still not (Linux CLAP inserts are).
+- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume and pan automation, mixer routing and sends are wired into the native callback; the modular graph and Windows/macOS plugin inserts are still not (Linux CLAP inserts are, in playback and exports).
 - **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar whose inserts are routed into the CPAL mixer and Linux exports (experimental). On Windows and macOS, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin there does not yet change playback.
 - The assistants are deterministic local DSP, not a hosted language model. Nothing is uploaded.
 - Not implemented yet: a WASM wavetable synth, PDC, non-destructive per-clip effects, dockable panels and a live-performance mode. Stem separation is DSP-based, not a trained model. See [ROADMAP.md](ROADMAP.md).

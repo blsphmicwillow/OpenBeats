@@ -8,9 +8,9 @@ update check. Reports about any of those are welcome.
 
 | Version | Supported |
 | --- | --- |
-| 1.2.x | Yes |
+
 | 1.1.x | Yes |
-| 1.0.x and older | No, please reproduce on 1.2.0 first |
+| 1.0.x and older | No, please reproduce on 1.1.3 first |
 
 Fixes land on `main` and in the next release. Security fixes are not backported
 to older minor versions unless the maintainers say otherwise in the advisory.

@@ -1,18 +1,18 @@
-# Installing Synthra 1.2.0
+# Installing Synthra 1.1.3
 
 Synthra is a native desktop app for Linux, Windows and macOS. Every installer
 on this page is built and tested by GitHub Actions and attached to the
-[v1.2.0 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.2.0).
+[v1.1.3 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.1.3).
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (local package) | `cd packaging/arch && yay -Bi .` |
-| Linux (any x86_64) | `Synthra_1.2.0_amd64.AppImage` | `chmod +x`, then run |
-| Debian / Ubuntu | `Synthra_1.2.0_amd64.deb` | `sudo apt install ./Synthra_1.2.0_amd64.deb` |
-| Fedora / RHEL | `Synthra-1.2.0-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm` |
-| Windows 10/11 | `Synthra_1.2.0_x64-setup.exe` or `.msi` | Run the installer |
-| macOS (Apple silicon) | `Synthra_1.2.0_aarch64.dmg` | Open the DMG, drag to Applications |
-| macOS (Intel) | `Synthra_1.2.0_x64.dmg` | Open the DMG, drag to Applications |
+| Linux (any x86_64) | `Synthra_1.1.3_amd64.AppImage` | `chmod +x`, then run |
+| Debian / Ubuntu | `Synthra_1.1.3_amd64.deb` | `sudo apt install ./Synthra_1.1.3_amd64.deb` |
+| Fedora / RHEL | `Synthra-1.1.3-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm` |
+| Windows 10/11 | `Synthra_1.1.3_x64-setup.exe` or `.msi` | Run the installer |
+| macOS (Apple silicon) | `Synthra_1.1.3_aarch64.dmg` | Open the DMG, drag to Applications |
+| macOS (Intel) | `Synthra_1.1.3_x64.dmg` | Open the DMG, drag to Applications |
 | Source | `git clone` | [Build from source](#build-from-source) |
 
 **New desktop app (GPUI):** the release also carries `synthra-gpui-linux-x86_64.gz`,
@@ -35,14 +35,14 @@ check the file before running it.
 Linux and macOS:
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/SHA256SUMS.txt
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 Windows PowerShell:
 
 ```powershell
-Get-FileHash .\Synthra_1.2.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Synthra_1.1.3_x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the printed hash with the matching line in `SHA256SUMS.txt`. Download
@@ -51,7 +51,7 @@ assets from the release page over HTTPS rather than a mirror.
 ## Arch Linux
 
 The package lives in [`packaging/arch`](../packaging/arch) and is named
-`openbeats-bin`. It installs the official 1.2.0 AppImage under `/opt/openbeats`,
+`openbeats-bin`. It installs the official 1.1.3 AppImage under `/opt/openbeats`,
 creates `/usr/bin/openbeats`, and installs the desktop entry and icon.
 
 ### Install from this repository
@@ -100,7 +100,7 @@ yay -Rns openbeats-bin
 
 ```bash
 curl -L -o Synthra.AppImage \
-  https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.AppImage
+  https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.AppImage
 chmod +x Synthra.AppImage
 ./Synthra.AppImage
 ```
@@ -123,8 +123,8 @@ install FUSE 3, or bypass the mount:
 ## Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.deb
-sudo apt install ./Synthra_1.2.0_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.deb
+sudo apt install ./Synthra_1.1.3_amd64.deb
 openbeats
 ```
 
@@ -139,7 +139,7 @@ PulseAudio-compatible server. Uninstall with `sudo apt remove open-beats`.
 ## Fedora / RHEL
 
 ```bash
-sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm
+sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm
 openbeats
 ```
 
@@ -149,7 +149,7 @@ server, so no separate multimedia package list is required. Uninstall with
 
 ## Windows 10/11
 
-1. Download `Synthra_1.2.0_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `Synthra_1.1.3_x64-setup.exe` (or the `.msi`) from the release.
 2. Run the installer. Administrators can deploy the `.msi` instead.
 3. The installer uses the WebView2 download bootstrapper. If WebView2 is
    missing, setup downloads the Evergreen Runtime once; allow network access on
@@ -163,7 +163,7 @@ required. Uninstall from **Settings → Apps → Synthra**.
 
 ## macOS (Apple silicon and Intel)
 
-1. Download `Synthra_1.2.0_aarch64.dmg` (Apple silicon) or `Synthra_1.2.0_x64.dmg` (Intel).
+1. Download `Synthra_1.1.3_aarch64.dmg` (Apple silicon) or `Synthra_1.1.3_x64.dmg` (Intel).
 2. Open the DMG and drag **Synthra** to **Applications**.
 3. The build is not notarised. On first launch, Control-click the app, choose
    **Open**, then confirm. Alternatively clear the quarantine flag:
@@ -242,7 +242,7 @@ cd src-tauri && cargo fmt --all -- --check
 | Blank window on Windows | Reinstall with the current installer so the WebView2 bootstrapper can run, and allow network access during setup. |
 | macOS says the app is damaged | Clear quarantine with the `xattr` command above; do not disable Gatekeeper globally. |
 | App is already running / an old version opens | Close every Synthra window and relaunch. Remove an old extracted AppImage if you installed both forms. |
-| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.2.0. See [PLUGINS.md](PLUGINS.md). |
+| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.1.3. See [PLUGINS.md](PLUGINS.md). |
 | No sound on Linux | Confirm `pactl info` lists a sink and that `pipewire-pulse` or `pulseaudio` is running; the AppImage cannot bundle the system sound server. |
 
 ## Where data lives

@@ -5,7 +5,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
-## 1.2.0 - 2026-12-04
+## 1.1.3 - 2026-12-04
 
 ### Synthra desktop app
 

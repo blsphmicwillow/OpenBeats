@@ -11,9 +11,9 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.2.0',
+    version: '1.1.3',
     date: '2026-12-04',
-    headline: "Synthra 1.2.0: a new native desktop app built on GPUI with signed self-updates, knobs and faders you can scroll, pan automation and CLAP plugins in exports, and the OpenBeats name retired for Synthra.",
+    headline: "Synthra 1.1.3: a new native desktop app built on GPUI with signed self-updates, knobs and faders you can scroll, pan automation and CLAP plugins in exports, and the OpenBeats name retired for Synthra.",
     groups: [
       {
         title: "Synthra desktop app",

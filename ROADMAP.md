@@ -3,11 +3,14 @@
 Ordered by impact, not by promise. Nothing here has a date.
 
 ## Next
+- **Retire the Tauri app** — once the GPUI app (1.1.3) has had real-world use, it replaces the Tauri + React app and the web build is dropped. See [docs/GPUI_PORT.md](docs/GPUI_PORT.md).
 - **Native Rust audio engine** — port the transport, instruments, mixer, effects and offline renderer to CPAL/Rust; keep the Web Audio implementation as the reference until null tests pass. See [docs/RUST_AUDIO.md](docs/RUST_AUDIO.md).
 - **Turn on signed updates** — the auto-updater is built (every push to `main` publishes a signed feed; the app installs on launch and reopens). It goes live once the maintainers add the signing key: see [docs/RELEASING.md](docs/RELEASING.md#automatic-updates-signed-feed).
 - **Model-based stem separation** — 1.1.1 ships on-device DSP separation (drums/bass/vocals/other); a small bundled source-separation model would separate dense acoustic mixes more cleanly.
 - **WASM wavetable synth** — replace the oscillator engine with a wavetable oscillator behind the same `Instrument` interface, with user wavetable import.
 ## Done
+- **Native GPUI desktop app** — the whole studio rebuilt in Rust on GPUI, with signed in-place updates (1.1.3).
+- **Pan automation in the native engine and exports** (1.1.3).
 - **Recording count-in** — one or two bars of metronome before a MIDI or audio take, cancelled by Play or Stop.
 - **Session view (clip launcher)** — a scenes × tracks grid of pattern slots with bar-, beat- or 1/16-quantized launching, scene launch and per-track stop.
 - **Mixer folders and strip freeze** — group strips under collapsible folders; freeze a channel-fed strip in Song mode so its instruments and inserts stop running while its fader, pan, mute, solo, sends, routing and automation stay live.

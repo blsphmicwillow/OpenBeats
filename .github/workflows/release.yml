@@ -707,7 +707,7 @@ jobs:
           body: |
             ## Synthra ${{ github.ref_name }}
 
-            ${{ contains(github.ref_name, '-') && '**Pre-release candidate.** This is not the stable release, and the in-app update checker ignores pre-release tags.' || 'Audio reliability release: the Linux packages install the ALSA sound-server bridge, Audio settings reports stream health and a test-tone verdict, and native audio failures surface as toasts instead of staying in the console.' }}
+            ${{ contains(github.ref_name, '-') && '**Pre-release candidate.** This is not the stable release, and the in-app update checker ignores pre-release tags.' || 'Synthra (formerly OpenBeats) adds a native desktop app built on GPUI, with signed self-updates, next to the Tauri app. Knobs and faders follow the mouse wheel, and pan automation and Linux CLAP inserts are heard in exports.' }}
 
             Native installers for Linux, Windows and macOS, built and tested by
             GitHub Actions on native runners.
@@ -717,6 +717,7 @@ jobs:
             - **Linux:** `.deb`, `.rpm`, `.AppImage`
             - **Windows:** `.msi`, NSIS setup `.exe`
             - **macOS:** `.dmg`, zipped `.app`
+            - **GPUI app (all platforms):** `synthra-gpui-<platform>.gz`; unpack it, `chmod +x` on Linux and macOS, and run it
 
             ### Verify
 
@@ -731,8 +732,8 @@ jobs:
             - Linux CLAP plugin inserts are routed into the native mixer and the
               offline export. Windows and macOS plugin inserts are still not routed
               into the callback.
-            - Playlist audio clips, per-clip effects and pan automation remain
-              Web Audio only.
+            - Playlist audio clips and per-clip effects remain Web Audio only in
+              the Tauri app.
             - macOS builds are unsigned and not notarised; use Control-click →
               Open on first launch.
             - Linux AppImage: `chmod +x Synthra_*_amd64.AppImage`. If your file
