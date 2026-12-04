@@ -875,4 +875,9 @@ export const nl: Record<string, string> = {
   "Saved with {count} media files": "Opgeslagen met {count} mediabestanden",
   "Saved with {count} media files; {missing} could not be found": "Opgeslagen met {count} mediabestanden; {missing} niet gevonden",
   "{count} media files are missing. File → Relink missing media… finds them.": "{count} mediabestanden ontbreken. Bestand → Ontbrekende media opnieuw koppelen… vindt ze.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "Nog niets om vast te leggen. Speel eerst iets op je MIDI- of computertoetsenbord.",
+  "Captured {count} notes into {channel}": "{count} noten vastgelegd in {channel}",
+  "Capture: keep the last phrase you played without recording": "Vastleggen: bewaar de laatste frase die je zonder opname speelde",
+  "Capture the last phrase you played": "Laatst gespeelde frase vastleggen",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "Iets goeds gespeeld zonder opname? Vastleggen schrijft je laatste frase in het huidige patroon.",
 };

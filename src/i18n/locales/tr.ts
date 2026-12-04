@@ -872,4 +872,9 @@ export const tr: Record<string, string> = {
   "Saved with {count} media files": "{count} medya dosyasıyla kaydedildi",
   "Saved with {count} media files; {missing} could not be found": "{count} medya dosyasıyla kaydedildi; {missing} bulunamadı",
   "{count} media files are missing. File → Relink missing media… finds them.": "{count} medya dosyası eksik. Dosya → Eksik medyayı yeniden bağla… onları bulur.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "Henüz yakalanacak bir şey yok. Önce MIDI veya bilgisayar klavyende bir şeyler çal.",
+  "Captured {count} notes into {channel}": "{count} nota {channel} kanalına yakalandı",
+  "Capture: keep the last phrase you played without recording": "Yakala: kayıt yapmadan çaldığın son cümleyi sakla",
+  "Capture the last phrase you played": "Son çaldığın cümleyi yakala",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "Kayıt yapmadan güzel bir şey mi çaldın? Yakala, son cümleni geçerli pattern'e yazar.",
 };

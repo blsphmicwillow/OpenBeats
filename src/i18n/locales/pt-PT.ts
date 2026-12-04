@@ -872,4 +872,9 @@ export const ptPT: Record<string, string> = {
   "Saved with {count} media files": "Guardado com {count} ficheiros multimédia",
   "Saved with {count} media files; {missing} could not be found": "Guardado com {count} ficheiros multimédia; {missing} não foram encontrados",
   "{count} media files are missing. File → Relink missing media… finds them.": "Faltam {count} ficheiros multimédia. Ficheiro → Voltar a ligar multimédia em falta… encontra-os.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "Ainda não há nada para capturar. Toque primeiro algo no teclado MIDI ou do computador.",
+  "Captured {count} notes into {channel}": "{count} notas capturadas em {channel}",
+  "Capture: keep the last phrase you played without recording": "Capturar: guarda a última frase que tocou sem gravar",
+  "Capture the last phrase you played": "Capturar a última frase que tocou",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "Tocou algo bom sem gravar? Capturar escreve a sua última frase no padrão atual.",
 };

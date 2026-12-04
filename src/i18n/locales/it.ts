@@ -875,4 +875,9 @@ export const it: Record<string, string> = {
   "Saved with {count} media files": "Salvato con {count} file multimediali",
   "Saved with {count} media files; {missing} could not be found": "Salvato con {count} file multimediali; {missing} non trovati",
   "{count} media files are missing. File → Relink missing media… finds them.": "Mancano {count} file multimediali. File → Ricollega i media mancanti… li ritrova.",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "Ancora niente da catturare. Suona prima qualcosa sulla tastiera MIDI o del computer.",
+  "Captured {count} notes into {channel}": "{count} note catturate in {channel}",
+  "Capture: keep the last phrase you played without recording": "Cattura: conserva l’ultima frase suonata senza registrare",
+  "Capture the last phrase you played": "Cattura l’ultima frase suonata",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "Hai suonato qualcosa di buono senza registrare? Cattura scrive l’ultima frase nel pattern corrente.",
 };

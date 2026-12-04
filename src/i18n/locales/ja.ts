@@ -875,4 +875,9 @@ export const ja: Record<string, string> = {
   "Saved with {count} media files": "{count} 個のメディアファイルと一緒に保存しました",
   "Saved with {count} media files; {missing} could not be found": "{count} 個のメディアファイルと一緒に保存しました。{missing} 個は見つかりませんでした",
   "{count} media files are missing. File → Relink missing media… finds them.": "{count} 個のメディアファイルが見つかりません。ファイル → 見つからないメディアを再リンク… で探せます。",
+  "Nothing to capture yet. Play something on your MIDI or computer keyboard first.": "まだキャプチャするものがありません。先に MIDI キーボードかパソコンのキーボードで演奏してください。",
+  "Captured {count} notes into {channel}": "{count} 個のノートを {channel} にキャプチャしました",
+  "Capture: keep the last phrase you played without recording": "キャプチャ: 録音せずに弾いた最後のフレーズを残す",
+  "Capture the last phrase you played": "最後に弾いたフレーズをキャプチャ",
+  "Played something good without recording? Capture writes your last phrase into the current pattern.": "録音せずに良いフレーズを弾きましたか？キャプチャで最後のフレーズを現在のパターンに書き込めます。",
 };

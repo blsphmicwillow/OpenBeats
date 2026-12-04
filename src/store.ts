@@ -77,6 +77,7 @@ import { removeTrackAt } from './model/tracks';
 import { normalizeTrackFolders, regroupTracks } from './model/trackFolders';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
 import { BUNDLE_EXTENSION, buildBundle, matchRelinks, openBundle } from './lib/projectBundle';
+import { captureNotes, MidiCaptureBuffer, type CaptureEvent } from './model/midiCapture';
 import { isZip } from './lib/zipRead';
 import { buildPeaksOffThread } from './audio/waveformClient';
 import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
@@ -476,6 +477,10 @@ export interface AppState {
   saveProjectBundle(): Promise<void>;
   /** Media the open project points at but this computer does not have. */
   missingMedia: MediaRef[];
+  /** Notes played since the last capture, recorded or not (for the Capture button). */
+  captureCount: number;
+  /** Retrospective capture: writes the last phrase you played into the current pattern. */
+  captureMidi(): void;
   /** Points missing media at chosen files (matched by name); returns how many were relinked. */
   relinkMedia(files: File[]): Promise<number>;
   openProjectNative(): Promise<void>;
@@ -816,6 +821,7 @@ export const useApp = create<AppState>((set, get) => ({
   session: emptyLive(0),
   sessionCapture: { armed: false, spans: [] },
   missingMedia: [],
+  captureCount: 0,
   reference: null,
   history: { past: [], future: [] },
   audioReady: false,
@@ -2497,6 +2503,43 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
+  captureMidi() {
+    const state = get();
+    const language = state.settings.language;
+    const phrase = captureNotes(midiCapture.phrase(), {
+      bpm: state.project.bpm,
+      now: performance.now() / 1000,
+      snap: state.settings.midi.snapRecording ? state.settings.snap || 1 : 0,
+    });
+    if (!phrase.notes.length) {
+      state.toast(translate(language, 'Nothing to capture yet. Play something on your MIDI or computer keyboard first.'));
+      return;
+    }
+    const channel = state.project.channels.find((c) => c.id === state.project.selectedChannel) ?? state.project.channels[0];
+    if (!channel) return;
+    let written = 0;
+    state.patchProject((p) => {
+      const pat = currentPattern(p);
+      if (!pat) return;
+      // Stopped: grow the pattern to hold the phrase (up to 8 bars).
+      if (!phrase.rolling) pat.bars = Math.max(pat.bars, Math.min(8, Math.ceil(phrase.length / stepsPerBar(p))));
+      const length = patternSteps(p, pat.id);
+      const list = pat.notes[channel.id] ?? [];
+      for (const n of phrase.notes) {
+        if (!phrase.rolling && n.start >= length) continue;
+        const start = phrase.rolling ? ((n.start % length) + length) % length : n.start;
+        list.push({ id: uid('n'), pitch: n.pitch, start, len: n.len, vel: n.vel });
+        written += 1;
+      }
+      pat.notes[channel.id] = list;
+    });
+    midiCapture.clear();
+    set({ captureCount: 0 });
+    state.toast(
+      translate(language, 'Captured {count} notes into {channel}', { count: written, channel: channel.name }),
+    );
+  },
+
   async saveProjectBundle() {
     const language = get().settings.language;
     let project: Project;
@@ -3535,6 +3578,28 @@ function writeTakeNotes(notes: RecordedNote[]) {
   );
 }
 
+/** Everything played outside a recording, for retrospective capture. */
+const midiCapture = new MidiCaptureBuffer();
+
+function rememberForCapture(event: CaptureEvent) {
+  midiCapture.push(event);
+  if (event.type === 'on') useApp.setState({ captureCount: midiCapture.notes });
+}
+
+/**
+ * A computer-keyboard note (no key-up is tracked): remembered as one step
+ * long. Skipped while recording, which writes it directly.
+ */
+export function captureKeyNote(pitch: number, velocity = 0.9) {
+  const { transport, project } = useApp.getState();
+  if (transport.record && transport.playing) return;
+  const time = performance.now() / 1000;
+  const step = transport.playing ? transportPositionSteps() : null;
+  const stepSec = stepsToSeconds(1, project.bpm);
+  rememberForCapture({ type: 'on', pitch, vel: velocity, time, step });
+  midiCapture.push({ type: 'off', pitch, time: time + stepSec, step: step === null ? null : step + 1 });
+}
+
 /** Ends the current take: notes still held are written at the playhead. */
 export function finishMidiTake() {
   if (midiTake) writeTakeNotes(midiTake.finish(transportPositionSteps()));
@@ -3574,6 +3639,15 @@ export function handleMidiEvent(event: MidiEvent, at: number = transportPosition
 
   if (!(transport.record && transport.playing)) {
     if (midiTake) finishMidiTake();
+    const step = transport.playing ? at : null;
+    const time = performance.now() / 1000;
+    rememberForCapture(
+      event.type === 'on'
+        ? { type: 'on', pitch: event.pitch, vel: event.velocity, time, step }
+        : event.type === 'off'
+          ? { type: 'off', pitch: event.pitch, time, step }
+          : { type: 'pedal', down: event.down, time, step },
+    );
     return;
   }
   if (!midiTake) {
