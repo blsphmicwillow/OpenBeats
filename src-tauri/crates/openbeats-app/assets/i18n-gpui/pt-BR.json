@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "O padrão copiado não existe mais",
   "double-click empty lane to paint": "clique duas vezes numa faixa vazia para pintar",
   "drag the playhead or the orange loop bar in the ruler": "arraste o cursor ou a barra laranja do loop na régua",
-  "right-click a clip to delete": "clique com o botão direito num clipe para excluir"
+  "right-click a clip to delete": "clique com o botão direito num clipe para excluir",
+  "Level": "Nível",
+  "click empty grid to draw · double-click a note to delete": "clique na grade vazia para desenhar · clique duas vezes numa nota para excluir",
+  "drag bars": "arraste as barras",
+  "drag note body to move, right edge to resize": "arraste o corpo da nota para mover e a borda direita para redimensionar"
 }

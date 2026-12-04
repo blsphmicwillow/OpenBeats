@@ -31,6 +31,12 @@ pub enum Menu {
     TopAdd,
     PlPaint,
     Snap,
+    RollChannel,
+    RollLength,
+    RollKey,
+    RollScale,
+    RollStamp,
+    RollTools,
 }
 
 impl Studio {

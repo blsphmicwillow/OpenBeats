@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "복사한 패턴이 더 이상 없습니다",
   "double-click empty lane to paint": "빈 레인을 더블클릭하여 그리기",
   "drag the playhead or the orange loop bar in the ruler": "눈금자에서 재생 헤드나 주황색 루프 막대를 드래그",
-  "right-click a clip to delete": "클립을 오른쪽 클릭하여 삭제"
+  "right-click a clip to delete": "클립을 오른쪽 클릭하여 삭제",
+  "Level": "레벨",
+  "click empty grid to draw · double-click a note to delete": "빈 그리드를 클릭해 그리기 · 노트를 더블클릭해 삭제",
+  "drag bars": "막대 드래그",
+  "drag note body to move, right edge to resize": "노트 본체를 드래그해 이동, 오른쪽 가장자리로 길이 조절"
 }

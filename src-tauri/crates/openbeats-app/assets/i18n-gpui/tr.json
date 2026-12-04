@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "Kopyalanan desen artık yok",
   "double-click empty lane to paint": "boş şeride çift tıklayıp boyayın",
   "drag the playhead or the orange loop bar in the ruler": "cetvelde çalma imlecini veya turuncu döngü çubuğunu sürükleyin",
-  "right-click a clip to delete": "silmek için klibe sağ tıklayın"
+  "right-click a clip to delete": "silmek için klibe sağ tıklayın",
+  "Level": "Seviye",
+  "click empty grid to draw · double-click a note to delete": "çizmek için boş ızgaraya tıklayın · silmek için notaya çift tıklayın",
+  "drag bars": "çubukları sürükleyin",
+  "drag note body to move, right edge to resize": "taşımak için notayı, boyutlandırmak için sağ kenarını sürükleyin"
 }

@@ -370,3 +370,136 @@ pub fn duplicate(notes: &[Note], ids: &Ids) -> (Vec<Note>, Ids) {
     let (_, to) = span(&picked);
     paste(notes, &copy(notes, ids), to)
 }
+
+/// A piano-roll chord stamp (`chordStamp.ts`): one click places a chord.
+pub struct ChordStamp {
+    pub name: &'static str,
+    /// Semitones above the clicked note; empty for the in-key stamps.
+    pub intervals: &'static [i32],
+    /// Notes stacked in thirds from the scale (3 = triad, 4 = seventh).
+    pub scale_notes: usize,
+}
+
+const fn stamp(name: &'static str, intervals: &'static [i32]) -> ChordStamp {
+    ChordStamp {
+        name,
+        intervals,
+        scale_notes: 0,
+    }
+}
+
+pub const CHORD_STAMPS: &[ChordStamp] = &[
+    stamp("Single note", &[0]),
+    ChordStamp {
+        name: "Triad in key",
+        intervals: &[],
+        scale_notes: 3,
+    },
+    ChordStamp {
+        name: "Seventh in key",
+        intervals: &[],
+        scale_notes: 4,
+    },
+    stamp("Major", &[0, 4, 7]),
+    stamp("Minor", &[0, 3, 7]),
+    stamp("Diminished", &[0, 3, 6]),
+    stamp("Augmented", &[0, 4, 8]),
+    stamp("Sus2", &[0, 2, 7]),
+    stamp("Sus4", &[0, 5, 7]),
+    stamp("Major 7", &[0, 4, 7, 11]),
+    stamp("Minor 7", &[0, 3, 7, 10]),
+    stamp("Dominant 7", &[0, 4, 7, 10]),
+    stamp("Add 9", &[0, 4, 7, 14]),
+    stamp("Minor 9", &[0, 3, 7, 10, 14]),
+    stamp("Power (5th)", &[0, 7, 12]),
+    stamp("Octave", &[0, 12]),
+];
+
+/// Pitches a stamp places on `pitch`. In-key stamps first snap the clicked
+/// note down into the scale, then stack every other scale degree above it;
+/// with no scale they fall back to a major (seventh) shape.
+pub fn stamp_pitches(stamp: &ChordStamp, pitch: i32, root: i32, scale: &[u8]) -> Vec<i32> {
+    let ok = |p: &i32| (0..=127).contains(p);
+    if stamp.scale_notes == 0 {
+        return stamp
+            .intervals
+            .iter()
+            .map(|i| pitch + i)
+            .filter(ok)
+            .collect();
+    }
+    if scale.is_empty() {
+        let shape: &[i32] = if stamp.scale_notes >= 4 {
+            &[0, 4, 7, 11]
+        } else {
+            &[0, 4, 7]
+        };
+        return shape.iter().map(|i| pitch + i).filter(ok).collect();
+    }
+    let mut degrees: Vec<i32> = scale.iter().map(|&d| d as i32).collect();
+    degrees.sort_unstable();
+    let class = |p: i32| (p - root).rem_euclid(12);
+    let mut current = pitch;
+    while !degrees.contains(&class(current)) {
+        current -= 1;
+    }
+    let mut degree = degrees
+        .iter()
+        .position(|&d| d == class(current))
+        .unwrap_or(0);
+    let mut out = vec![current];
+    while out.len() < stamp.scale_notes {
+        for _ in 0..2 {
+            let next = (degree + 1) % degrees.len();
+            let gap = (degrees[next] - degrees[degree]).rem_euclid(12);
+            current += if gap == 0 { 12 } else { gap };
+            degree = next;
+        }
+        out.push(current);
+    }
+    out.into_iter().filter(ok).collect()
+}
+
+const NOTE_NAMES: [&str; 12] = [
+    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+];
+
+/// Estimates a key ("A minor") from pitch classes with Krumhansl-style
+/// profiles (`detectKey`). `None` without notes.
+pub fn detect_key<'a>(notes: impl IntoIterator<Item = &'a Note>) -> Option<String> {
+    let mut hist = [0.0f64; 12];
+    let mut any = false;
+    for n in notes {
+        hist[(n.pitch.round() as i64).rem_euclid(12) as usize] += 1.0;
+        any = true;
+    }
+    if !any {
+        return None;
+    }
+    const MAJOR: [f64; 12] = [
+        6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+    ];
+    const MINOR: [f64; 12] = [
+        6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+    ];
+    let mut best = (f64::NEG_INFINITY, 0, "major");
+    for (profile, mode) in [(MAJOR, "major"), (MINOR, "minor")] {
+        for root in 0..12 {
+            let score: f64 = (0..12).map(|i| hist[(root + i) % 12] * profile[i]).sum();
+            if score > best.0 {
+                best = (score, root, mode);
+            }
+        }
+    }
+    Some(format!("{} {}", NOTE_NAMES[best.1], best.2))
+}
+
+/// Name of the chord sounding at `step` (`chordAtStep`).
+pub fn chord_at(notes: &[Note], step: f64) -> Option<String> {
+    let pitches: Vec<u8> = notes
+        .iter()
+        .filter(|n| step >= n.start && step < n.start + n.len)
+        .map(|n| n.pitch.round().clamp(0.0, 127.0) as u8)
+        .collect();
+    openbeats_audio::chord::chord_for(&pitches).map(|c| c.name)
+}

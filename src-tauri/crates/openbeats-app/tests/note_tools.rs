@@ -271,3 +271,44 @@ fn copy_paste_and_duplicate() {
         [8.0, 10.0]
     );
 }
+
+#[test]
+fn chord_stamps_key_detection_and_chord_names() {
+    use openbeats_app::note_tools::{chord_at, detect_key, stamp_pitches, CHORD_STAMPS, SCALES};
+    let minor = SCALES[1].1;
+    // A minor triad in key on A3, and on G#3 snapping down to G.
+    assert_eq!(
+        stamp_pitches(&CHORD_STAMPS[1], 57, 9, minor),
+        vec![57, 60, 64]
+    );
+    assert_eq!(
+        stamp_pitches(&CHORD_STAMPS[1], 56, 9, minor),
+        vec![55, 59, 62]
+    );
+    assert_eq!(
+        stamp_pitches(&CHORD_STAMPS[2], 60, 0, &[]),
+        vec![60, 64, 67, 71]
+    );
+    assert_eq!(
+        stamp_pitches(&CHORD_STAMPS[14], 120, 0, &[]),
+        vec![120, 127]
+    );
+    let note = |pitch: f64, start: f64| openbeats_app::model::Note {
+        id: format!("n{pitch}{start}"),
+        pitch,
+        start,
+        len: 4.0,
+        vel: 0.8,
+        extra: Default::default(),
+    };
+    let notes = vec![
+        note(57.0, 0.0),
+        note(60.0, 0.0),
+        note(64.0, 0.0),
+        note(62.0, 4.0),
+    ];
+    assert_eq!(chord_at(&notes, 1.0).as_deref(), Some("Am"));
+    assert_eq!(chord_at(&notes, 5.0), None);
+    assert_eq!(detect_key(&[]), None);
+    assert!(detect_key(&notes).is_some());
+}

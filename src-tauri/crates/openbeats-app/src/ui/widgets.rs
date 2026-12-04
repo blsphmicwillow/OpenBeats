@@ -19,10 +19,7 @@ pub mod theme {
     pub const PLAYHEAD: u32 = 0x4a5163;
     pub const GOOD: u32 = 0x4caf7a;
     pub const WARN: u32 = 0xe05252;
-    pub const GRID_DARK: u32 = 0x1b1b1d;
-    pub const GRID_LIGHT: u32 = 0x222224;
     pub const GRID_LINE: u32 = 0x2a2a2d;
-    pub const GRID_BAR: u32 = 0x3f3f44;
 }
 
 pub fn hex_color(css: &str) -> u32 {

@@ -486,7 +486,16 @@ impl Studio {
                     .items_center()
                     .gap(px(5.))
                     .child(lbl("paint"))
-                    .child(Self::mini_select("pl-paint", pat).on_click(open(Menu::PlPaint)))
+                    .child(
+                        Self::mini_select("pl-paint", pat)
+                            .min_w(px(Self::select_w(
+                                p.patterns
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(i, x)| format!("{}. {}", i + 1, x.name)),
+                            )))
+                            .on_click(open(Menu::PlPaint)),
+                    )
                     .when(self.open_menu == Some(Menu::PlPaint), |d| {
                         d.child(self.pattern_popup(cx))
                     }),
@@ -551,6 +560,7 @@ impl Studio {
                     .child(lbl("snap"))
                     .child(
                         Self::mini_select("pl-snap", snap_label(self.pl_snap))
+                            .min_w(px(Self::select_w(["1/16".into(), self.tr("Off")])))
                             .on_click(open(Menu::Snap)),
                     )
                     .when(self.open_menu == Some(Menu::Snap), |d| {

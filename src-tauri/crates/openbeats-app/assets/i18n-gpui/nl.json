@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "Het gekopieerde patroon bestaat niet meer",
   "double-click empty lane to paint": "dubbelklik op een lege baan om te tekenen",
   "drag the playhead or the orange loop bar in the ruler": "sleep de afspeelkop of de oranje loopbalk in de liniaal",
-  "right-click a clip to delete": "rechtsklik op een clip om te verwijderen"
+  "right-click a clip to delete": "rechtsklik op een clip om te verwijderen",
+  "Level": "Niveau",
+  "click empty grid to draw · double-click a note to delete": "klik in het lege raster om te tekenen · dubbelklik op een noot om te verwijderen",
+  "drag bars": "sleep de balken",
+  "drag note body to move, right edge to resize": "sleep de noot om te verplaatsen, de rechterrand om de lengte te wijzigen"
 }

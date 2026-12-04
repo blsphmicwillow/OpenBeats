@@ -43,6 +43,17 @@ pub fn drag_value(
 }
 
 impl Studio {
+    /// Width of a native `<select>` holding these options.
+    pub(crate) fn select_w<S: AsRef<str>>(labels: impl IntoIterator<Item = S>) -> f32 {
+        labels
+            .into_iter()
+            .map(|l| l.as_ref().chars().count())
+            .max()
+            .unwrap_or(1) as f32
+            * 6.0
+            + 26.0
+    }
+
     /// `.mini-select` (rack header and settings selects).
     pub(crate) fn mini_select(
         id: impl Into<gpui::ElementId>,

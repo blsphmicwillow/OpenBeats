@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "复制的模式已不存在",
   "double-click empty lane to paint": "双击空白轨道进行绘制",
   "drag the playhead or the orange loop bar in the ruler": "在标尺上拖动播放头或橙色循环条",
-  "right-click a clip to delete": "右键单击片段以删除"
+  "right-click a clip to delete": "右键单击片段以删除",
+  "Level": "电平",
+  "click empty grid to draw · double-click a note to delete": "单击空白网格绘制 · 双击音符删除",
+  "drag bars": "拖动柱条",
+  "drag note body to move, right edge to resize": "拖动音符主体移动，拖动右边缘调整长度"
 }

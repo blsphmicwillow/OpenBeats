@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "Скопированный паттерн больше не существует",
   "double-click empty lane to paint": "двойной щелчок по пустой дорожке — нарисовать",
   "drag the playhead or the orange loop bar in the ruler": "перетащите курсор воспроизведения или оранжевую полосу цикла на линейке",
-  "right-click a clip to delete": "правый щелчок по клипу — удалить"
+  "right-click a clip to delete": "правый щелчок по клипу — удалить",
+  "Level": "Уровень",
+  "click empty grid to draw · double-click a note to delete": "щелчок по пустой сетке — нарисовать · двойной щелчок по ноте — удалить",
+  "drag bars": "тяните столбики",
+  "drag note body to move, right edge to resize": "тяните ноту, чтобы переместить, правый край — чтобы изменить длину"
 }

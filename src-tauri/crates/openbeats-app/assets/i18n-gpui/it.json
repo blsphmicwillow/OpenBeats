@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "Il pattern copiato non esiste più",
   "double-click empty lane to paint": "doppio clic su una corsia vuota per dipingere",
   "drag the playhead or the orange loop bar in the ruler": "trascina la testina o la barra arancione del loop nel righello",
-  "right-click a clip to delete": "clic destro su un clip per eliminarlo"
+  "right-click a clip to delete": "clic destro su un clip per eliminarlo",
+  "Level": "Livello",
+  "click empty grid to draw · double-click a note to delete": "clic sulla griglia vuota per disegnare · doppio clic su una nota per eliminarla",
+  "drag bars": "trascina le barre",
+  "drag note body to move, right edge to resize": "trascina il corpo della nota per spostarla, il bordo destro per ridimensionarla"
 }

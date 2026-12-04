@@ -166,6 +166,13 @@ pub enum Drag {
         start: bool,
     },
     SpectralBox,
+    /// A velocity bar under the piano roll.
+    NoteVel {
+        channel: String,
+        id: String,
+        origin_y: f32,
+        orig: f64,
+    },
     /// Dragging the playhead along the ruler.
     Playhead,
     /// Sliding the whole loop bar.
@@ -217,7 +224,14 @@ pub struct Studio {
     pub drag: Option<Drag>,
     pub preset_menu: bool,
     /// Piano roll: highest visible pitch and the length new notes get.
-    pub roll_top: i32,
+    /// Highest visible piano-roll row.
+    pub roll_top: Rc<Cell<i32>>,
+    /// Channel whose root the roll last centred on.
+    pub roll_centered: Rc<std::cell::RefCell<String>>,
+    pub roll_hscroll: f32,
+    pub ghosts: bool,
+    /// Index into `CHORD_STAMPS`.
+    pub stamp: usize,
     pub last_note_len: f64,
     pub roll_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub playlist_bounds: Rc<Cell<Bounds<Pixels>>>,
@@ -234,7 +248,6 @@ pub struct Studio {
     /// Piano roll selection, note clipboard, tools menu and scale.
     pub selection: Ids,
     pub note_clip: Vec<NoteShape>,
-    pub tools_menu: bool,
     pub scale: usize,
     pub scale_root: i32,
     /// Waveform peaks per media hash, filled on first draw.
@@ -319,8 +332,12 @@ impl Studio {
             open_menu: None,
             drag: None,
             preset_menu: false,
-            roll_top: 84,
-            last_note_len: 1.0,
+            roll_top: Rc::new(Cell::new(84)),
+            roll_centered: Default::default(),
+            roll_hscroll: 0.0,
+            ghosts: false,
+            stamp: 0,
+            last_note_len: 2.0,
             roll_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_bounds: Rc::new(Cell::new(Bounds::default())),
             playlist_scroll: 0.0,
@@ -333,7 +350,6 @@ impl Studio {
             exporting: false,
             selection: Ids::new(),
             note_clip: Vec::new(),
-            tools_menu: false,
             scale: 1,
             scale_root: 9,
             selected_strip: 0,
@@ -993,7 +1009,6 @@ impl Studio {
             } => {
                 if let Some((step, _)) = self.roll_cell(x, y) {
                     let len = (step.ceil() - orig_start).max(1.0);
-                    self.last_note_len = len;
                     let key = format!("note-len-{id}");
                     self.edit(Some(&key), cx, |p| p.resize_note(&channel, &id, len));
                 }
@@ -1053,6 +1068,16 @@ impl Studio {
                         p.move_marker(&id, to)
                     });
                 }
+            }
+            Drag::NoteVel {
+                channel,
+                id,
+                origin_y,
+                orig,
+            } => {
+                let vel = (orig + ((origin_y - y) / 60.0) as f64).clamp(0.05, 1.0);
+                let key = format!("vel-{id}");
+                self.edit(Some(&key), cx, |p| p.set_note_velocity(&channel, &id, vel));
             }
             Drag::Playhead => {
                 if let Some((step, _)) = self.playlist_cell(x, y) {

@@ -124,5 +124,9 @@
   "The copied pattern no longer exists": "コピーしたパターンはもう存在しません",
   "double-click empty lane to paint": "空のレーンをダブルクリックで配置",
   "drag the playhead or the orange loop bar in the ruler": "ルーラーで再生位置かオレンジのループバーをドラッグ",
-  "right-click a clip to delete": "クリップを右クリックで削除"
+  "right-click a clip to delete": "クリップを右クリックで削除",
+  "Level": "レベル",
+  "click empty grid to draw · double-click a note to delete": "空のグリッドをクリックで描画 · ノートをダブルクリックで削除",
+  "drag bars": "バーをドラッグ",
+  "drag note body to move, right edge to resize": "ノート本体をドラッグで移動、右端でサイズ変更"
 }

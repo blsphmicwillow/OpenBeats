@@ -6,22 +6,32 @@
 
 use super::app::{
     ClearSelection, CopyNotes, DeleteNotes, Drag, DuplicateNotes, PasteNotes, SelectAllNotes,
-    Studio, Tab,
+    Studio, Tab, ValueTarget,
 };
+use super::shell::Menu;
+use super::style::{self, tok};
 use super::widgets::{
-    bounds_probe, button, f, hex_color, is_black_key, note_name, paint_label, paint_rect, panel,
-    theme,
+    bounds_probe, f, hex_color, is_black_key, note_name, paint_label, paint_rect,
 };
 use gpui::{
-    canvas, div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, ScrollWheelEvent,
+    canvas, div, linear_color_stop, linear_gradient, point, prelude::*, px, quad, rgb, size,
+    BorderStyle, Bounds, ContentMask, Context, MouseButton, MouseDownEvent, ScrollWheelEvent,
     SharedString, Window,
 };
 use openbeats_app::model::{Note, STEPS_PER_BAR};
 use openbeats_app::note_tools::{self as tools, ArpMode, Ids, SCALES};
 
-pub const KEY_W: f32 = 52.0;
-pub const ROW_H: f32 = 14.0;
+/// Keyboard column width (`.pr-keys`).
+pub const KEY_W: f32 = 70.0;
+pub const ROW_H: f32 = 15.0;
+/// Pixels per step (`zoom`).
+pub const ZOOM: f32 = 20.0;
+/// Lowest and highest rows (`LOW`, `HIGH`).
+pub const LOW: i32 = 24;
+pub const HIGH: i32 = 108;
 const EDGE: f32 = 7.0;
+/// `.pr-scroll` background.
+const PR_BG: u32 = 0x1c1c1d;
 
 struct NoteBox {
     start: f64,
@@ -29,6 +39,7 @@ struct NoteBox {
     pitch: i32,
     vel: f64,
     selected: bool,
+    color: u32,
 }
 
 /// Small pseudo-random source for Humanize, seeded from the clock.
@@ -47,22 +58,18 @@ fn jitter() -> impl FnMut() -> f64 {
 }
 
 impl Studio {
-    fn roll_step_w(&self, width: f32) -> f32 {
-        let steps = self.project.pattern_steps(&self.project.current_pattern) as f32;
-        ((width - KEY_W) / steps).max(14.0)
-    }
-
-    /// Grid position (step, pitch) under a window position, if inside the grid.
+    /// Grid position (step, pitch) under a window position.
     pub fn roll_cell(&self, x: f32, y: f32) -> Option<(f64, f64)> {
         let b = self.roll_bounds.get();
         let (lx, ly) = (x - f(b.origin.x), y - f(b.origin.y));
         if f(b.size.width) <= 0.0 {
             return None;
         }
-        let step_w = self.roll_step_w(f(b.size.width));
-        let step = ((lx - KEY_W) / step_w).max(0.0) as f64;
-        let pitch = self.roll_top as f64 - (ly / ROW_H).floor() as f64;
-        Some((step, pitch.clamp(0.0, 127.0)))
+        let step = ((lx - KEY_W) / ZOOM + self.roll_hscroll).max(0.0) as f64;
+        let view = (f(b.size.height) / ROW_H) as i32;
+        let top = self.roll_top.get().clamp((LOW + view - 1).min(HIGH), HIGH);
+        let pitch = top as f64 - (ly / ROW_H).floor() as f64;
+        Some((step, pitch.clamp(LOW as f64, HIGH as f64)))
     }
 
     fn note_at(&self, channel: &str, step: f64, pitch: f64) -> Option<(String, f64, f64)> {
@@ -91,12 +98,21 @@ impl Studio {
             return;
         };
         let hit = self.note_at(&channel, step, pitch);
-        self.tools_menu = false;
+        self.open_menu = None;
         if ev.button == MouseButton::Right {
             if let Some((id, _, _)) = hit {
                 self.selection.remove(&id);
                 self.edit(None, cx, |p| p.remove_note(&channel, &id));
             }
+            return;
+        }
+        if ev.modifiers.shift && hit.is_some() {
+            if let Some((id, _, _)) = &hit {
+                if !self.selection.remove(id) {
+                    self.selection.insert(id.clone());
+                }
+            }
+            cx.notify();
             return;
         }
         if ev.modifiers.shift {
@@ -124,6 +140,10 @@ impl Studio {
             return;
         }
         match hit {
+            Some((id, _, _)) if ev.click_count >= 2 => {
+                self.selection.remove(&id);
+                self.edit(None, cx, |p| p.remove_note(&channel, &id));
+            }
             Some((id, start, len)) => {
                 if !self.selection.contains(&id) {
                     self.selection = Ids::from([id.clone()]);
@@ -135,8 +155,7 @@ impl Studio {
                     .filter(|n| n.id != id && self.selection.contains(&n.id))
                     .map(|n| (n.id.clone(), n.start, n.pitch))
                     .collect();
-                let step_w = self.roll_step_w(f(b.size.width)) as f64;
-                let right_px = (start + len - step) * step_w;
+                let right_px = (start + len - step) * ZOOM as f64;
                 self.drag = Some(if right_px < EDGE as f64 {
                     Drag::NoteResize {
                         channel,
@@ -156,9 +175,27 @@ impl Studio {
                     }
                 });
             }
+            None if self.stamp != 0 => {
+                let start = self.snap_floor(step);
+                let len = self.last_note_len;
+                let pitches = tools::stamp_pitches(
+                    &tools::CHORD_STAMPS[self.stamp],
+                    pitch as i32,
+                    self.scale_root,
+                    SCALES[self.scale].1,
+                );
+                let mut ids = Ids::new();
+                self.edit(None, cx, |p| {
+                    for &pt in &pitches {
+                        ids.insert(p.add_note(&channel, pt as f64, start, len, 0.8));
+                    }
+                });
+                self.selection = ids;
+                self.audition(&channel, pitch as u8);
+            }
             None => {
                 self.selection.clear();
-                let start = step.floor();
+                let start = self.snap_floor(step);
                 let len = self.last_note_len;
                 let mut new_id = String::new();
                 self.edit(None, cx, |p| {
@@ -201,10 +238,28 @@ impl Studio {
             }
             return;
         }
+        let dx = f(ev.delta.pixel_delta(px(ROW_H)).x);
+        if dx.abs() > dy.abs() {
+            let steps = self.project.pattern_steps(&self.project.current_pattern) as f32;
+            self.roll_hscroll = (self.roll_hscroll - dx / ZOOM).clamp(0.0, steps.max(1.0));
+            cx.notify();
+            return;
+        }
         let rows = (dy / ROW_H).round() as i32;
         if rows != 0 {
-            self.roll_top = (self.roll_top + rows).clamp(24, 127);
+            let view = (f(self.roll_bounds.get().size.height) / ROW_H) as i32;
+            let top = (self.roll_top.get() + rows).clamp((LOW + view - 1).min(HIGH), HIGH);
+            self.roll_top.set(top);
             cx.notify();
+        }
+    }
+
+    /// Floors a step to the snap grid (`snapStep` for placement).
+    fn snap_floor(&self, step: f64) -> f64 {
+        if self.pl_snap > 0.0 {
+            (step / self.pl_snap).floor() * self.pl_snap
+        } else {
+            step
         }
     }
 
@@ -276,7 +331,6 @@ impl Studio {
 
     pub fn clear_selection(&mut self, _: &ClearSelection, _: &mut Window, cx: &mut Context<Self>) {
         self.selection.clear();
-        self.tools_menu = false;
         self.preset_menu = false;
         cx.notify();
     }
@@ -292,6 +346,10 @@ impl Studio {
         if self.tab == super::app::Tab::Playlist {
             return self.copy_selected_clip(cx);
         }
+        self.do_copy_notes(cx)
+    }
+
+    fn do_copy_notes(&mut self, cx: &mut Context<Self>) {
         if let (true, Some(channel)) = (self.in_roll(), self.selected_channel()) {
             let clip = tools::copy(self.project.notes(&channel), &self.selection);
             if !clip.is_empty() {
@@ -306,6 +364,10 @@ impl Studio {
         if self.tab == super::app::Tab::Playlist {
             return self.paste_clip(cx);
         }
+        self.do_paste_notes(cx)
+    }
+
+    fn do_paste_notes(&mut self, cx: &mut Context<Self>) {
         let Some(channel) = self.selected_channel() else {
             return;
         };
@@ -337,6 +399,10 @@ impl Studio {
     }
 
     pub fn delete_notes(&mut self, _: &DeleteNotes, _: &mut Window, cx: &mut Context<Self>) {
+        self.do_delete_notes(cx)
+    }
+
+    fn do_delete_notes(&mut self, cx: &mut Context<Self>) {
         let Some(channel) = self.selected_channel() else {
             return;
         };
@@ -354,165 +420,135 @@ impl Studio {
         self.edit(None, cx, |p| p.set_notes(&channel, next));
     }
 
-    fn render_tools_menu(&self, cx: &Context<Self>) -> impl IntoElement {
-        let grid = self.last_note_len.max(0.25);
-        let (root, intervals) = (self.scale_root, SCALES[self.scale].1);
-        let item = |id: &'static str, label: SharedString| button(id, label, false);
-        let row = |label: SharedString| {
+    /// The Tools ▾ menu (`toolItems`): submenus are listed under a dim header.
+    fn tools_popup(&self, cx: &Context<Self>) -> gpui::AnyElement {
+        let head = |label: &'static str| {
             div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(div().w(px(110.)).text_color(rgb(theme::MUTED)).child(label))
+                .px(px(10.))
+                .pt(px(4.))
+                .pb(px(1.))
+                .text_size(px(9.))
+                .text_color(rgb(tok::DIM))
+                .child(self.tr(label).to_uppercase())
+                .into_any_element()
         };
-        panel()
-            .absolute()
-            .top(px(40.))
-            .right(px(12.))
-            .p_2()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .bg(rgb(theme::PANEL))
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
-            .child(
-                row(self.tr("Quantize"))
-                    .child(
-                        item("q100", self.tr("Quantize starts (100%)")).on_click(cx.listener(
-                            move |this, _, _, cx| {
-                                this.run_tool("Notes quantized", cx, |n, i| {
-                                    tools::quantize(n, i, grid, 1.0)
-                                })
-                            },
-                        )),
-                    )
-                    .child(
-                        item("q50", self.tr("Quantize starts (50%)")).on_click(cx.listener(
-                            move |this, _, _, cx| {
-                                this.run_tool("Notes quantized", cx, |n, i| {
-                                    tools::quantize(n, i, grid, 0.5)
-                                })
-                            },
-                        )),
-                    ),
-            )
-            .child(
-                row(self.tr("Timing"))
-                    .child(item("humanize", self.tr("Humanize")).on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.run_tool("Notes humanized", cx, |n, i| {
-                                tools::humanize(n, i, 0.15, 0.1, jitter())
-                            })
-                        },
-                    )))
-                    .child(item("legato", self.tr("Legato")).on_click(cx.listener(
-                        |this, _, _, cx| this.run_tool("Legato applied", cx, tools::legato),
-                    )))
-                    .child(item("strum", self.tr("Strum")).on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.run_tool("Chords strummed", cx, |n, i| tools::strum(n, i, 0.25))
-                        },
-                    ))),
-            )
-            .child(
-                row(self.tr("Edit"))
-                    .child(item("chop", self.tr("Chop")).on_click(cx.listener(
-                        move |this, _, _, cx| {
-                            this.run_tool("Notes chopped", cx, |n, i| tools::chop(n, i, grid))
-                        },
-                    )))
-                    .child(item("glue", self.tr("Glue")).on_click(
-                        cx.listener(|this, _, _, cx| this.run_tool("Notes glued", cx, tools::glue)),
-                    ))
-                    .child(
-                        item("flip-h", self.tr("Flip horizontally")).on_click(cx.listener(
-                            |this, _, _, cx| this.run_tool("Notes flipped", cx, tools::flip_time),
-                        )),
-                    )
-                    .child(
-                        item("flip-v", self.tr("Flip vertically")).on_click(cx.listener(
-                            |this, _, _, cx| this.run_tool("Notes flipped", cx, tools::flip_pitch),
-                        )),
-                    ),
-            )
-            .child(
-                row(self.tr("Arpeggiate"))
-                    .child(
-                        item("arp-up", self.tr("Up")).on_click(cx.listener(|this, _, _, cx| {
-                            this.run_tool("Chords arpeggiated", cx, |n, i| {
-                                tools::arpeggiate(n, i, ArpMode::Up, 1.0)
-                            })
-                        })),
-                    )
-                    .child(item("arp-down", self.tr("Down")).on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.run_tool("Chords arpeggiated", cx, |n, i| {
-                                tools::arpeggiate(n, i, ArpMode::Down, 1.0)
-                            })
-                        },
-                    )))
-                    .child(
-                        item("arp-updown", self.tr("Up and down")).on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.run_tool("Chords arpeggiated", cx, |n, i| {
-                                    tools::arpeggiate(n, i, ArpMode::UpDown, 1.0)
-                                })
-                            },
-                        )),
-                    ),
-            )
-            .child(
-                row(self.tr("Velocity ramp"))
-                    .child(
-                        item("ramp-up", self.tr("Soft to loud")).on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.run_tool("Velocity ramp applied", cx, |n, i| {
-                                    tools::velocity_ramp(n, i, 0.3, 1.0)
-                                })
-                            },
-                        )),
-                    )
-                    .child(
-                        item("ramp-down", self.tr("Loud to soft")).on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.run_tool("Velocity ramp applied", cx, |n, i| {
-                                    tools::velocity_ramp(n, i, 1.0, 0.3)
-                                })
-                            },
-                        )),
-                    ),
-            )
-            .child(row(self.tr("Snap to scale")).child(
-                item("snap-scale", self.tr("Snap to scale")).on_click(cx.listener(
-                    move |this, _, _, cx| {
-                        this.run_tool("Notes moved into the scale", cx, |n, i| {
-                            tools::snap_to_scale(n, i, root, intervals)
-                        })
-                    },
-                )),
-            ))
-            .child(
-                row(self.tr("Select all"))
-                    .child(item("sel-all", self.tr("Select all")).on_click(
-                        cx.listener(|this, _, w, cx| this.select_all_notes(&SelectAllNotes, w, cx)),
-                    ))
-                    .child(item("dup", self.tr("Duplicate")).on_click(
-                        cx.listener(|this, _, w, cx| this.duplicate_notes(&DuplicateNotes, w, cx)),
-                    ))
-                    .child(
-                        item("copy", self.tr("Copy")).on_click(
-                            cx.listener(|this, _, w, cx| this.copy_notes(&CopyNotes, w, cx)),
-                        ),
-                    )
-                    .child(item("paste", self.tr("Paste")).on_click(
-                        cx.listener(|this, _, w, cx| this.paste_notes(&PasteNotes, w, cx)),
-                    ))
-                    .child(item("del-sel", self.tr("Delete selected notes")).on_click(
-                        cx.listener(|this, _, w, cx| this.delete_notes(&DeleteNotes, w, cx)),
-                    )),
-            )
+        let sep = || {
+            div()
+                .h(px(1.))
+                .my(px(4.))
+                .bg(rgb(tok::BORDER))
+                .into_any_element()
+        };
+        type Run = fn(&mut Studio, &mut Context<Studio>);
+        let row = |id: &'static str, label: &'static str, indent: bool, run: Run| {
+            let el = Self::menu_row(id, self.tr(label), false, cx, move |this, cx| {
+                this.open_menu = None;
+                run(this, cx)
+            });
+            if indent {
+                div().pl(px(8.)).child(el).into_any_element()
+            } else {
+                el
+            }
+        };
+        let items: Vec<gpui::AnyElement> = vec![
+            head("Quantize"),
+            row("q100", "Quantize starts (100%)", true, |t, cx| {
+                let g = t.last_note_len.max(0.25);
+                t.run_tool("Notes quantized", cx, |n, i| tools::quantize(n, i, g, 1.0))
+            }),
+            row("q50", "Quantize starts (50%)", true, |t, cx| {
+                let g = t.last_note_len.max(0.25);
+                t.run_tool("Notes quantized", cx, |n, i| tools::quantize(n, i, g, 0.5))
+            }),
+            row("humanize", "Humanize", false, |t, cx| {
+                t.run_tool("Notes humanized", cx, |n, i| {
+                    tools::humanize(n, i, 0.15, 0.1, jitter())
+                })
+            }),
+            row("legato", "Legato", false, |t, cx| {
+                t.run_tool("Legato applied", cx, tools::legato)
+            }),
+            row("chop", "Chop", false, |t, cx| {
+                let g = t.last_note_len.max(0.25);
+                t.run_tool("Notes chopped", cx, |n, i| tools::chop(n, i, g))
+            }),
+            row("glue", "Glue", false, |t, cx| {
+                t.run_tool("Notes glued", cx, tools::glue)
+            }),
+            sep(),
+            row("strum", "Strum", false, |t, cx| {
+                t.run_tool("Chords strummed", cx, |n, i| tools::strum(n, i, 0.25))
+            }),
+            head("Arpeggiate"),
+            row("arp-up", "Up", true, |t, cx| {
+                t.run_tool("Chords arpeggiated", cx, |n, i| {
+                    tools::arpeggiate(n, i, ArpMode::Up, 1.0)
+                })
+            }),
+            row("arp-down", "Down", true, |t, cx| {
+                t.run_tool("Chords arpeggiated", cx, |n, i| {
+                    tools::arpeggiate(n, i, ArpMode::Down, 1.0)
+                })
+            }),
+            row("arp-updown", "Up and down", true, |t, cx| {
+                t.run_tool("Chords arpeggiated", cx, |n, i| {
+                    tools::arpeggiate(n, i, ArpMode::UpDown, 1.0)
+                })
+            }),
+            sep(),
+            row("flip-h", "Flip horizontally", false, |t, cx| {
+                t.run_tool("Notes flipped", cx, tools::flip_time)
+            }),
+            row("flip-v", "Flip vertically", false, |t, cx| {
+                t.run_tool("Notes flipped", cx, tools::flip_pitch)
+            }),
+            head("Velocity ramp"),
+            row("ramp-up", "Soft to loud", true, |t, cx| {
+                t.run_tool("Velocity ramp applied", cx, |n, i| {
+                    tools::velocity_ramp(n, i, 0.3, 1.0)
+                })
+            }),
+            row("ramp-down", "Loud to soft", true, |t, cx| {
+                t.run_tool("Velocity ramp applied", cx, |n, i| {
+                    tools::velocity_ramp(n, i, 1.0, 0.3)
+                })
+            }),
+            row("snap-scale", "Snap to scale", false, |t, cx| {
+                let (root, iv) = (t.scale_root, SCALES[t.scale].1);
+                if !iv.is_empty() {
+                    t.run_tool("Notes moved into the scale", cx, |n, i| {
+                        tools::snap_to_scale(n, i, root, iv)
+                    })
+                }
+            }),
+            sep(),
+            row("sel-all", "Select all", false, |t, cx| {
+                if let Some(ch) = t.selected_channel() {
+                    t.selection = t.project.notes(&ch).iter().map(|n| n.id.clone()).collect();
+                    cx.notify();
+                }
+            }),
+            row("dup", "Duplicate", false, |t, cx| {
+                let sel = t.selection.clone();
+                if !sel.is_empty() {
+                    t.run_and_select(cx, |n| tools::duplicate(n, &sel))
+                }
+            }),
+            row("copy", "Copy", false, |t, cx| t.do_copy_notes(cx)),
+            row("paste", "Paste", false, |t, cx| t.do_paste_notes(cx)),
+            Self::menu_row(
+                "del-sel",
+                self.tr("Delete selected notes"),
+                true,
+                cx,
+                |this, cx| {
+                    this.open_menu = None;
+                    this.do_delete_notes(cx)
+                },
+            ),
+        ];
+        self.popup("tools-menu", items, cx)
     }
 
     /// Plays one note on the channel's instrument outside the transport.
@@ -537,11 +573,347 @@ impl Studio {
         }
     }
 
+    fn roll_toolbar(
+        &self,
+        channel: &openbeats_app::model::Channel,
+        cx: &Context<Self>,
+    ) -> impl IntoElement {
+        let p = &self.project;
+        let lbl = |s: &'static str| {
+            div()
+                .text_size(px(9.5))
+                .text_color(rgb(tok::DIM))
+                .child(self.tr(s).to_uppercase())
+        };
+        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER));
+        let open = |m: Menu| {
+            cx.listener(move |this: &mut Studio, _: &gpui::ClickEvent, _, cx| {
+                this.open_menu = if this.open_menu == Some(m) {
+                    None
+                } else {
+                    Some(m)
+                };
+                cx.notify();
+            })
+        };
+        let group = |label: &'static str,
+                     id: &'static str,
+                     text: String,
+                     w: f32,
+                     menu: Menu,
+                     items: Vec<gpui::AnyElement>| {
+            div()
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(5.))
+                .when(!label.is_empty(), |d| d.child(lbl(label)))
+                .child(
+                    Self::mini_select(id, text)
+                        .min_w(px(w))
+                        .on_click(open(menu)),
+                )
+                .when(self.open_menu == Some(menu), |d| {
+                    d.child(self.popup(id, items, cx))
+                })
+        };
+        let pick = |id: String, label: SharedString, run: Box<dyn Fn(&mut Studio)>| {
+            Self::menu_row(SharedString::from(id), label, false, cx, move |this, cx| {
+                run(this);
+                this.open_menu = None;
+                cx.notify();
+            })
+        };
+        let open_now = |m: Menu| self.open_menu == Some(m);
+        let ch_index = p
+            .channels
+            .iter()
+            .position(|c| c.id == channel.id)
+            .unwrap_or(0);
+        let channels = if open_now(Menu::RollChannel) {
+            p.channels
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    let id = c.id.clone();
+                    pick(
+                        format!("rc-{}", c.id),
+                        format!("{}. {}", i + 1, c.name).into(),
+                        Box::new(move |t| t.project.selected_channel = Some(id.clone())),
+                    )
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        const LENGTHS: [(f64, &str); 6] = [
+            (0.5, "1/32"),
+            (1.0, "1/16"),
+            (2.0, "1/8"),
+            (4.0, "1/4"),
+            (8.0, "1/2"),
+            (16.0, "1 bar"),
+        ];
+        let len_text = LENGTHS
+            .iter()
+            .find(|(v, _)| *v == self.last_note_len)
+            .map(|(_, l)| l.to_string())
+            .unwrap_or_else(|| format!("{}", self.last_note_len));
+        let lengths = LENGTHS
+            .iter()
+            .map(|&(v, l)| {
+                pick(
+                    format!("len-{v}"),
+                    l.into(),
+                    Box::new(move |t| t.last_note_len = v),
+                )
+            })
+            .collect();
+        let snap_label = |v: f64| -> SharedString {
+            match v {
+                1.0 => "1/16".into(),
+                0.5 => "1/32".into(),
+                0.25 => "1/64".into(),
+                _ => self.tr("Off"),
+            }
+        };
+        let snaps = [1.0, 0.5, 0.25, 0.0]
+            .into_iter()
+            .map(|v| {
+                pick(
+                    format!("rsnap-{v}"),
+                    snap_label(v),
+                    Box::new(move |t| t.pl_snap = v),
+                )
+            })
+            .collect();
+        const NAMES: [&str; 12] = [
+            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+        ];
+        let keys = (0..12)
+            .map(|i| {
+                pick(
+                    format!("key-{i}"),
+                    NAMES[i].into(),
+                    Box::new(move |t| t.scale_root = i as i32),
+                )
+            })
+            .collect();
+        let scales = (0..SCALES.len())
+            .map(|i| {
+                pick(
+                    format!("scale-{i}"),
+                    self.tr(SCALES[i].0),
+                    Box::new(move |t| t.scale = i),
+                )
+            })
+            .collect();
+        let stamps = (0..tools::CHORD_STAMPS.len())
+            .map(|i| {
+                pick(
+                    format!("stamp-{i}"),
+                    self.tr(tools::CHORD_STAMPS[i].name),
+                    Box::new(move |t| {
+                        t.stamp = i;
+                        if i != 0 {
+                            t.status = t.trf(
+                                "Click the grid to stamp a {chord} chord.",
+                                &[("chord", t.tr(tools::CHORD_STAMPS[i].name).to_string())],
+                            );
+                        }
+                    }),
+                )
+            })
+            .collect();
+        let pattern_notes = p.patterns.iter().flat_map(|pt| pt.notes.values().flatten());
+        let detected = tools::detect_key(pattern_notes).unwrap_or_else(|| "no notes".into());
+        let steps = p.pattern_steps(&p.current_pattern).max(1) as f64;
+        let chord = tools::chord_at(p.notes(&channel.id), self.step as f64 % steps)
+            .unwrap_or_else(|| "—".into());
+        let notes = p.notes(&channel.id).len();
+        let selected = self.selection.len();
+        let gain_target = ValueTarget::ChannelGain(channel.id.clone());
+        let id = channel.id.clone();
+        let (cid_up, cid_down, cid_clear) = (id.clone(), id.clone(), id.clone());
+        div()
+            .flex()
+            .flex_none()
+            .flex_wrap()
+            .items_center()
+            .gap(px(6.))
+            .px(px(7.))
+            .py(px(4.))
+            .border_b_1()
+            .border_color(rgb(tok::BORDER))
+            .bg(style::vgrad(
+                tok::PANEL2,
+                style::mix(tok::PANEL2, tok::PANEL, 0.7),
+            ))
+            .child(group(
+                "channel",
+                "roll-ch",
+                format!("{}. {}", ch_index + 1, channel.name),
+                Self::select_w(
+                    p.channels
+                        .iter()
+                        .enumerate()
+                        .map(|(i, c)| format!("{}. {}", i + 1, c.name)),
+                ),
+                Menu::RollChannel,
+                channels,
+            ))
+            .child(group(
+                "length",
+                "roll-len",
+                len_text,
+                Self::select_w(LENGTHS.iter().map(|l| l.1)),
+                Menu::RollLength,
+                lengths,
+            ))
+            .child(group(
+                "snap",
+                "roll-snap",
+                snap_label(self.pl_snap).to_string(),
+                Self::select_w(["1/16".to_string(), self.tr("Off").to_string()]),
+                Menu::Snap,
+                snaps,
+            ))
+            .child(sep())
+            .child(group(
+                "key",
+                "roll-key",
+                NAMES[self.scale_root.rem_euclid(12) as usize].into(),
+                Self::select_w(NAMES),
+                Menu::RollKey,
+                keys,
+            ))
+            .child(group(
+                "",
+                "roll-scale",
+                self.tr(SCALES[self.scale].0).to_string(),
+                Self::select_w(SCALES.iter().map(|s| self.tr(s.0))),
+                Menu::RollScale,
+                scales,
+            ))
+            .child(group(
+                "stamp",
+                "roll-stamp",
+                self.tr(tools::CHORD_STAMPS[self.stamp].name).to_string(),
+                Self::select_w(tools::CHORD_STAMPS.iter().map(|s| self.tr(s.name))),
+                Menu::RollStamp,
+                stamps,
+            ))
+            .child(style::chip(detected))
+            .child(style::chip(chord))
+            .child(sep())
+            .child(
+                style::tbtn_small("roll-quantize")
+                    .child(self.tr("Quantize"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let g = this.last_note_len.max(0.25);
+                        this.run_tool("Notes quantized", cx, |n, i| tools::quantize(n, i, g, 1.0))
+                    })),
+            )
+            .child(
+                div()
+                    .relative()
+                    .child(
+                        style::tbtn_small("roll-tools")
+                            .child(format!("{} ▾", self.tr("Tools")))
+                            .on_click(open(Menu::RollTools)),
+                    )
+                    .when(open_now(Menu::RollTools), |d| d.child(self.tools_popup(cx))),
+            )
+            .child(
+                style::tbtn_small("roll-ghosts")
+                    .when(self.ghosts, |d| {
+                        d.bg(rgb(tok::ACCENT))
+                            .border_color(rgb(tok::ACCENT))
+                            .text_color(rgb(tok::ACCENT_TEXT))
+                    })
+                    .child(self.tr("Ghosts"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.ghosts = !this.ghosts;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                style::tbtn_small("roll-up")
+                    .child("+1")
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.edit(None, cx, |p| p.transpose_channel(&cid_up, 1.0))
+                    })),
+            )
+            .child(
+                style::tbtn_small("roll-down")
+                    .child("−1")
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.edit(None, cx, |p| p.transpose_channel(&cid_down, -1.0))
+                    })),
+            )
+            .child(
+                style::tbtn_small("roll-clear")
+                    .child(style::icon("trash", 10., tok::TEXT))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.selection.clear();
+                        this.edit(None, cx, |p| p.set_notes(&cid_clear, Vec::new()))
+                    })),
+            )
+            .child(div().flex_1())
+            .child(
+                div()
+                    .id("roll-level")
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(1.))
+                    .cursor(gpui::CursorStyle::ResizeUpDown)
+                    .child(style::knob_face(
+                        26.,
+                        (channel.gain / 1.3) as f32,
+                        hex_color(&channel.color),
+                    ))
+                    .child(
+                        div()
+                            .text_size(px(8.5))
+                            .text_color(rgb(tok::DIM))
+                            .child(self.tr("Level").to_uppercase()),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &MouseDownEvent, _, _| {
+                            this.start_value_drag(
+                                gain_target.clone(),
+                                f(ev.position.y),
+                                1.3 / 200.0,
+                                0.0,
+                                1.3,
+                            )
+                        }),
+                    ),
+            )
+            .child(
+                div()
+                    .text_size(px(9.5))
+                    .text_color(rgb(tok::DIM))
+                    .child(if selected > 0 {
+                        format!("{notes} notes · {selected} {}", self.tr("selected"))
+                    } else {
+                        format!("{notes} notes")
+                    }),
+            )
+    }
+
     pub fn render_piano_roll(&self, cx: &Context<Self>) -> impl IntoElement {
         let Some(channel_id) = self.selected_channel() else {
             return div().p_3().child(self.tr("Add channel")).into_any_element();
         };
         let channel = self.project.channel(&channel_id).cloned().unwrap();
+        // Centre the channel's root note the first time it is shown; the
+        // paint pass does it, once the view height is known.
+        let centre = (*self.roll_centered.borrow() != channel_id)
+            .then(|| (channel.root as i32, channel_id.clone()));
+        let (top_cell, centred) = (self.roll_top.clone(), self.roll_centered.clone());
         let color = hex_color(&channel.color);
         let notes: Vec<NoteBox> = self
             .project
@@ -553,156 +925,327 @@ impl Studio {
                 pitch: n.pitch.round() as i32,
                 vel: n.vel,
                 selected: self.selection.contains(&n.id),
+                color,
             })
             .collect();
+        let ghosts: Vec<NoteBox> = if self.ghosts {
+            self.project
+                .pattern(&self.project.current_pattern)
+                .map(|pt| {
+                    pt.notes
+                        .iter()
+                        .filter(|(id, _)| **id != channel_id)
+                        .flat_map(|(id, ns)| {
+                            let c = self
+                                .project
+                                .channel(id)
+                                .map(|c| hex_color(&c.color))
+                                .unwrap_or(tok::DIM);
+                            ns.iter().map(move |n| NoteBox {
+                                start: n.start,
+                                len: n.len,
+                                pitch: n.pitch.round() as i32,
+                                vel: n.vel,
+                                selected: false,
+                                color: c,
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let rubber = match &self.drag {
             Some(Drag::NoteBox { from, to, .. }) => Some((*from, *to)),
             _ => None,
         };
-        let (scale_name, scale_root) = (SCALES[self.scale].0, self.scale_root);
+        let scale_root = self.scale_root;
         let in_scale: Vec<u8> = SCALES[self.scale].1.to_vec();
-        let steps = self.project.pattern_steps(&self.project.current_pattern);
-        let top = self.roll_top;
-        let playhead = (self.playing && !self.song_mode).then_some(self.step % steps);
-        let probe = self.roll_bounds.clone();
-        let channel_buttons = self.project.channels.iter().map(|c| {
-            let id = c.id.clone();
-            button(
-                SharedString::from(format!("roll-ch-{}", c.id)),
-                c.name.clone(),
-                c.id == channel_id,
-            )
-            .border_l_2()
-            .border_color(rgb(hex_color(&c.color)))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.project.selected_channel = Some(id.clone());
-                cx.notify();
-            }))
-        });
-        let transpose = |label: &'static str, id: &'static str, by: f64| {
-            button(id, label, false).on_click(cx.listener(move |this, _, _, cx| {
-                this.run_tool("Notes transposed", cx, |n, i| tools::transpose(n, i, by))
-            }))
+        let steps = self
+            .project
+            .pattern_steps(&self.project.current_pattern)
+            .max(1);
+        let hscroll = self.roll_hscroll;
+        let playhead = (self.step % steps) as f32;
+        let active: std::collections::HashSet<i32> = notes.iter().map(|n| n.pitch).collect();
+        let vel_bars: Vec<(f32, f32)> = notes
+            .iter()
+            .map(|n| (n.start as f32, n.vel as f32))
+            .collect();
+        let roll_x = f(self.roll_bounds.get().origin.x);
+        let pattern_name = self
+            .project
+            .pattern(&self.project.current_pattern)
+            .map(|p| p.name.clone())
+            .unwrap_or_default();
+        let snap = match self.pl_snap {
+            0.0 => "off".to_string(),
+            v => format!("{v}"),
         };
+        let tiny = |t: SharedString| div().text_size(px(9.5)).text_color(rgb(tok::DIM)).child(t);
         div()
             .flex()
             .flex_col()
+            .flex_1()
             .size_full()
-            .p_3()
-            .gap_2()
+            .min_h_0()
+            .overflow_hidden()
+            .child(self.roll_toolbar(&channel, cx))
             .child(
                 div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap_1()
-                    .children(channel_buttons)
-                    .child(div().w(px(12.)))
-                    .child(transpose("−12", "tr-down12", -12.0))
-                    .child(transpose("−1", "tr-down1", -1.0))
-                    .child(transpose("+1", "tr-up1", 1.0))
-                    .child(transpose("+12", "tr-up12", 12.0))
-                    .child(
-                        button("scale", self.tr(scale_name), self.scale != 0).on_click(cx.listener(|this, _, _, cx| {
-                            this.scale = (this.scale + 1) % SCALES.len();
-                            cx.notify();
-                        })),
-                    )
-                    .child(
-                        button("scale-root", note_name(scale_root).trim_end_matches(char::is_numeric).to_string(), false)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.scale_root = (this.scale_root + 1) % 12;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        button("tools", self.tr("Tools"), self.tools_menu).on_click(cx.listener(|this, _, _, cx| {
-                            this.tools_menu = !this.tools_menu;
-                            cx.notify();
-                        })),
-                    )
-                    .child(div().text_color(rgb(theme::MUTED)).child(self.trf(
-                        "New notes: {count} steps · right-click deletes · Shift+wheel sets velocity",
-                        &[("count", self.last_note_len.to_string())],
-                    ))),
-            )
-            .child(
-                panel()
                     .id("piano-roll")
                     .relative()
                     .flex_1()
                     .min_h_0()
                     .overflow_hidden()
-                    .cursor_crosshair()
-                    .child(bounds_probe(probe))
+                    .child(bounds_probe(self.roll_bounds.clone()))
                     .child(
                         canvas(
                             |_, _, _| {},
                             move |bounds, _, window, cx| {
                                 let (ox, oy) = (f(bounds.origin.x), f(bounds.origin.y));
                                 let (w, h) = (f(bounds.size.width), f(bounds.size.height));
-                                let step_w = ((w - KEY_W) / steps as f32).max(14.0);
+                                let gx = ox + KEY_W;
+                                let x_of = |s: f32| gx + (s - hscroll) * ZOOM;
+                                let grid_end = x_of(steps as f32).min(ox + w);
+                                paint_rect(window, ox, oy, w, h, PR_BG);
+                                let view = (h / ROW_H) as i32;
+                                let fit = |t: i32| t.clamp((LOW + view - 1).min(HIGH), HIGH);
+                                let top = match &centre {
+                                    Some((root, id)) if h > 0.0 => {
+                                        let t = fit(root + view / 2);
+                                        top_cell.set(t);
+                                        *centred.borrow_mut() = id.clone();
+                                        t
+                                    }
+                                    _ => fit(top_cell.get()),
+                                };
                                 let rows = (h / ROW_H).ceil() as i32 + 1;
+                                let grid = Bounds::new(point(px(gx), px(oy)), size(px((w - KEY_W).max(0.0)), px(h)));
+                                window.with_content_mask(Some(ContentMask { bounds: grid }), |window| {
+                                    for r in 0..rows {
+                                        let pitch = top - r;
+                                        if !(LOW..=HIGH).contains(&pitch) {
+                                            continue;
+                                        }
+                                        let y = oy + r as f32 * ROW_H;
+                                        let rel = (pitch - scale_root).rem_euclid(12) as u8;
+                                        let bg = if !in_scale.is_empty() && in_scale.contains(&rel) {
+                                            Some(style::mix(tok::ACCENT, PR_BG, 0.04))
+                                        } else if is_black_key(pitch) {
+                                            Some(style::mix(tok::BG, PR_BG, 0.35))
+                                        } else {
+                                            None
+                                        };
+                                        let x0 = x_of(0.0).max(gx);
+                                        if let Some(bg) = bg {
+                                            paint_rect(window, x0, y, grid_end - x0, ROW_H, bg);
+                                        }
+                                        paint_rect(window, x0, y + ROW_H - 1.0, grid_end - x0, 1.0, style::mix(tok::BORDER, PR_BG, 0.45));
+                                    }
+                                    for i in 0..=steps / 4 {
+                                        let x = x_of((i * 4) as f32);
+                                        let c = if (i * 4) % STEPS_PER_BAR == 0 {
+                                            style::mix(tok::TEXT, PR_BG, 0.34)
+                                        } else {
+                                            style::mix(tok::BORDER, PR_BG, 0.6)
+                                        };
+                                        paint_rect(window, x, oy, 1.0, h, c);
+                                    }
+                                    let paint_note = |window: &mut Window, cx: &mut gpui::App, n: &NoteBox, ghost: bool| {
+                                        let r = top - n.pitch;
+                                        if r < 0 || r >= rows {
+                                            return;
+                                        }
+                                        let x = x_of(n.start as f32);
+                                        let y = oy + r as f32 * ROW_H + 1.0;
+                                        let nw = (n.len as f32 * ZOOM).max(5.0);
+                                        let op = if ghost { 0.22 } else { 0.45 + n.vel as f32 * 0.55 };
+                                        let fade = |c: u32| style::mix(c, PR_BG, op);
+                                        if n.selected {
+                                            window.paint_quad(quad(
+                                                Bounds::new(point(px(x - 1.5), px(y - 1.5)), size(px(nw + 3.0), px(ROW_H + 1.0))),
+                                                px(4.),
+                                                rgb(tok::TEXT),
+                                                px(0.),
+                                                gpui::transparent_black(),
+                                                BorderStyle::Solid,
+                                            ));
+                                        }
+                                        window.paint_quad(quad(
+                                            Bounds::new(point(px(x), px(y)), size(px(nw), px(ROW_H - 2.0))),
+                                            px(3.),
+                                            linear_gradient(
+                                                180.,
+                                                linear_color_stop(rgb(fade(style::mix(n.color, 0xffffff, 0.895))), 0.),
+                                                linear_color_stop(rgb(fade(n.color)), 1.),
+                                            ),
+                                            px(1.),
+                                            rgb(fade(style::mix(n.color, 0x000000, 0.5))),
+                                            if ghost { BorderStyle::Dashed } else { BorderStyle::Solid },
+                                        ));
+                                        if !ghost && n.len >= 2.0 {
+                                            let name = note_name(n.pitch);
+                                            let name = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-');
+                                            paint_label(window, cx, name, point(px(x + 3.0), px(y + 1.0)), 8.0, style::mix(0x000000, fade(n.color), 0.8));
+                                        }
+                                    };
+                                    for n in &ghosts {
+                                        paint_note(window, cx, n, true);
+                                    }
+                                    for n in &notes {
+                                        paint_note(window, cx, n, false);
+                                    }
+                                    if let Some(((s0, p0), (s1, p1))) = rubber {
+                                        let x0 = x_of(s0.min(s1) as f32);
+                                        let x1 = x_of(s0.max(s1) as f32);
+                                        let y0 = oy + (top as f64 - p0.max(p1)) as f32 * ROW_H;
+                                        let y1 = oy + (top as f64 - p0.min(p1) + 1.0) as f32 * ROW_H;
+                                        window.paint_quad(quad(
+                                            Bounds::new(point(px(x0), px(y0)), size(px(x1 - x0), px(y1 - y0))),
+                                            px(0.),
+                                            style::alpha(tok::ACCENT, 0.16),
+                                            px(1.),
+                                            rgb(tok::ACCENT),
+                                            BorderStyle::Solid,
+                                        ));
+                                    }
+                                    let phx = x_of(playhead);
+                                    window.paint_quad(gpui::fill(
+                                        Bounds::new(point(px(phx - 3.0), px(oy)), size(px(8.0), px(h))),
+                                        style::alpha(tok::PLAYHEAD, 0.18),
+                                    ));
+                                    paint_rect(window, phx, oy, 2.0, h, tok::PLAYHEAD);
+                                });
+                                // Keyboard column.
                                 for r in 0..rows {
                                     let pitch = top - r;
-                                    if !(0..=127).contains(&pitch) {
+                                    if !(LOW..=HIGH).contains(&pitch) {
                                         continue;
                                     }
                                     let y = oy + r as f32 * ROW_H;
                                     let black = is_black_key(pitch);
-                                    let rel = (pitch - scale_root).rem_euclid(12) as u8;
-                                    let out_of_key = !in_scale.is_empty() && !in_scale.contains(&rel);
-                                    let row_c = match (black, out_of_key) {
-                                        (_, true) => 0x15171c,
-                                        (true, false) => theme::GRID_DARK,
-                                        (false, false) => theme::GRID_LIGHT,
+                                    let on = active.contains(&pitch);
+                                    let bg = match (on, black) {
+                                        (true, _) => style::mix(tok::ACCENT, tok::PANEL2, 0.45),
+                                        (false, true) => style::mix(tok::BG, 0x000000, 0.86),
+                                        (false, false) => style::mix(tok::TEXT, tok::PANEL2, 0.22),
                                     };
-                                    paint_rect(window, ox + KEY_W, y, w - KEY_W, ROW_H, row_c);
-                                    paint_rect(window, ox, y, KEY_W - 2.0, ROW_H - 1.0, if black { 0x2a2d35 } else { 0xd8dbe2 });
+                                    paint_rect(window, ox, y, KEY_W - 1.0, ROW_H, bg);
+                                    window.paint_quad(gpui::fill(
+                                        Bounds::new(point(px(ox + KEY_W - 9.0), px(y)), size(px(8.0), px(ROW_H))),
+                                        linear_gradient(
+                                            90.,
+                                            linear_color_stop(gpui::transparent_black(), 0.),
+                                            linear_color_stop(style::alpha(0x000000, if black { 0.7 } else { 0.3 }), 1.),
+                                        ),
+                                    ));
+                                    paint_rect(window, ox, y + ROW_H - 1.0, KEY_W - 1.0, 1.0, style::mix(tok::BORDER, bg, 0.7));
                                     if pitch % 12 == 0 {
-                                        paint_rect(window, ox + KEY_W, y + ROW_H - 1.0, w - KEY_W, 1.0, theme::GRID_BAR);
-                                        paint_label(window, cx, &note_name(pitch), gpui::point(px(ox + 4.0), px(y)), 10.0, 0x30343c);
+                                        let label = note_name(pitch);
+                                        let x = ox + KEY_W - 6.0 - label.len() as f32 * 5.0;
+                                        paint_label(window, cx, &label, point(px(x), px(y + 2.0)), 8.5, if on { tok::TEXT } else { tok::DIM });
                                     }
                                 }
-                                for s in 0..=steps {
-                                    let x = ox + KEY_W + s as f32 * step_w;
-                                    let c = if s % STEPS_PER_BAR == 0 { theme::GRID_BAR } else if s % 4 == 0 { theme::GRID_LINE } else { 0x23272f };
-                                    paint_rect(window, x, oy, 1.0, h, c);
-                                }
-                                if let Some(ph) = playhead {
-                                    paint_rect(window, ox + KEY_W + ph as f32 * step_w, oy, step_w, h, 0x2a3040);
-                                }
-                                for n in &notes {
-                                    let r = top - n.pitch;
-                                    if r < 0 || r >= rows {
-                                        continue;
-                                    }
-                                    let x = ox + KEY_W + n.start as f32 * step_w;
-                                    let y = oy + r as f32 * ROW_H;
-                                    let nw = (n.len as f32 * step_w - 1.0).max(3.0);
-                                    paint_rect(window, x, y + 1.0, nw, ROW_H - 2.0, if n.selected { 0xffffff } else { 0x0e0f12 });
-                                    // Velocity shows as how much of the note is filled.
-                                    let fill_w = (nw - 2.0) * (0.35 + 0.65 * n.vel as f32);
-                                    paint_rect(window, x + 1.0, y + 2.0, fill_w, ROW_H - 4.0, color);
-                                    paint_rect(window, x + nw - 3.0, y + 2.0, 2.0, ROW_H - 4.0, 0xffffff);
-                                }
-                                if let Some(((s0, p0), (s1, p1))) = rubber {
-                                    let x0 = ox + KEY_W + s0.min(s1) as f32 * step_w;
-                                    let x1 = ox + KEY_W + s0.max(s1) as f32 * step_w;
-                                    let y0 = oy + (top as f64 - p0.max(p1)) as f32 * ROW_H;
-                                    let y1 = oy + (top as f64 - p0.min(p1) + 1.0) as f32 * ROW_H;
-                                    for (rx, ry, rw, rh) in [(x0, y0, x1 - x0, 1.0), (x0, y1, x1 - x0, 1.0), (x0, y0, 1.0, y1 - y0), (x1, y0, 1.0, y1 - y0)] {
-                                        paint_rect(window, rx, ry, rw, rh, 0xffffff);
-                                    }
-                                }
+                                paint_rect(window, ox + KEY_W - 1.0, oy, 1.0, h, tok::BORDER);
                             },
                         )
+                        .absolute()
                         .size_full(),
                     )
                     .on_mouse_down(MouseButton::Left, cx.listener(|this, ev: &MouseDownEvent, _, cx| this.roll_mouse_down(ev, cx)))
                     .on_mouse_down(MouseButton::Right, cx.listener(|this, ev: &MouseDownEvent, _, cx| this.roll_mouse_down(ev, cx)))
-                    .on_scroll_wheel(cx.listener(|this, ev: &ScrollWheelEvent, _, cx| this.roll_scroll(ev, cx)))
-                    .when(self.tools_menu, |d| d.child(self.render_tools_menu(cx))),
+                    .on_scroll_wheel(cx.listener(|this, ev: &ScrollWheelEvent, _, cx| this.roll_scroll(ev, cx))),
+            )
+            .child(
+                div()
+                    .id("vel-lane")
+                    .flex()
+                    .flex_none()
+                    .h(px(74.))
+                    .border_t_1()
+                    .border_color(rgb(tok::BORDER))
+                    .bg(rgb(tok::PANEL2))
+                    .child(
+                        div()
+                            .w(px(KEY_W))
+                            .flex_none()
+                            .p(px(4.))
+                            .border_r_1()
+                            .border_color(rgb(tok::BORDER))
+                            .text_size(px(9.))
+                            .text_color(rgb(tok::DIM))
+                            .child(self.tr("Velocity").to_uppercase())
+                            .child(tiny(self.tr("drag bars").to_uppercase().into()).mt(px(4.))),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .h_full()
+                            .overflow_hidden()
+                            .children(vel_bars.into_iter().map(move |(start, vel)| {
+                                div()
+                                    .absolute()
+                                    .bottom(px(0.))
+                                    .left(px((start - hscroll) * ZOOM - 3.0))
+                                    .w(px(7.))
+                                    .h(px((vel * 60.0).max(4.0)))
+                                    .rounded_t(px(2.))
+                                    .bg(rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.75)))
+                            })),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                            let Some(channel) = this.selected_channel() else {
+                                return;
+                            };
+                            let step = (f(ev.position.x) - roll_x - KEY_W) / ZOOM + this.roll_hscroll;
+                            let hit = this
+                                .project
+                                .notes(&channel)
+                                .iter()
+                                .min_by(|a, b| {
+                                    (a.start as f32 - step).abs().total_cmp(&(b.start as f32 - step).abs())
+                                })
+                                .filter(|n| ((n.start as f32 - step) * ZOOM).abs() <= 6.0)
+                                .map(|n| (n.id.clone(), n.vel));
+                            if let Some((id, vel)) = hit {
+                                this.drag = Some(Drag::NoteVel {
+                                    channel,
+                                    id,
+                                    origin_y: f(ev.position.y),
+                                    orig: vel,
+                                });
+                                cx.notify();
+                            }
+                        }),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap(px(12.))
+                    .px(px(8.))
+                    .py(px(3.))
+                    .border_t_1()
+                    .border_color(rgb(tok::BORDER))
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .child(
+                        div().flex().items_center().gap(px(3.)).child(style::icon("piano", 10., tok::DIM))
+                            .child(tiny(self.tr("click empty grid to draw · double-click a note to delete"))),
+                    )
+                    .child(
+                        div().flex().items_center().gap(px(3.)).child(style::icon("plus", 10., tok::DIM))
+                            .child(tiny(self.tr("drag note body to move, right edge to resize"))),
+                    )
+                    .child(tiny(self.tr("Shift+drag to select · Shift+click to add · Ctrl+C/V/D · arrows move")))
+                    .child(div().flex_1())
+                    .child(tiny(format!("snap {snap} · {pattern_name}").into())),
             )
             .into_any_element()
     }
