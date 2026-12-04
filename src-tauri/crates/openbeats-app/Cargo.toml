@@ -26,6 +26,8 @@ ui = ["dep:gpui", "dep:env_logger", "dep:midir", "openbeats-audio/device"]
 [dependencies]
 openbeats-audio = { path = "../openbeats-audio", features = ["decode", "mp3"] }
 sha2 = "0.10"
+# Sample packs imported as .zip files.
+zip = { version = "2", default-features = false, features = ["deflate"] }
 # Local time for snapshot labels.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde = { version = "1", features = ["derive"] }

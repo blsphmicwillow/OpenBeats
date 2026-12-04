@@ -16,7 +16,6 @@ pub mod theme {
     pub const MUTED: u32 = 0x8b8b92;
     pub const ACCENT: u32 = 0xffa31a;
     pub const STEP_OFF: u32 = 0x2d2d30;
-    pub const STEP_OFF_BEAT: u32 = 0x38383c;
     pub const PLAYHEAD: u32 = 0x4a5163;
     pub const GOOD: u32 = 0x4caf7a;
     pub const WARN: u32 = 0xe05252;

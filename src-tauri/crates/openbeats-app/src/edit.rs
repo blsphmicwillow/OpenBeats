@@ -120,6 +120,59 @@ impl Project {
         self.selected_channel = self.channels.first().map(|c| c.id.clone());
     }
 
+    /// `duplicateChannel`: a copy with its own strip (same effects) and notes.
+    pub fn duplicate_channel(&mut self, id: &str) -> Option<String> {
+        let source = self.channel(id).cloned()?;
+        let strip_id = self.strips.iter().map(|s| s.id).max().unwrap_or(0) + 1;
+        let mut clone = source.clone();
+        clone.id = uid("ch");
+        clone.name = format!("{} copy", source.name);
+        clone.mixer = strip_id;
+        let mut strip = new_strip(strip_id, &clone.name, &clone.color);
+        if source.mixer != 0 {
+            if let Some(src) = self.strips.iter().find(|s| s.id == source.mixer) {
+                strip.effects = src.effects.clone();
+                for fx in &mut strip.effects {
+                    fx.id = uid("fx");
+                }
+            }
+        }
+        self.strips.push(strip);
+        for pattern in &mut self.patterns {
+            if let Some(notes) = pattern.notes.get(id).cloned() {
+                let copies = notes
+                    .into_iter()
+                    .map(|mut n| {
+                        n.id = uid("n");
+                        n
+                    })
+                    .collect();
+                pattern.notes.insert(clone.id.clone(), copies);
+            }
+        }
+        let new_id = clone.id.clone();
+        self.channels.push(clone);
+        self.selected_channel = Some(new_id.clone());
+        Some(new_id)
+    }
+
+    /// `addLinkedChannel`: a channel with its own playlist track and mixer strip.
+    pub fn add_linked_channel(&mut self, preset_id: &str) -> String {
+        let id = self.add_channel(preset_id);
+        let ch = self.channel(&id).cloned().expect("just added");
+        self.tracks.push(Track {
+            id: uid("tr"),
+            name: ch.name.clone(),
+            color: ch.color.clone(),
+            mute: false,
+            solo: false,
+            height: 92.0,
+            extra: Map::new(),
+        });
+        self.selected_strip = ch.mixer;
+        id
+    }
+
     /// Switches a channel to another preset, taking the preset's sound settings.
     pub fn set_channel_preset(&mut self, id: &str, preset_id: &str) {
         let preset = presets::find(preset_id);

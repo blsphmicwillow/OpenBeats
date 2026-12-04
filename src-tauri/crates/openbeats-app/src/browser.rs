@@ -79,3 +79,37 @@ pub fn filter<'a>(entries: &'a [Entry], query: &str) -> Vec<&'a Entry> {
         })
         .collect()
 }
+
+/// Unpacks the audio files of a `.zip` sample pack into `dest/<zip name>`
+/// (folders inside the zip are kept) and returns that folder. Entries whose
+/// names would escape the folder are skipped.
+pub fn extract_pack(zip_path: &Path, dest: &Path) -> Result<PathBuf, String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a zip file: {e}"))?;
+    let stem = zip_path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "pack".into());
+    let root = dest.join(&stem);
+    let mut count = 0;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+        if entry.is_dir() || !is_audio(&rel) {
+            continue;
+        }
+        let out = root.join(rel);
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut f = std::fs::File::create(&out).map_err(|e| e.to_string())?;
+        std::io::copy(&mut entry, &mut f).map_err(|e| e.to_string())?;
+        count += 1;
+    }
+    if count == 0 {
+        return Err("the zip has no audio files".into());
+    }
+    Ok(root)
+}

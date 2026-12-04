@@ -34,3 +34,28 @@ fn scans_audio_recursively_and_filters_by_words() {
     assert_eq!(filter(&all, "").len(), 3);
     let _ = std::fs::remove_dir_all(root.parent().unwrap());
 }
+
+#[test]
+fn zip_packs_unpack_their_audio_only() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("ob-zip-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let zip_path = dir.join("Drums Vol 1.zip");
+    {
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+        let opts: zip::write::SimpleFileOptions = Default::default();
+        z.start_file("kicks/kick.wav", opts).unwrap();
+        z.write_all(b"RIFF").unwrap();
+        z.start_file("readme.txt", opts).unwrap();
+        z.write_all(b"hi").unwrap();
+        z.start_file("../evil.wav", opts).unwrap();
+        z.write_all(b"x").unwrap();
+        z.finish().unwrap();
+    }
+    let root = openbeats_app::browser::extract_pack(&zip_path, &dir.join("packs")).unwrap();
+    assert!(root.join("kicks/kick.wav").exists());
+    assert!(!root.join("readme.txt").exists());
+    assert!(!dir.join("packs/evil.wav").exists() && !dir.join("evil.wav").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

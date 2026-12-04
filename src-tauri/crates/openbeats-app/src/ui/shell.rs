@@ -10,13 +10,25 @@ use gpui::{
 };
 
 /// Top-bar menus (File, Edit, View, Help).
+type MouseHandler = Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App)>;
+
 #[derive(Clone, Copy, PartialEq, Debug)]
+
 pub enum Menu {
     File,
     Edit,
     View,
     Help,
     Pattern,
+    RackPattern,
+    AllPatterns,
+    Bars,
+    AddChannel,
+    AddLinked,
+    Channel(usize),
+    Instrument,
+    Route,
+    TopAdd,
 }
 
 impl Studio {
@@ -47,14 +59,20 @@ impl Studio {
                 ("Master analyzer", None, ToggleAnalyzer),
             ],
             Menu::Help => vec![("Settings", Some("F11"), Settings)],
-            Menu::Pattern => vec![
+            Menu::Pattern | Menu::RackPattern | Menu::AllPatterns => vec![
                 ("New pattern", None, NewPattern),
                 ("Clone pattern", Some("Ctrl+D"), ClonePattern),
             ],
+            _ => vec![],
         }
     }
 
-    fn run_menu(&mut self, action: MenuAction, w: &mut gpui::Window, cx: &mut Context<Self>) {
+    pub(crate) fn run_menu(
+        &mut self,
+        action: MenuAction,
+        w: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         use MenuAction::*;
         self.open_menu = None;
         match action {
@@ -158,7 +176,7 @@ impl Studio {
         min: f64,
         max: f64,
         cx: &Context<Self>,
-    ) -> Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App)> {
+    ) -> MouseHandler {
         Box::new(cx.listener(move |this, ev: &MouseDownEvent, _, _| {
             this.start_value_drag(target.clone(), f32::from(ev.position.y), per_px, min, max)
         }))
@@ -475,12 +493,19 @@ impl Studio {
                             })),
                     )
                     .child(
-                        style::tbtn("add-channel")
-                            .child(format!("+ {}", self.tr("Channel")))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.preset_menu = !this.preset_menu;
-                                cx.notify();
-                            })),
+                        div()
+                            .relative()
+                            .child(
+                                style::tbtn("add-channel")
+                                    .child(format!("+ {}", self.tr("Channel")))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.open_menu = Some(Menu::TopAdd);
+                                        cx.notify();
+                                    })),
+                            )
+                            .when(self.open_menu == Some(Menu::TopAdd), |d| {
+                                d.child(self.popup("top-add", self.preset_items(false, cx), cx))
+                            }),
                     ),
             )
             // master meter + volume
@@ -590,7 +615,7 @@ impl Studio {
             .child(style::chip("GPL-3.0"))
     }
 
-    fn pattern_popup(&self, cx: &Context<Self>) -> AnyElement {
+    pub(crate) fn pattern_popup(&self, cx: &Context<Self>) -> AnyElement {
         deferred(
             anchored().child(
                 div()

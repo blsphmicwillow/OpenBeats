@@ -54,15 +54,11 @@ pub const DEMO: &str = include_str!("../../tests/fixtures/demo.obeats");
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
-    Rack,
     PianoRoll,
     Playlist,
     Mixer,
     Session,
     History,
-    Analyzer,
-    Browser,
-    Settings,
     Changelog,
 }
 
@@ -96,6 +92,7 @@ fn channel_field<'a>(c: &'a mut openbeats_app::model::Channel, field: &str) -> O
         "release" => &mut c.release,
         "root" => &mut c.root,
         "stepLen" => &mut c.step_len,
+        "transpose" => c.transpose.get_or_insert(0.0),
         _ => return None,
     })
 }
@@ -176,6 +173,7 @@ pub enum Drag {
 pub enum TextTarget {
     Marker(String),
     BrowserSearch,
+    ChannelName(String),
 }
 
 pub struct TextEdit {
@@ -198,6 +196,10 @@ pub struct Studio {
     pub focus: FocusHandle,
     pub tab: Tab,
     pub show_browser: bool,
+    pub browser_tab: super::browser::BrowserTab,
+    pub sample_menu: Option<usize>,
+    pub step_graph: bool,
+    pub rack_settings_open: bool,
     pub show_analyzer: bool,
     pub show_settings: bool,
     pub open_menu: Option<super::shell::Menu>,
@@ -289,6 +291,10 @@ impl Studio {
             focus: cx.focus_handle(),
             tab: Tab::Playlist,
             show_browser: true,
+            browser_tab: super::browser::BrowserTab::Packs,
+            sample_menu: None,
+            step_graph: false,
+            rack_settings_open: true,
             show_analyzer: false,
             show_settings: false,
             open_menu: None,
@@ -872,7 +878,7 @@ impl Studio {
             }
             ValueTarget::ChannelParam(id, field) => {
                 if let Some(c) = p.channel_mut(&id) {
-                    let whole = matches!(field, "root" | "stepLen");
+                    let whole = matches!(field, "root" | "stepLen" | "transpose");
                     if let Some(slot) = channel_field(c, field) {
                         *slot = if whole { v.round() } else { v };
                     }
@@ -1117,9 +1123,6 @@ impl Render for Studio {
         ));
         let body = match self.tab {
             Tab::Changelog => self.render_changelog().into_any_element(),
-            Tab::Rack | Tab::Browser | Tab::Analyzer | Tab::Settings => {
-                self.render_playlist(cx).into_any_element()
-            }
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
             Tab::Mixer => self.render_mixer(cx).into_any_element(),
@@ -1177,6 +1180,7 @@ impl Render for Studio {
             .bg(rgb(theme::BG))
             .text_color(rgb(theme::TEXT))
             .text_size(px(12.))
+            .font_family(super::style::ui_font(false))
             // Window-wide listeners so drags keep tracking outside the editor.
             .child(
                 canvas(
@@ -1243,6 +1247,22 @@ impl Studio {
         match done.target {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
+            TextTarget::ChannelName(id) => {
+                let name = done.text.trim().to_string();
+                if !name.is_empty() {
+                    self.edit(None, cx, move |p| {
+                        let mixer = p.channel(&id).map(|c| c.mixer);
+                        if let Some(c) = p.channel_mut(&id) {
+                            c.name = name.clone();
+                        }
+                        if let Some(sid) = mixer.filter(|m| *m != 0) {
+                            if let Some(s) = p.strip_mut(sid) {
+                                s.name = name;
+                            }
+                        }
+                    })
+                }
+            }
         }
     }
 

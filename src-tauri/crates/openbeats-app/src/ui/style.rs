@@ -182,6 +182,7 @@ pub fn btn(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful
 }
 
 /// `.btn.primary`
+#[allow(dead_code)] // used by the dialogs still being restyled
 pub fn btn_primary(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
     btn(id, label)
         .bg(rgb(ACCENT))
@@ -257,7 +258,7 @@ pub fn display(
                 .gap(px(3.))
                 .child(
                     div()
-                        .font_family("monospace")
+                        .font_family(ui_font(true))
                         .text_size(px(15.))
                         .line_height(px(16.5))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
@@ -394,7 +395,7 @@ pub fn knob(
         .when(size >= 34.0, |d| {
             d.child(
                 div()
-                    .font_family("monospace")
+                    .font_family(ui_font(true))
                     .text_size(px(9.))
                     .text_color(rgb(TEXT))
                     .whitespace_nowrap()
@@ -423,10 +424,45 @@ pub fn master_meter(level: f32) -> Div {
 }
 
 /// A column header like `.rack-title` / `.browser-head`.
+#[allow(dead_code)] // used by the dialogs still being restyled
 pub fn caps(text: impl Into<SharedString>, size: f32) -> Div {
     div()
         .text_size(px(size))
         .text_color(rgb(DIM))
         .whitespace_nowrap()
         .child(text.into().to_uppercase())
+}
+
+/// The family CSS `system-ui` / `ui-monospace` resolve to, so text matches
+/// the web build: fontconfig's answer on Linux, the platform UI font elsewhere.
+pub fn ui_font(mono: bool) -> SharedString {
+    use std::sync::OnceLock;
+    static SANS: OnceLock<SharedString> = OnceLock::new();
+    static MONO: OnceLock<SharedString> = OnceLock::new();
+    let (cell, generic, fallback) = if mono {
+        (&MONO, "monospace", "monospace")
+    } else {
+        (&SANS, "system-ui", ".SystemUIFont")
+    };
+    cell.get_or_init(|| {
+        if cfg!(target_os = "linux") {
+            std::process::Command::new("fc-match")
+                .args(["-f", "%{family[0]}", generic])
+                .output()
+                .ok()
+                .and_then(|o| String::from_utf8(o.stdout).ok())
+                .filter(|f| !f.trim().is_empty())
+                .map(|f| SharedString::from(f.trim().to_string()))
+                .unwrap_or_else(|| fallback.into())
+        } else if mono {
+            if cfg!(target_os = "macos") {
+                "Menlo".into()
+            } else {
+                "Consolas".into()
+            }
+        } else {
+            fallback.into()
+        }
+    })
+    .clone()
 }
