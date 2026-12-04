@@ -155,7 +155,15 @@ pub fn scan() -> Result<Vec<Descriptor>, String> {
 /// the plugin's parameters (the "load and process probe").
 pub fn probe(id: &str) -> Result<Vec<ClapParameter>, String> {
     let helper = helper_path().ok_or_else(missing_helper)?;
-    openbeats_audio::plugin::PluginProcessor::probe(&helper, id)
+    #[cfg(target_os = "linux")]
+    {
+        openbeats_audio::plugin::PluginProcessor::probe(&helper, id)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (helper, id);
+        Err("CLAP plugin inserts are Linux-only for now".into())
+    }
 }
 
 /// Editable parameters, as the editor shows them.
