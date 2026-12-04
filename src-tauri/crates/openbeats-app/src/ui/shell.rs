@@ -42,6 +42,8 @@ pub enum Menu {
     MxSend,
     MxDuck,
     FxAdd,
+    SessionSlot(usize, usize),
+    SessionQuantize,
 }
 
 impl Studio {

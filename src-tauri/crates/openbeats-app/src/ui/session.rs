@@ -2,8 +2,10 @@
 //! Click a filled slot to launch it, right-click a slot to put the current
 //! pattern in it (or empty it). Launches land on the next quantize boundary.
 
-use super::app::Studio;
-use super::widgets::{button, hex_color, panel, theme};
+use super::app::{Studio, Tab};
+use super::shell::Menu;
+use super::style::{self, tok};
+use super::widgets::hex_color;
 use gpui::{div, prelude::*, px, rgb, Context, MouseButton, MouseDownEvent, SharedString};
 use openbeats_app::session::{self, LAUNCH_QUANTIZE};
 
@@ -67,165 +69,288 @@ impl Studio {
         cx.notify();
     }
 
+    /// Pattern picker for a slot (`patternMenu`): every pattern, then edit
+    /// and clear when the slot is filled.
+    fn slot_menu(
+        &self,
+        t: usize,
+        sc: usize,
+        current: Option<String>,
+        cx: &Context<Self>,
+    ) -> gpui::AnyElement {
+        let mut items: Vec<gpui::AnyElement> = self
+            .project
+            .patterns
+            .iter()
+            .map(|p| {
+                let id = p.id.clone();
+                let label = format!(
+                    "{}{}",
+                    if current.as_deref() == Some(p.id.as_str()) {
+                        "✓ "
+                    } else {
+                        ""
+                    },
+                    p.name
+                );
+                Self::menu_row(
+                    SharedString::from(format!("sm-{t}-{sc}-{}", p.id)),
+                    label,
+                    false,
+                    cx,
+                    move |this, cx| {
+                        let v = Some(id.clone());
+                        this.edit(None, cx, |p| session::set_slot(p, t, sc, v))
+                    },
+                )
+            })
+            .collect();
+        if let Some(cur) = current {
+            items.push(
+                div()
+                    .h(px(1.))
+                    .my(px(3.))
+                    .bg(rgb(tok::BORDER))
+                    .into_any_element(),
+            );
+            items.push(Self::menu_row(
+                SharedString::from(format!("sm-edit-{t}-{sc}")),
+                self.tr("Edit in Piano roll"),
+                false,
+                cx,
+                move |this, cx| {
+                    let id = cur.clone();
+                    this.edit(None, cx, |p| p.current_pattern = id);
+                    this.tab = Tab::PianoRoll;
+                },
+            ));
+            items.push(Self::menu_row(
+                SharedString::from(format!("sm-clear-{t}-{sc}")),
+                self.tr("Clear slot"),
+                true,
+                cx,
+                move |this, cx| this.edit(None, cx, |p| session::set_slot(p, t, sc, None)),
+            ));
+        }
+        self.popup("slot-menu", items, cx)
+    }
+
     pub fn render_session(&self, cx: &Context<Self>) -> impl IntoElement {
         let g = session::grid(&self.project);
-        let current = self.project.current_pattern.clone();
-        let columns = self.project.tracks.iter().enumerate().map(|(t, track)| {
-            let playing = self.live.active.get(t).cloned().flatten();
-            let queued = self.live.queued.get(t).cloned().flatten();
-            let cells = (0..g.scenes).map(|sc| {
+        let running = self.playing && self.session_on;
+        let open = self.open_menu;
+        let quant_label = |q: u32| match q {
+            16 => "1 bar",
+            4 => "Beat",
+            _ => "1/16",
+        };
+        let head = |text: String, color: u32| {
+            div()
+                .flex_1()
+                .min_w(px(110.))
+                .px(px(6.))
+                .py(px(2.))
+                .border_b_2()
+                .border_color(rgb(color))
+                .text_size(px(11.))
+                .text_color(rgb(tok::DIM))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .child(text.to_uppercase())
+        };
+        let slot_base = |id: SharedString| {
+            div()
+                .id(id)
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .h(px(34.))
+                .px(px(8.))
+                .rounded(px(6.))
+                .border_1()
+                .border_color(rgb(tok::BORDER))
+                .text_size(px(12.))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .cursor_pointer()
+        };
+        let rows = (0..g.scenes).map(|sc| {
+            let cells = self.project.tracks.iter().enumerate().map(|(t, track)| {
                 let slot = g.slots.get(t).and_then(|c| c.get(sc)).cloned().flatten();
                 let pattern = slot.as_ref().and_then(|id| self.project.pattern(id));
-                let is_playing = playing
-                    .as_ref()
-                    .is_some_and(|p| Some(&p.pattern) == slot.as_ref());
-                let is_queued = matches!(&queued, Some(Some(q)) if Some(q) == slot.as_ref());
-                let cur = current.clone();
+                let active = running && slot.is_some() && self.live.active.get(t).cloned().flatten().is_some_and(|p| Some(&p.pattern) == slot.as_ref());
+                let queued = running && matches!(self.live.queued.get(t), Some(Some(Some(q))) if Some(q) == slot.as_ref());
+                let menu = Menu::SessionSlot(t, sc);
+                let cur = slot.clone();
+                let open_menu = cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                    this.open_menu = Some(menu);
+                    cx.stop_propagation();
+                    cx.notify();
+                });
+                let cell = match pattern {
+                    None => slot_base(SharedString::from(format!("slot-{t}-{sc}")))
+                        .justify_center()
+                        .border_dashed()
+                        .text_color(rgb(tok::DIM))
+                        .child("+")
+                        .on_mouse_down(MouseButton::Left, open_menu)
+                        .into_any_element(),
+                    Some(p) => {
+                        let c = hex_color(&p.color);
+                        slot_base(SharedString::from(format!("slot-{t}-{sc}")))
+                            .bg(rgb(style::mix(c, tok::PANEL2, 0.30)))
+                            .border_color(rgb(style::mix(c, tok::BORDER, 0.60)))
+                            .when(active, |d| d.border_2().border_color(rgb(tok::ACCENT)))
+                            .when(queued, |d| d.opacity(if self.step.is_multiple_of(2) { 1.0 } else { 0.45 }))
+                            .child(
+                                div()
+                                    .text_color(rgb(if active { tok::ACCENT } else { tok::TEXT }))
+                                    .child(if active { "▶" } else if queued { "◷" } else { "▷" }),
+                            )
+                            .child(p.name.clone())
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(move |this, _: &MouseDownEvent, _, cx| this.launch_slot(t, sc, cx)),
+                            )
+                            .on_mouse_down(MouseButton::Right, open_menu)
+                            .into_any_element()
+                    }
+                };
+                let _ = track;
                 div()
-                    .id(SharedString::from(format!("slot-{t}-{sc}")))
-                    .h(px(34.))
-                    .w_full()
-                    .px_1()
-                    .rounded_sm()
-                    .flex()
-                    .items_center()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .cursor_pointer()
-                    .bg(rgb(match pattern {
-                        Some(p) => hex_color(&p.color),
-                        None => theme::STEP_OFF,
-                    }))
-                    .text_color(rgb(if pattern.is_some() {
-                        theme::BG
-                    } else {
-                        theme::MUTED
-                    }))
-                    .when(is_playing, |d| d.border_2().border_color(rgb(theme::TEXT)))
-                    .when(is_queued, |d| d.border_2().border_color(rgb(theme::ACCENT)))
-                    .child(match pattern {
-                        Some(p) => format!("{}{}", if is_playing { "▶ " } else { "" }, p.name),
-                        None => "·".into(),
-                    })
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
-                            this.launch_slot(t, sc, cx)
-                        }),
-                    )
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
-                            let same = session::grid(&this.project).slots[t][sc].as_deref()
-                                == Some(cur.as_str());
-                            let value = (!same).then(|| cur.clone());
-                            this.edit(None, cx, |p| session::set_slot(p, t, sc, value));
-                        }),
-                    )
+                    .relative()
+                    .flex_1()
+                    .min_w(px(110.))
+                    .child(cell)
+                    .when(open == Some(menu), |d| d.child(self.slot_menu(t, sc, cur, cx)))
             });
-            panel()
-                .w(px(130.))
-                .flex_none()
-                .p_1()
+            div().flex().gap(px(4.)).children(cells).child(
+                slot_base(SharedString::from(format!("scene-{sc}")))
+                    .w(px(96.))
+                    .flex_none()
+                    .justify_center()
+                    .bg(rgb(tok::PANEL3))
+                    .child(format!("▶ {}", sc + 1))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let g = session::grid(&this.project);
+                        this.live.queue_scene(&g, sc);
+                        this.session_start(cx);
+                        cx.notify();
+                    })),
+            )
+        });
+        let stops = self.project.tracks.iter().enumerate().map(|(t, _)| {
+            let busy = running
+                && (self.live.active.get(t).is_some_and(|a| a.is_some())
+                    || self.live.queued.get(t).is_some_and(|q| q.is_some()));
+            slot_base(SharedString::from(format!("stop-track-{t}")))
+                .flex_1()
+                .min_w(px(110.))
+                .h(px(24.))
+                .justify_center()
+                .bg(rgb(tok::PANEL2))
+                .text_color(rgb(tok::DIM))
+                .when(!busy, |d| d.opacity(0.4).cursor_default())
+                .child("■")
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.live.queue_stop(t);
+                    cx.notify();
+                }))
+        });
+        let q_items = [16u32, 4, 1]
+            .into_iter()
+            .filter(|q| LAUNCH_QUANTIZE.contains(q))
+            .map(|q| {
+                Self::menu_row(
+                    SharedString::from(format!("lq-{q}")),
+                    self.tr(quant_label(q)),
+                    false,
+                    cx,
+                    move |this, cx| this.edit(None, cx, |p| session::set_quantize(p, q)),
+                )
+            })
+            .collect();
+        let ghost = |id: &'static str| {
+            div()
+                .id(id)
                 .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .child(track.name.clone()),
-                )
-                .children(cells)
-                .child(
-                    button(SharedString::from(format!("stop-track-{t}")), "■", false).on_click(
-                        cx.listener(move |this, _, _, cx| {
-                            this.live.queue_stop(t);
-                            cx.notify();
-                        }),
-                    ),
-                )
-        });
-        let scenes = (0..g.scenes).map(|sc| {
-            button(
-                SharedString::from(format!("scene-{sc}")),
-                format!("▶ {}", sc + 1),
-                false,
-            )
-            .h(px(34.))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                let g = session::grid(&this.project);
-                this.live.queue_scene(&g, sc);
-                this.session_start(cx);
-                cx.notify();
-            }))
-        });
-        let quantize = LAUNCH_QUANTIZE.iter().map(|q| {
-            let q = *q;
-            let label = match q {
-                1 => self.tr("Step"),
-                4 => self.tr("Beat"),
-                _ => self.tr("Bar"),
-            };
-            button(
-                SharedString::from(format!("lq-{q}")),
-                label,
-                g.quantize == q,
-            )
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.edit(None, cx, |p| session::set_quantize(p, q))
-            }))
-        });
+                .items_center()
+                .gap(px(4.))
+                .h(px(24.))
+                .px(px(7.))
+                .rounded(px(4.))
+                .border_1()
+                .border_color(rgb(tok::BORDER))
+                .text_size(px(10.))
+                .cursor_pointer()
+                .hover(|s| s.border_color(rgb(tok::ACCENT)))
+        };
+        let q_text = self.tr(quant_label(g.quantize)).to_string();
         div()
             .id("session")
             .size_full()
-            .p_3()
+            .px(px(10.))
+            .py(px(8.))
             .flex()
             .flex_col()
-            .gap_2()
+            .gap(px(8.))
             .overflow_scroll()
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap_1()
+                    .gap(px(8.))
+                    .child(div().text_size(px(12.)).text_color(rgb(tok::DIM)).child(self.tr("Launch")))
                     .child(
                         div()
-                            .text_color(rgb(theme::MUTED))
-                            .child(self.tr("Launch quantize")),
+                            .relative()
+                            .child(
+                                Self::mini_select("session-q", q_text.clone())
+                                    .w(px(Self::select_w([q_text.as_str()]).max(58.)))
+                                    .h(px(24.))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.open_menu = Some(Menu::SessionQuantize);
+                                        cx.stop_propagation();
+                                        cx.notify();
+                                    })),
+                            )
+                            .when(open == Some(Menu::SessionQuantize), |d| d.child(self.popup("session-q-menu", q_items, cx))),
                     )
-                    .children(quantize)
-                    .child(div().w(px(12.)))
-                    .child(button("scene-add", self.tr("Add scene"), false).on_click(
-                        cx.listener(|this, _, _, cx| this.edit(None, cx, session::add_scene)),
-                    ))
-                    .child(button("session-stop", self.tr("Stop all"), false).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.live.queue_stop_all();
-                            cx.notify();
-                        }),
-                    ))
-                    .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
-                        "Click a slot to launch it · right-click puts the current pattern in it",
+                    .child(
+                        ghost("scene-add")
+                            .child(format!("+ {}", self.tr("Scene")))
+                            .on_click(cx.listener(|this, _, _, cx| this.edit(None, cx, session::add_scene))),
+                    )
+                    .child(
+                        ghost("session-stop")
+                            .text_color(rgb(tok::DIM))
+                            .when(!running, |d| d.opacity(0.45).cursor_default())
+                            .child(format!("■ {}", self.tr("Stop all clips")))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.live.queue_stop_all();
+                                cx.notify();
+                            })),
+                    )
+                    .child(div().text_size(px(12.)).child(self.tr(
+                        "Click a slot to launch it, right-click to choose its pattern. Launches wait for the next bar or beat.",
                     ))),
             )
             .child(
                 div()
                     .flex()
-                    .gap_2()
-                    .items_start()
+                    .flex_col()
+                    .gap(px(4.))
                     .child(
                         div()
-                            .w(px(60.))
-                            .flex_none()
-                            .pt(px(28.))
                             .flex()
-                            .flex_col()
-                            .gap_1()
-                            .children(scenes),
+                            .gap(px(4.))
+                            .children(self.project.tracks.iter().map(|tr| head(tr.name.clone(), hex_color(&tr.color))))
+                            .child(head(self.tr("Scenes").to_string(), tok::BORDER).w(px(96.)).flex_none().min_w(px(96.))),
                     )
-                    .children(columns),
+                    .children(rows)
+                    .child(div().flex().gap(px(4.)).children(stops).child(div().w(px(96.)).flex_none())),
             )
     }
 }

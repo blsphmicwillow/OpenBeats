@@ -181,6 +181,15 @@ pub fn btn(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful
         .child(label.into())
 }
 
+/// `.btn.ghost.small`
+pub fn btn_ghost_small(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
+    btn(id, label)
+        .bg(gpui::transparent_black())
+        .h(px(22.))
+        .px(px(7.))
+        .text_size(px(10.))
+}
+
 /// `.btn.primary`
 #[allow(dead_code)] // used by the dialogs still being restyled
 pub fn btn_primary(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {

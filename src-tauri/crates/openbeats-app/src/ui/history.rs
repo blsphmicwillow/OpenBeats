@@ -3,7 +3,7 @@
 //! since a snapshot and Restore brings it back as one undoable edit.
 
 use super::app::Studio;
-use super::widgets::{button, panel, theme};
+use super::style::{self, tok};
 use gpui::{div, prelude::*, px, rgb, Context, SharedString};
 use openbeats_app::snapshots::{clock, diff, now_ms};
 
@@ -35,41 +35,64 @@ impl Studio {
                     .map(|c| self.trf_dyn(c.template, &c.vars))
                     .collect();
                 div()
-                    .pl_3()
+                    .mt(px(8.))
+                    .px(px(10.))
+                    .py(px(8.))
+                    .border_l_2()
+                    .border_color(rgb(tok::ACCENT))
+                    .rounded(px(4.))
+                    .bg(style::alpha(tok::ACCENT, 0.06))
                     .flex()
                     .flex_col()
-                    .gap(px(2.))
+                    .gap(px(3.))
                     .child(
                         div()
-                            .text_color(rgb(theme::MUTED))
+                            .text_size(px(11.))
+                            .text_color(rgb(tok::DIM))
                             .child(self.tr("Changes since this snapshot")),
                     )
                     .when(body.is_empty(), |d| {
-                        d.child(
+                        d.child(div().text_size(px(11.)).text_color(rgb(tok::DIM)).child(
                             self.tr("No differences: the project is the same as this snapshot."),
-                        )
+                        ))
                     })
-                    .children(body.into_iter().map(|t| div().child(format!("• {t}"))))
+                    .children(
+                        body.into_iter()
+                            .map(|t| div().pl(px(8.)).text_size(px(12.)).child(format!("• {t}"))),
+                    )
             });
-            panel()
-                .p_2()
+            div()
                 .flex()
                 .flex_col()
-                .gap_1()
                 .child(
                     div()
                         .flex()
                         .items_center()
-                        .gap_2()
-                        .child(div().w(px(80.)).child(clock(snap.at)))
-                        .child(div().w(px(90.)).text_color(rgb(theme::MUTED)).child(label))
-                        .child(div().flex_1().child(snap.project.name.clone()))
+                        .gap(px(8.))
                         .child(
-                            button(
+                            div()
+                                .min_w(px(86.))
+                                .font_weight(gpui::FontWeight::BOLD)
+                                .text_size(px(12.))
+                                .child(clock(snap.at)),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(rgb(tok::DIM))
+                                .child(label),
+                        )
+                        .child(div().flex_1())
+                        .child(
+                            style::btn_ghost_small(
                                 SharedString::from(format!("cmp-{}", snap.id)),
                                 self.tr("Compare"),
-                                open,
                             )
+                            .when(open, |b| {
+                                b.bg(rgb(tok::ACCENT))
+                                    .border_color(rgb(tok::ACCENT))
+                                    .text_color(rgb(tok::ACCENT_TEXT))
+                            })
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
                                     this.comparing =
@@ -83,10 +106,9 @@ impl Studio {
                             )),
                         )
                         .child(
-                            button(
+                            style::btn_ghost_small(
                                 SharedString::from(format!("res-{}", snap.id)),
                                 self.tr("Restore"),
-                                false,
                             )
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
@@ -103,10 +125,9 @@ impl Studio {
                             )),
                         )
                         .child(
-                            button(
+                            style::btn_ghost_small(
                                 SharedString::from(format!("del-{}", snap.id)),
                                 self.tr("Delete"),
-                                false,
                             )
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
@@ -118,44 +139,90 @@ impl Studio {
                 )
                 .children(changes)
         });
+        let sub = |t: SharedString| div().text_size(px(11.)).text_color(rgb(tok::DIM)).child(t);
         div()
             .id("history")
             .size_full()
-            .p_3()
-            .flex()
-            .flex_col()
-            .gap_2()
             .overflow_y_scroll()
-            .child(div().text_lg().child(self.tr("Project snapshots")))
-            .child(div().text_color(rgb(theme::MUTED)).child(summary))
+            .flex()
+            .justify_center()
             .child(
                 div()
+                    .w_full()
+                    .max_w(px(1000.))
+                    .pt(px(18.))
+                    .px(px(22.))
+                    .pb(px(46.))
                     .flex()
-                    .gap_1()
+                    .flex_col()
                     .child(
-                        button("snap-now", self.tr("Capture now"), false).on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.snapshots.capture(&this.project, "Manual", now_ms());
-                                this.status = this.tr("Snapshot saved");
-                                cx.notify();
-                            },
-                        )),
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_start()
+                            .gap(px(12.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .text_size(px(9.))
+                                            .text_color(rgb(tok::DIM))
+                                            .child(self.tr("History").to_uppercase()),
+                                    )
+                                    .child(
+                                        div()
+                                            .mt(px(3.))
+                                            .mb(px(4.))
+                                            .text_size(px(20.))
+                                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                                            .child(self.tr("Project snapshots")),
+                                    )
+                                    .child(sub(summary)),
+                            )
+                            .child(div().flex_1())
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(px(6.))
+                                    .child(
+                                        style::btn_ghost_small("snap-now", "")
+                                            .child(style::icon("wave", 12., tok::TEXT))
+                                            .child(self.tr("Capture now"))
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.snapshots.capture(
+                                                    &this.project,
+                                                    "Manual",
+                                                    now_ms(),
+                                                );
+                                                this.status = this.tr("Snapshot saved");
+                                                cx.notify();
+                                            })),
+                                    )
+                                    .child(
+                                        style::btn_ghost_small("snap-clear", self.tr("Clear all"))
+                                            .when(count == 0, |b| b.opacity(0.45).cursor_default())
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.snapshots.clear();
+                                                this.comparing = None;
+                                                this.status = this.tr("Snapshots cleared");
+                                                cx.notify();
+                                            })),
+                                    ),
+                            ),
                     )
-                    .child(button("snap-clear", self.tr("Clear all"), false).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.snapshots.clear();
-                            this.comparing = None;
-                            this.status = this.tr("Snapshots cleared");
-                            cx.notify();
-                        }),
-                    )),
+                    .when(count == 0, |d| {
+                        d.child(sub(self.tr("Snapshots stay in memory for this session.")))
+                    })
+                    .child(
+                        div()
+                            .mt(px(16.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(14.))
+                            .children(rows),
+                    ),
             )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(theme::MUTED))
-                    .child(self.tr("Snapshots stay in memory for this session.")),
-            )
-            .children(rows)
     }
 }
