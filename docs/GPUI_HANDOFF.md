@@ -170,32 +170,39 @@ These match the web look unless a note says otherwise.
   launch, replays from Help ▸ Tutorial, "? tour" and the browser's TUTORIAL.
 - Settings, command palette (Ctrl+K), crash recovery, autosave, detachable
   Mixer and Piano roll windows.
+- **CLAP plugin hosting** (plugin library, editor, inserts); exports render
+  the inserts too, waiting for the helper because the render runs faster than
+  real time (`MixerRuntime::set_offline`).
+- MP3/OGG/M4A export with mastering, audio device selection.
+- **Strip pan and pan automation** in the engine (`MixerStrip::pan`,
+  `pan_lane`, Web Audio stereo-panner law).
+- **Projects hub** (Ctrl+Shift+O), workspace layouts, Reset all, Discord,
+  Check for updates with the notify-only **update strip**, the Linux
+  **PipeWire bridge** strip.
+- **Import / export song** (MIDI, Ableton Live Set, REAPER) and the **pack
+  import report**.
+- **Fix My Mix, Hum to Melody, Inspire Me and Learn** (`assist.rs`,
+  `ui/assist.rs`; from the command palette, Learn also from Help).
+- F1 manual with **Learn** and **Suggestions & Fixes** buttons.
 
 ### Known approximations
 
-- Pan automation is saved and edited but the native engine plays only volume
-  lanes; the panel says so instead of the web's "Web Audio only" badge.
 - Session step-logic chance repeats with the snapshot loop.
 - A track stopped by a follow action is captured as ending on the boundary.
-- MIDI capture hears MIDI devices only; the GPUI app has no computer-keyboard
-  notes yet, although the tour text (copied from the web) mentions them.
 - The Help top-bar button opens the Help menu; the web opens the F1 manual.
 
 ## Not ported yet
 
-1. **CLAP plugin hosting** in the mixer (`ClapPluginEditor`, plugin library).
-2. **Dialogs:** MP3/OGG/M4A export with mastering, audio device selection, the
-   F1 manual/about dialog.
-3. **Pan automation in the engine** (`openbeats-audio` applies only `gain`).
-4. **Computer-keyboard note input** (needed by recording and MIDI capture).
-5. **Updater.** Blocked: the signed feed (`latest.json`, Tauri `updater`
+1. **Signed updater.** Blocked: the signed feed (`latest.json`, Tauri `updater`
    plugin) only carries Tauri bundles, so a GPUI updater installing from it
    would swap the GPUI app for the Tauri one. First publish GPUI packages in
    `release.yml` and their own feed entries; then verify with the *public* key
    from `tauri.conf.json` only. Never touch the private key.
-6. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
+2. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
    `pr.yml` but has not run yet; CI runs only on pull requests.
-7. **Cut over:** remove Tauri, React and the web build in a final PR.
+3. **Splash screen** (`SplashScreen.tsx`): the GPUI window opens fast enough
+   that it was left out.
+4. **Cut over:** remove Tauri, React and the web build in a final PR.
 
 ### Not verified here
 

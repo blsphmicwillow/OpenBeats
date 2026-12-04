@@ -284,5 +284,6 @@
   "The file did not contain any playable notes": "В файле нет воспроизводимых нот",
   "Add some notes before exporting MIDI": "Добавьте ноты перед экспортом MIDI",
   "Add some notes before exporting a REAPER project": "Добавьте ноты перед экспортом проекта REAPER",
-  "Imported {count} tracks from {source}": "Импортировано дорожек из {source}: {count}"
+  "Imported {count} tracks from {source}": "Импортировано дорожек из {source}: {count}",
+  "Volume and pan lanes play in the native engine and in exports.": "Дорожки громкости и панорамы воспроизводятся в родном движке и при экспорте."
 }

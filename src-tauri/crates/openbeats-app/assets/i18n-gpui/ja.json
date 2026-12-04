@@ -284,5 +284,6 @@
   "The file did not contain any playable notes": "ファイルに再生できるノートがありませんでした",
   "Add some notes before exporting MIDI": "MIDIを書き出す前にノートを追加してください",
   "Add some notes before exporting a REAPER project": "REAPERプロジェクトを書き出す前にノートを追加してください",
-  "Imported {count} tracks from {source}": "{source}から{count}トラックを読み込みました"
+  "Imported {count} tracks from {source}": "{source}から{count}トラックを読み込みました",
+  "Volume and pan lanes play in the native engine and in exports.": "音量とパンのレーンはネイティブエンジンと書き出しで再生されます。"
 }

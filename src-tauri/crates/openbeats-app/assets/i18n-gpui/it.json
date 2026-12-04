@@ -284,5 +284,6 @@
   "The file did not contain any playable notes": "Il file non conteneva note suonabili",
   "Add some notes before exporting MIDI": "Aggiungi alcune note prima di esportare in MIDI",
   "Add some notes before exporting a REAPER project": "Aggiungi alcune note prima di esportare un progetto REAPER",
-  "Imported {count} tracks from {source}": "Importate {count} tracce da {source}"
+  "Imported {count} tracks from {source}": "Importate {count} tracce da {source}",
+  "Volume and pan lanes play in the native engine and in exports.": "Le corsie di volume e pan vengono riprodotte nel motore nativo e nelle esportazioni."
 }

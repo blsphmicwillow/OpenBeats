@@ -284,5 +284,6 @@
   "The file did not contain any playable notes": "文件中没有可播放的音符",
   "Add some notes before exporting MIDI": "导出 MIDI 前请先添加音符",
   "Add some notes before exporting a REAPER project": "导出 REAPER 项目前请先添加音符",
-  "Imported {count} tracks from {source}": "已从 {source} 导入 {count} 条轨道"
+  "Imported {count} tracks from {source}": "已从 {source} 导入 {count} 条轨道",
+  "Volume and pan lanes play in the native engine and in exports.": "音量和声像轨道会在原生引擎和导出中播放。"
 }

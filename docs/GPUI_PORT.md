@@ -59,21 +59,24 @@ Current status, next steps and known gaps: [GPUI_HANDOFF.md](GPUI_HANDOFF.md).
 | Area | React source | GPUI |
 |---|---|---|
 | Project model, open/save `.obeats` (lossless), bundles, relink | `src/model/types.ts`, `store.ts` | Done |
-| Playback snapshots, inserts, volume automation, step logic | `src/lib/nativeAudio.ts` | Done |
+| Playback snapshots, inserts, volume and pan automation, step logic | `src/lib/nativeAudio.ts` | Done |
 | Top bar, menus, breakpoints, CPU meter, MIDI capture | `TopBar.tsx` | Done |
 | Channel rack: steps, step graph, chance/ratchets/conditions, settings, presets | `ChannelRack.tsx` | Done |
 | Undo/redo and History snapshots with diffs | `store.ts`, `HistoryPanel.tsx` | Done |
 | Piano roll: tools, chord stamps, ghosts, groove | `PianoRoll.tsx` | Done |
 | Playlist: tracks, folders, clips, audio clips, markers, clip DSP | `Playlist.tsx` | Done |
 | Session view: launcher, follow actions, capture | `SessionView.tsx` | Done |
-| Mixer: strips, folders, sends, effects, sidechain, freeze, MIDI learn, automation | `Mixer.tsx` | Done; CLAP plugins not yet |
-| Browser: samples, packs, import, preview | `BrowserPanel.tsx` | Done |
+| Mixer: strips, folders, sends, effects, sidechain, freeze, MIDI learn, automation, CLAP plugins | `Mixer.tsx`, `ClapPluginEditor.tsx` | Done |
+| Browser: samples, packs, import with report, preview | `BrowserPanel.tsx`, `PackImportReport.tsx` | Done |
 | Recording: MIDI input, audio, count-in | `src/lib/midi*.ts` | Done |
 | Analyzer and reference track | `Analyzer.tsx` | Done |
-| Export: WAV/FLAC, stems | `ExportDialog.tsx` | Done; MP3/OGG/M4A with mastering not yet |
-| Settings, themes, keymap | `SettingsDialog.tsx` | Done; audio device selection not yet |
+| Export: WAV/FLAC/MP3/OGG/M4A with mastering, stems, CLAP inserts | `ExportDialog.tsx` | Done |
+| Projects hub, workspace layouts, import/export MIDI, Live Set, REAPER | `ProjectHub.tsx`, `ExchangeDialog.tsx` | Done |
+| Fix My Mix, Hum to Melody, Inspire Me, Learn | `FixMyMix.tsx`, `HumToMelody.tsx`, `InspireDialog.tsx`, `LearnDialog.tsx` | Done |
+| Settings, themes, keymap, audio devices | `SettingsDialog.tsx` | Done |
 | Languages (13 locales) | `src/i18n` | Done |
-| Tutorial, changelog tab, help menu | `Tutorial.tsx` | Done; the F1 manual dialog not yet |
+| Tutorial, changelog tab, help menu, F1 manual, Suggestions & Fixes | `Tutorial.tsx`, `HelpDialog.tsx` | Done |
+| Update strip (notify-only) and PipeWire bridge warning | `UpdateBanner.tsx`, `BridgeBanner.tsx` | Done; signed in-place updates blocked (below) |
 | Crash recovery, autosave | `recovery.rs`, `store.ts` | Done |
 | Updater (same signed feed) | `src-tauri/src/updater` | Blocked until GPUI packages are in the feed |
 | macOS and Windows CI | `.github/workflows/pr.yml` | Jobs added (`gpui-desktop`), not yet run |

@@ -178,11 +178,7 @@ impl Studio {
                     .rounded(px(3.))
                     .text_color(rgb(tok::ACCENT()))
                     .whitespace_nowrap()
-                    .child(if target == "pan" {
-                        self.tr("Saved, not played yet")
-                    } else {
-                        self.tr("Native engine")
-                    }),
+                    .child(self.tr("Native engine")),
             )
             .child(
                 flat(
@@ -460,7 +456,7 @@ impl Studio {
             .child(segments)
             .child(note(readout))
             .child(note(self.tr(
-                "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.",
+                "Volume and pan lanes play in the native engine and in exports.",
             )))
     }
 }
