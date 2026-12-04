@@ -229,8 +229,8 @@ impl Studio {
             .border_color(gpui::transparent_black())
             .cursor_pointer()
             .hover(|s| {
-                s.bg(style::alpha(tok::ACCENT, 0.10))
-                    .border_color(rgb(tok::ACCENT))
+                s.bg(style::alpha(tok::ACCENT(), 0.10))
+                    .border_color(rgb(tok::ACCENT()))
             })
     }
 
@@ -243,9 +243,9 @@ impl Studio {
             .pt(px(6.))
             .pb(px(3.))
             .text_size(px(9.5))
-            .text_color(rgb(tok::DIM))
+            .text_color(rgb(tok::DIM()))
             .child(label.into().to_uppercase())
-            .child(div().flex_1().h(px(1.)).bg(rgb(tok::BORDER)))
+            .child(div().flex_1().h(px(1.)).bg(rgb(tok::BORDER())))
     }
 
     fn browser_empty(text: impl Into<SharedString>) -> gpui::Div {
@@ -254,7 +254,7 @@ impl Studio {
             .py(px(16.))
             .text_size(px(11.))
             .line_height(px(17.6))
-            .text_color(rgb(tok::DIM))
+            .text_color(rgb(tok::DIM()))
             .text_center()
             .child(text.into())
     }
@@ -264,7 +264,7 @@ impl Studio {
             .ml_auto()
             .flex_none()
             .text_size(px(9.))
-            .text_color(rgb(tok::DIM))
+            .text_color(rgb(tok::DIM()))
             .child(text.into())
     }
 
@@ -314,7 +314,7 @@ impl Studio {
                                     .flex_none()
                                     .mr(px(7.))
                                     .rounded(px(2.))
-                                    .bg(rgb(tok::ACCENT)),
+                                    .bg(rgb(tok::ACCENT())),
                             )
                             .child(Self::name_cell(name))
                             .child(Self::meta(format!("{count}")))
@@ -367,7 +367,7 @@ impl Studio {
                                         .flex_none()
                                         .mr(px(7.))
                                         .rounded(px(2.))
-                                        .bg(rgb(tok::ACCENT)),
+                                        .bg(rgb(tok::ACCENT())),
                                 )
                                 .child(Self::name_cell(preset.name.clone()))
                                 .child(
@@ -379,7 +379,7 @@ impl Studio {
                                     .h(px(20.))
                                     .min_w(px(20.))
                                     .px(px(4.))
-                                    .child(style::icon("plus", 10., tok::DIM))
+                                    .child(style::icon("plus", 10., tok::DIM()))
                                     .on_click(cx.listener(move |s, _, _, cx| {
                                         let id = a.clone();
                                         s.edit(None, cx, move |p| {
@@ -412,7 +412,7 @@ impl Studio {
                                 .flex_none()
                                 .mr(px(7.))
                                 .rounded(px(2.))
-                                .bg(rgb(tok::ACCENT)),
+                                .bg(rgb(tok::ACCENT())),
                         )
                         .child(Self::name_cell(self.project.name.clone()))
                         .child(Self::meta(format!("{} BPM", self.project.bpm.round())))
@@ -421,7 +421,7 @@ impl Studio {
                 list.push(Self::browser_group(self.tr("Actions")).into_any_element());
                 list.push(
                     Self::browser_item("act-save")
-                        .child(style::icon("download", 12., tok::TEXT))
+                        .child(style::icon("download", 12., tok::TEXT()))
                         .child(self.tr("Save this project"))
                         .child(Self::meta(".obeats"))
                         .on_click(cx.listener(|s, _, w, cx| {
@@ -431,7 +431,7 @@ impl Studio {
                 );
                 list.push(
                     Self::browser_item("act-open")
-                        .child(style::icon("folder", 12., tok::TEXT))
+                        .child(style::icon("folder", 12., tok::TEXT()))
                         .child(self.tr("Open a project…"))
                         .on_click(cx.listener(|s, _, w, cx| {
                             s.open_project(&super::app::OpenProject, w, cx)
@@ -440,7 +440,7 @@ impl Studio {
                 );
                 list.push(
                     Self::browser_item("act-export")
-                        .child(style::icon("wave", 12., tok::TEXT))
+                        .child(style::icon("wave", 12., tok::TEXT()))
                         .child(self.tr("Export audio…"))
                         .on_click(cx.listener(|s, _, w, cx| {
                             s.export_audio(&super::app::ExportAudio, w, cx)
@@ -450,7 +450,7 @@ impl Studio {
                 list.push(Self::browser_group(self.tr("Start fresh")).into_any_element());
                 list.push(
                     Self::browser_item("act-new")
-                        .child(style::icon("plus", 12., tok::TEXT))
+                        .child(style::icon("plus", 12., tok::TEXT()))
                         .child(self.tr("Empty project"))
                         .on_click(
                             cx.listener(|s, _, w, cx| {
@@ -519,7 +519,7 @@ impl Studio {
                     list.push(
                         Self::browser_item(("smp", i))
                             .relative()
-                            .child(style::icon("wave", 10., tok::TEXT))
+                            .child(style::icon("wave", 10., tok::TEXT()))
                             .child(Self::name_cell(name))
                             .child(Self::meta(folder))
                             .on_click(cx.listener(move |s, ev: &gpui::ClickEvent, _, cx| {
@@ -577,7 +577,7 @@ impl Studio {
                                     .flex_none()
                                     .mr(px(7.))
                                     .rounded(px(2.))
-                                    .bg(rgb(tok::ACCENT)),
+                                    .bg(rgb(tok::ACCENT())),
                             )
                             .child(Self::name_cell(c.name.clone()))
                             .on_click(cx.listener(move |s, _, _, _| s.audition(&id, 60)))
@@ -594,7 +594,7 @@ impl Studio {
                                     .flex_none()
                                     .mr(px(7.))
                                     .rounded(px(2.))
-                                    .bg(rgb(tok::DIM)),
+                                    .bg(rgb(tok::DIM())),
                             )
                             .child(p.name.clone())
                             .into_any_element(),
@@ -615,12 +615,12 @@ impl Studio {
                 .border_1()
                 .border_b_0()
                 .border_color(if active {
-                    rgb(tok::BORDER).into()
+                    rgb(tok::BORDER()).into()
                 } else {
                     gpui::transparent_black()
                 })
-                .when(active, |d| d.bg(rgb(tok::PANEL)))
-                .text_color(rgb(if active { tok::TEXT } else { tok::DIM }))
+                .when(active, |d| d.bg(rgb(tok::PANEL())))
+                .text_color(rgb(if active { tok::TEXT() } else { tok::DIM() }))
                 .cursor_pointer()
                 .child(self.tr(label))
                 .on_click(cx.listener(move |s, _, _, cx| {
@@ -643,12 +643,12 @@ impl Studio {
                     .gap(px(6.))
                     .px(px(8.))
                     .py(px(5.))
-                    .bg(rgb(tok::PANEL2))
+                    .bg(rgb(tok::PANEL2()))
                     .border_b_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .text_size(px(10.5))
-                    .text_color(rgb(tok::DIM))
-                    .child(style::icon("folder", 12., tok::DIM))
+                    .text_color(rgb(tok::DIM()))
+                    .child(style::icon("folder", 12., tok::DIM()))
                     .child("BROWSER")
                     .child(div().flex_1())
                     .child(
@@ -665,7 +665,7 @@ impl Studio {
                     .gap(px(4.))
                     .p(px(6.))
                     .border_b_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .child(
                         div()
                             .id("browser-search")
@@ -677,14 +677,14 @@ impl Studio {
                             .py(px(4.))
                             .rounded(px(4.))
                             .border_1()
-                            .border_color(rgb(if typing { tok::ACCENT } else { tok::BORDER }))
-                            .bg(rgb(style::mix(tok::BG, tok::PANEL, 0.6)))
+                            .border_color(rgb(if typing { tok::ACCENT() } else { tok::BORDER() }))
+                            .bg(rgb(style::mix(tok::BG(), tok::PANEL(), 0.6)))
                             .text_size(px(11.))
                             .cursor(gpui::CursorStyle::IBeam)
-                            .child(style::icon("search", 12., tok::DIM))
+                            .child(style::icon("search", 12., tok::DIM()))
                             .child(if query.is_empty() && !typing {
                                 div()
-                                    .text_color(rgb(tok::DIM))
+                                    .text_color(rgb(tok::DIM()))
                                     .child(self.tr("Search packs and samples…"))
                             } else {
                                 div().child(format!("{query}{}", if typing { "▏" } else { "" }))
@@ -703,9 +703,9 @@ impl Studio {
                     .gap(px(1.))
                     .px(px(6.))
                     .pt(px(4.))
-                    .bg(rgb(tok::PANEL2))
+                    .bg(rgb(tok::PANEL2()))
                     .border_b_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .child(tab(BrowserTab::Packs, "Packs"))
                     .child(tab(BrowserTab::Projects, "Projects"))
                     .child(tab(BrowserTab::Samples, "Samples")),
@@ -729,9 +729,9 @@ impl Studio {
                     .flex_none()
                     .gap(px(4.))
                     .p(px(6.))
-                    .bg(rgb(tok::PANEL2))
+                    .bg(rgb(tok::PANEL2()))
                     .border_t_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .child(
                         foot_btn("import-pack")
                             .child(self.tr("Import pack"))
@@ -754,7 +754,7 @@ impl Studio {
                     )))
                     .child(
                         foot_btn("open-project")
-                            .child(style::icon("folder", 13., tok::TEXT))
+                            .child(style::icon("folder", 13., tok::TEXT()))
                             .on_click(cx.listener(|s, _, w, cx| {
                                 s.open_project(&super::app::OpenProject, w, cx)
                             })),

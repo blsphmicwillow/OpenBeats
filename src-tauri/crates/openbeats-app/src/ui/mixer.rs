@@ -100,11 +100,11 @@ impl Studio {
             })
         };
         let top = if selected {
-            style::mix(tok::ACCENT, tok::PANEL2, 0.12)
+            style::mix(tok::ACCENT(), tok::PANEL2(), 0.12)
         } else if id == 0 {
-            style::mix(tok::ACCENT, tok::PANEL2, 0.14)
+            style::mix(tok::ACCENT(), tok::PANEL2(), 0.14)
         } else {
-            tok::PANEL2
+            tok::PANEL2()
         };
         let learn = |target: Target| {
             cx.listener(move |this: &mut Studio, ev: &MouseDownEvent, _, cx| {
@@ -138,12 +138,12 @@ impl Studio {
             .bg(linear_gradient(
                 180.,
                 linear_color_stop(rgb(top), 0.),
-                linear_color_stop(rgb(tok::PANEL), 1.),
+                linear_color_stop(rgb(tok::PANEL()), 1.),
             ))
             .when(selected, |d| {
                 d.border_1().border_t_2().border_color(rgb(style::mix(
-                    tok::ACCENT,
-                    tok::PANEL2,
+                    tok::ACCENT(),
+                    tok::PANEL2(),
                     0.45,
                 )))
             })
@@ -158,7 +158,7 @@ impl Studio {
                     .right(px(4.))
                     .font_family(style::ui_font(true))
                     .text_size(px(8.))
-                    .text_color(rgb(tok::DIM))
+                    .text_color(rgb(tok::DIM()))
                     .child(if id == 0 {
                         "M".to_string()
                     } else {
@@ -183,7 +183,7 @@ impl Studio {
                 d.child(
                     div()
                         .text_size(px(8.5))
-                        .text_color(rgb(tok::DIM))
+                        .text_color(rgb(tok::DIM()))
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .child(if s.route == 0 {
@@ -210,11 +210,11 @@ impl Studio {
                                 .px(px(3.))
                                 .py(px(1.))
                                 .rounded(px(2.))
-                                .bg(rgb(style::mix(tok::BG, tok::PANEL2, 0.5)))
+                                .bg(rgb(style::mix(tok::BG(), tok::PANEL2(), 0.5)))
                                 .border_1()
-                                .border_color(rgb(tok::BORDER))
+                                .border_color(rgb(tok::BORDER()))
                                 .text_size(px(9.))
-                                .text_color(rgb(if fx.bypass { tok::DIM } else { tok::TEXT }))
+                                .text_color(rgb(if fx.bypass { tok::DIM() } else { tok::TEXT() }))
                                 .when(fx.bypass, |d| d.line_through())
                                 .whitespace_nowrap()
                                 .overflow_hidden()
@@ -235,7 +235,7 @@ impl Studio {
                             d.child(
                                 div()
                                     .text_size(px(9.5))
-                                    .text_color(rgb(tok::DIM))
+                                    .text_color(rgb(tok::DIM()))
                                     .child(format!("+{} more", s.effects.len() - 4)),
                             )
                         })
@@ -246,10 +246,10 @@ impl Studio {
                                 .rounded(px(2.))
                                 .border_1()
                                 .border_dashed()
-                                .border_color(rgb(tok::BORDER))
-                                .bg(rgb(style::mix(tok::BG, tok::PANEL2, 0.5)))
+                                .border_color(rgb(tok::BORDER()))
+                                .bg(rgb(style::mix(tok::BG(), tok::PANEL2(), 0.5)))
                                 .text_size(px(9.))
-                                .text_color(rgb(tok::DIM))
+                                .text_color(rgb(tok::DIM()))
                                 .text_center()
                                 .cursor_pointer()
                                 .child("+ FX")
@@ -333,9 +333,9 @@ impl Studio {
                             .w(px(9.))
                             .h_full()
                             .rounded(px(2.))
-                            .bg(rgb(style::mix(tok::BG, 0x000000, 0.85)))
+                            .bg(rgb(style::mix(tok::BG(), 0x000000, 0.85)))
                             .border_1()
-                            .border_color(rgb(tok::BORDER))
+                            .border_color(rgb(tok::BORDER()))
                             .when(id == 0, |d| {
                                 d.child(
                                     div()
@@ -363,7 +363,11 @@ impl Studio {
                             .cursor(gpui::CursorStyle::ResizeUpDown)
                             .when(
                                 self.midi_learn == Some(Target::Strip { id, param: "gain" }),
-                                |d| d.border_1().border_color(rgb(tok::ACCENT)).rounded(px(3.)),
+                                |d| {
+                                    d.border_1()
+                                        .border_color(rgb(tok::ACCENT()))
+                                        .rounded(px(3.))
+                                },
                             )
                             .child(
                                 div()
@@ -372,9 +376,9 @@ impl Studio {
                                     .bottom(px(6.))
                                     .w(px(4.))
                                     .rounded(px(2.))
-                                    .bg(rgb(style::mix(tok::BG, 0x000000, 0.8)))
+                                    .bg(rgb(style::mix(tok::BG(), 0x000000, 0.8)))
                                     .border_1()
-                                    .border_color(rgb(tok::BORDER))
+                                    .border_color(rgb(tok::BORDER()))
                                     .child(
                                         div()
                                             .absolute()
@@ -394,12 +398,12 @@ impl Studio {
                                     .h(px(12.))
                                     .rounded(px(3.))
                                     .border_1()
-                                    .border_color(rgb(tok::BORDER))
+                                    .border_color(rgb(tok::BORDER()))
                                     .bg(linear_gradient(
                                         180.,
-                                        linear_color_stop(rgb(tok::PANEL3), 0.),
+                                        linear_color_stop(rgb(tok::PANEL3()), 0.),
                                         linear_color_stop(
-                                            rgb(style::mix(tok::PANEL3, 0x000000, 0.6)),
+                                            rgb(style::mix(tok::PANEL3(), 0x000000, 0.6)),
                                             1.,
                                         ),
                                     ))
@@ -462,7 +466,7 @@ impl Studio {
                             div()
                                 .font_family(style::ui_font(true))
                                 .text_size(px(8.5))
-                                .text_color(rgb(tok::DIM))
+                                .text_color(rgb(tok::DIM()))
                                 .child(gain_db(s.gain)),
                         )
                     }),
@@ -474,10 +478,10 @@ impl Studio {
         let lbl = |s: &'static str| {
             div()
                 .text_size(px(9.5))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .child(self.tr(s).to_uppercase())
         };
-        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER));
+        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER()));
         // Signal flow of the selected strip, as the web `flow-line`.
         let mut flow: Vec<String> = Vec::new();
         let mut seen = Vec::new();
@@ -525,16 +529,16 @@ impl Studio {
                     .px(px(7.))
                     .py(px(4.))
                     .border_b_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .bg(style::vgrad(
-                        tok::PANEL2,
-                        style::mix(tok::PANEL2, tok::PANEL, 0.7),
+                        tok::PANEL2(),
+                        style::mix(tok::PANEL2(), tok::PANEL(), 0.7),
                     ))
                     .child(lbl("inserts"))
                     .child(
                         style::tbtn_small("add-strip")
                             .gap(px(3.))
-                            .child(style::icon("plus", 10., tok::TEXT))
+                            .child(style::icon("plus", 10., tok::TEXT()))
                             .child(self.tr("Insert"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let mut id = 0;
@@ -576,11 +580,11 @@ impl Studio {
                         div()
                             .font_family(style::ui_font(true))
                             .text_size(px(9.5))
-                            .text_color(rgb(tok::DIM))
-                            .bg(style::alpha(tok::BG, 0.5))
+                            .text_color(rgb(tok::DIM()))
+                            .bg(style::alpha(tok::BG(), 0.5))
                             .border_1()
                             .border_dashed()
-                            .border_color(rgb(tok::BORDER))
+                            .border_color(rgb(tok::BORDER()))
                             .rounded(px(3.))
                             .px(px(6.))
                             .py(px(3.))
@@ -590,7 +594,7 @@ impl Studio {
                     .child(
                         div()
                             .text_size(px(9.5))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(format!(
                                 "{} inserts · click a strip to edit its effects below",
                                 self.project.strips.len().saturating_sub(1)
@@ -610,7 +614,7 @@ impl Studio {
                             .flex()
                             .gap(px(1.))
                             .pr(px(6.))
-                            .bg(rgb(tok::BORDER))
+                            .bg(rgb(tok::BORDER()))
                             .children(self.project.strips.iter().map(|s| self.render_strip(s, cx))),
                     ),
             )
@@ -644,7 +648,7 @@ impl Studio {
             .child(
                 div()
                     .text_size(px(8.5))
-                    .text_color(rgb(tok::DIM))
+                    .text_color(rgb(tok::DIM()))
                     .whitespace_nowrap()
                     .child(label.to_uppercase()),
             )
@@ -834,9 +838,9 @@ impl Studio {
                 .max_w(px(340.))
                 .rounded(px(6.))
                 .border_1()
-                .border_color(rgb(tok::BORDER))
+                .border_color(rgb(tok::BORDER()))
                 .overflow_hidden()
-                .bg(style::vgrad(tok::PANEL3, tok::PANEL))
+                .bg(style::vgrad(tok::PANEL3(), tok::PANEL()))
                 .when(fx.bypass, |d| d.opacity(0.55))
                 .child(
                     div()
@@ -846,14 +850,14 @@ impl Studio {
                         .px(px(8.))
                         .py(px(4.))
                         .border_b_1()
-                        .border_color(rgb(tok::BORDER))
-                        .bg(rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.12)))
+                        .border_color(rgb(tok::BORDER()))
+                        .bg(rgb(style::mix(tok::ACCENT(), tok::PANEL2(), 0.12)))
                         .text_size(px(10.5))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(style::icon(
                             "power",
                             11.,
-                            if fx.bypass { tok::DIM } else { tok::ACCENT },
+                            if fx.bypass { tok::DIM() } else { tok::ACCENT() },
                         ))
                         .child(name)
                         .when_some(def, |d, def| {
@@ -861,7 +865,7 @@ impl Studio {
                                 div()
                                     .text_size(px(9.))
                                     .font_weight(gpui::FontWeight::NORMAL)
-                                    .text_color(rgb(tok::DIM))
+                                    .text_color(rgb(tok::DIM()))
                                     .child(def.category.to_uppercase()),
                             )
                         })
@@ -891,7 +895,7 @@ impl Studio {
                             style::tbtn_flat(SharedString::from(format!("fxx-{sid}-{i}")))
                                 .h(px(18.))
                                 .px(px(4.))
-                                .child(style::icon("trash", 10., tok::TEXT))
+                                .child(style::icon("trash", 10., tok::TEXT()))
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.edit(None, cx, |p| p.remove_effect(sid, &e))
                                 })),
@@ -910,7 +914,7 @@ impl Studio {
                                 self.tr_dyn(&pd.label),
                                 effects::format(pd, v),
                                 ((v - pd.min) / (pd.max - pd.min)) as f32,
-                                tok::ACCENT,
+                                tok::ACCENT(),
                                 ValueTarget::EffectParam(sid, fx.id.clone(), pd.key.clone()),
                                 (pd.min, pd.max),
                                 cx,
@@ -921,7 +925,7 @@ impl Studio {
                                 div()
                                     .w_full()
                                     .text_size(px(9.5))
-                                    .text_color(rgb(tok::DIM))
+                                    .text_color(rgb(tok::DIM()))
                                     .child(self.tr_dyn(&def.blurb)),
                             )
                         }),
@@ -933,7 +937,7 @@ impl Studio {
                 .px(px(6.))
                 .text_size(px(10.))
                 .when(on, |d| {
-                    d.bg(rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.25)))
+                    d.bg(rgb(style::mix(tok::ACCENT(), tok::PANEL2(), 0.25)))
                 })
                 .child(self.tr(text))
         };
@@ -947,8 +951,8 @@ impl Studio {
             .gap(px(6.))
             .p(px(6.))
             .border_t_1()
-            .border_color(rgb(tok::BORDER))
-            .bg(rgb(tok::PANEL2))
+            .border_color(rgb(tok::BORDER()))
+            .bg(rgb(tok::PANEL2()))
             .child(
                 div()
                     .flex()
@@ -973,7 +977,7 @@ impl Studio {
                             .child(
                                 style::tbtn_small("fx-add")
                                     .gap(px(3.))
-                                    .child(style::icon("plus", 10., tok::TEXT))
+                                    .child(style::icon("plus", 10., tok::TEXT()))
                                     .child(self.tr("Effect"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.open_menu = Some(Menu::FxAdd);
@@ -1013,7 +1017,7 @@ impl Studio {
                         d.child(
                             div()
                                 .text_size(px(9.5))
-                                .text_color(rgb(tok::DIM))
+                                .text_color(rgb(tok::DIM()))
                                 .child(format!("{} {}", self.tr("fed by"), fed_by.join(", "))),
                         )
                     }),
@@ -1044,7 +1048,7 @@ impl Studio {
                 strip.effects.is_empty(),
                 |d| {
                     d.child(
-                        div().text_size(px(9.5)).text_color(rgb(tok::DIM)).child(
+                        div().text_size(px(9.5)).text_color(rgb(tok::DIM())).child(
                             self.tr("No effects on this insert yet. Add one with + Effect."),
                         ),
                     )
@@ -1093,7 +1097,7 @@ impl Studio {
                     .gap_2()
                     .child(
                         div()
-                            .text_color(rgb(theme::MUTED))
+                            .text_color(rgb(theme::MUTED()))
                             .child(self.tr("Language")),
                     )
                     .child(div().flex().flex_wrap().gap_1().children(languages)),
@@ -1106,7 +1110,7 @@ impl Studio {
                     .gap_2()
                     .child(
                         div()
-                            .text_color(rgb(theme::MUTED))
+                            .text_color(rgb(theme::MUTED()))
                             .child(self.tr("Recent projects")),
                     )
                     .child(div().flex().flex_col().gap_1().children(recent))
@@ -1122,7 +1126,7 @@ impl Studio {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(div().text_color(rgb(theme::MUTED)).child(self.tr("Audio")))
+                    .child(div().text_color(rgb(theme::MUTED())).child(self.tr("Audio")))
                     .child(if device.is_empty() {
                         self.tr("The audio device opens when you press Play.")
                     } else {
@@ -1160,7 +1164,7 @@ impl Studio {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(div().text_color(rgb(theme::MUTED)).child(self.tr("MIDI input")))
+                    .child(div().text_color(rgb(theme::MUTED())).child(self.tr("MIDI input")))
                     .child(match &self.midi {
                         Some(m) if !m.opened.is_empty() => SharedString::from(m.opened.join(", ")),
                         _ => self.tr("No MIDI input connected"),
@@ -1188,7 +1192,7 @@ impl Studio {
                                     .on_click(cx.listener(move |this, _, _, cx| this.connect_midi(&name, cx)))
                             })),
                     )
-                    .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
+                    .child(div().text_xs().text_color(rgb(theme::MUTED())).child(self.tr(
                         "Play the selected channel from a MIDI keyboard. Turn on Record and play to record into the current pattern.",
                     ))),
             )
@@ -1198,7 +1202,7 @@ impl Studio {
                     .flex_wrap()
                     .items_center()
                     .gap_1()
-                    .child(div().text_color(rgb(theme::MUTED)).child(self.tr("Audio input")))
+                    .child(div().text_color(rgb(theme::MUTED())).child(self.tr("Audio input")))
                     .child(
                         button("monitor", self.tr("Monitor input"), self.monitor)
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_monitor(cx))),
@@ -1216,7 +1220,7 @@ impl Studio {
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_audio_record(cx))),
                     )
                     .children(self.input_level().map(|level| {
-                        div().w(px(48.)).h(px(6.)).bg(rgb(theme::STEP_OFF)).child(
+                        div().w(px(48.)).h(px(6.)).bg(rgb(theme::STEP_OFF())).child(
                             div()
                                 .h_full()
                                 .w(px(48. * level.clamp(0.0, 1.0)))
@@ -1269,7 +1273,11 @@ impl Studio {
         }
         match freeze::blocker(&self.project, sid) {
             Some(why) => row
-                .child(div().text_color(rgb(theme::MUTED)).child(self.tr_dyn(why)))
+                .child(
+                    div()
+                        .text_color(rgb(theme::MUTED()))
+                        .child(self.tr_dyn(why)),
+                )
                 .into_any_element(),
             None => row
                 .child(

@@ -136,5 +136,16 @@
   "add send…": "добавить посыл…",
   "fed by": "источники:",
   "inserts": "инсерты",
-  "none": "нет"
+  "none": "нет",
+  "Changelog": "Изменения",
+  "Everything is stored in your settings file": "Всё хранится в файле настроек",
+  "No matches": "Ничего не найдено",
+  "Not a theme file": "Это не файл темы",
+  "Theme exported to": "Тема экспортирована в",
+  "Theme imported as My theme": "Тема импортирована как «Моя тема»",
+  "Theme, language and workflow are saved automatically.": "Тема, язык и рабочий процесс сохраняются автоматически.",
+  "Type a colour as six HEX digits, like FFA31A": "Введите цвет шестью HEX-цифрами, например FFA31A",
+  "Type a command, pattern, channel, effect or theme…": "Введите команду, паттерн, канал, эффект или тему…",
+  "Version": "Версия",
+  "View": "Вид"
 }

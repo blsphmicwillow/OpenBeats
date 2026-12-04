@@ -25,3 +25,4 @@ pub mod session;
 pub mod settings;
 pub mod slicer;
 pub mod snapshots;
+pub mod themes;

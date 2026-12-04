@@ -136,5 +136,16 @@
   "add send…": "添加发送…",
   "fed by": "输入来自",
   "inserts": "插入轨",
-  "none": "无"
+  "none": "无",
+  "Changelog": "更新日志",
+  "Everything is stored in your settings file": "所有内容都保存在你的设置文件中",
+  "No matches": "无匹配项",
+  "Not a theme file": "不是主题文件",
+  "Theme exported to": "主题已导出到",
+  "Theme imported as My theme": "主题已导入为“我的主题”",
+  "Theme, language and workflow are saved automatically.": "主题、语言和工作方式会自动保存。",
+  "Type a colour as six HEX digits, like FFA31A": "请输入六位 HEX 颜色值，例如 FFA31A",
+  "Type a command, pattern, channel, effect or theme…": "输入命令、样式、通道、效果或主题…",
+  "Version": "版本",
+  "View": "视图"
 }

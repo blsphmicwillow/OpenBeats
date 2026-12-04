@@ -1,6 +1,7 @@
 //! App preferences for the GPUI app, stored as JSON in the platform config
 //! folder (`openbeats/gpui-settings.json`).
 
+use crate::themes::{self, Palette};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -12,6 +13,14 @@ pub struct Settings {
     pub recent: Vec<PathBuf>,
     /// Sample library folders shown in the Browser.
     pub sample_folders: Vec<PathBuf>,
+    /// A built-in theme id (themes.rs) or `custom` for `custom_theme`.
+    pub theme: String,
+    /// "My theme": the user's editable palette.
+    pub custom_theme: Option<Palette>,
+    /// How knobs follow a drag: `vertical` (up/down) or `circular` (around).
+    pub knob_mode: String,
+    /// Minutes between autosaves of a saved project; 0 turns it off.
+    pub autosave_minutes: u32,
 }
 
 impl Default for Settings {
@@ -20,6 +29,10 @@ impl Default for Settings {
             language: "en".into(),
             recent: Vec::new(),
             sample_folders: Vec::new(),
+            theme: "charcoal".into(),
+            custom_theme: None,
+            knob_mode: "vertical".into(),
+            autosave_minutes: 2,
         }
     }
 }
@@ -60,6 +73,16 @@ impl Settings {
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::write(path, text).map_err(|e| e.to_string())
+    }
+
+    /// The palette the UI should use now.
+    pub fn palette(&self) -> Palette {
+        if self.theme == "custom" {
+            if let Some(p) = self.custom_theme {
+                return p;
+            }
+        }
+        themes::find(&self.theme).map_or(Palette::CHARCOAL, |t| t.palette)
     }
 
     /// Puts `path` first in the recent list, keeping eight.

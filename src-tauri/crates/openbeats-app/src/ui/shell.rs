@@ -44,10 +44,14 @@ pub enum Menu {
     FxAdd,
     SessionSlot(usize, usize),
     SessionQuantize,
+    Language,
 }
 
 impl Studio {
-    fn menu_items(&self, menu: Menu) -> Vec<(&'static str, Option<&'static str>, MenuAction)> {
+    pub(crate) fn menu_items(
+        &self,
+        menu: Menu,
+    ) -> Vec<(&'static str, Option<&'static str>, MenuAction)> {
         use MenuAction::*;
         match menu {
             Menu::File => vec![
@@ -74,7 +78,10 @@ impl Studio {
                 ("Toggle sample browser", Some("F10"), ToggleBrowser),
                 ("Master analyzer", None, ToggleAnalyzer),
             ],
-            Menu::Help => vec![("Settings", Some("F11"), Settings)],
+            Menu::Help => vec![
+                ("Command palette", Some("Ctrl+K"), Palette),
+                ("Settings", Some("F11"), Settings),
+            ],
             Menu::Pattern | Menu::RackPattern | Menu::AllPatterns => vec![
                 ("New pattern", None, NewPattern),
                 ("Clone pattern", Some("Ctrl+D"), ClonePattern),
@@ -107,6 +114,7 @@ impl Studio {
             ToggleBrowser => self.show_browser = !self.show_browser,
             ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
             Settings => self.show_settings = true,
+            Palette => self.toggle_palette(cx),
             NewPattern => self.edit(None, cx, |p| {
                 p.add_pattern();
             }),
@@ -132,8 +140,8 @@ impl Studio {
                     .py(px(4.))
                     .rounded(px(5.))
                     .border_1()
-                    .border_color(rgb(tok::BORDER))
-                    .bg(rgb(tok::PANEL2))
+                    .border_color(rgb(tok::BORDER()))
+                    .bg(rgb(tok::PANEL2()))
                     .shadow_lg()
                     .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                         this.open_menu = None;
@@ -149,10 +157,13 @@ impl Studio {
                             .py(px(5.))
                             .text_size(px(11.5))
                             .cursor_pointer()
-                            .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                            .hover(|s| s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT())))
                             .child(self.tr(label))
                             .children(key.map(|k| {
-                                div().text_size(px(10.)).text_color(rgb(tok::DIM)).child(k)
+                                div()
+                                    .text_size(px(10.))
+                                    .text_color(rgb(tok::DIM()))
+                                    .child(k)
                             }))
                             .on_click(
                                 cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
@@ -242,11 +253,11 @@ impl Studio {
             .overflow_x_scroll()
             .bg(gpui::linear_gradient(
                 180.,
-                gpui::linear_color_stop(rgb(tok::PANEL2), 0.),
-                gpui::linear_color_stop(rgb(tok::PANEL), 1.),
+                gpui::linear_color_stop(rgb(tok::PANEL2()), 0.),
+                gpui::linear_color_stop(rgb(tok::PANEL()), 1.),
             ))
             .border_b_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             // .logo
             .child(
                 div()
@@ -257,7 +268,7 @@ impl Studio {
                     .pr(px(8.))
                     .mr(px(2.))
                     .border_r_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .child(
                         div()
                             .size(px(26.))
@@ -267,14 +278,14 @@ impl Studio {
                             .justify_center()
                             .bg(gpui::linear_gradient(
                                 145.,
-                                gpui::linear_color_stop(rgb(tok::ACCENT), 0.),
+                                gpui::linear_color_stop(rgb(tok::ACCENT()), 0.),
                                 gpui::linear_color_stop(
-                                    rgb(style::mix(tok::ACCENT, tok::BLACK, 0.55)),
+                                    rgb(style::mix(tok::ACCENT(), tok::BLACK, 0.55)),
                                     1.,
                                 ),
                             ))
                             .shadow_sm()
-                            .child(style::icon("logo", 17., tok::ACCENT_TEXT)),
+                            .child(style::icon("logo", 17., tok::ACCENT_TEXT())),
                     )
                     .child(
                         div()
@@ -291,7 +302,7 @@ impl Studio {
                                 div()
                                     .text_size(px(9.))
                                     .line_height(px(10.))
-                                    .text_color(rgb(tok::DIM))
+                                    .text_color(rgb(tok::DIM()))
                                     .child("OPEN-SOURCE STUDIO"),
                             ),
                     ),
@@ -331,7 +342,7 @@ impl Studio {
                             .child(style::icon(
                                 "play",
                                 14.,
-                                if self.playing { 0x06210f } else { tok::TEXT },
+                                if self.playing { 0x06210f } else { tok::TEXT() },
                             ))
                             .on_click(
                                 cx.listener(|this, _, w, cx| this.toggle_play(&TogglePlay, w, cx)),
@@ -339,7 +350,7 @@ impl Studio {
                     )
                     .child(
                         style::tbtn("stop")
-                            .child(style::icon("stop", 14., tok::TEXT))
+                            .child(style::icon("stop", 14., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 if this.playing {
                                     this.toggle_play(&TogglePlay, w, cx);
@@ -356,7 +367,7 @@ impl Studio {
                                 if self.recording {
                                     tok::WHITE
                                 } else {
-                                    style::mix(0xff5c5c, tok::TEXT, 0.7)
+                                    style::mix(0xff5c5c, tok::TEXT(), 0.7)
                                 },
                             ))
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -429,9 +440,9 @@ impl Studio {
                             "loop",
                             14.,
                             if self.project.loop_enabled {
-                                tok::ACCENT_TEXT
+                                tok::ACCENT_TEXT()
                             } else {
-                                tok::TEXT
+                                tok::TEXT()
                             },
                         ))
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -451,9 +462,9 @@ impl Studio {
                             "metro",
                             14.,
                             if self.project.metronome {
-                                tok::ACCENT_TEXT
+                                tok::ACCENT_TEXT()
                             } else {
-                                tok::TEXT
+                                tok::TEXT()
                             },
                         ))
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -497,14 +508,14 @@ impl Studio {
                     )
                     .child(
                         style::tbtn_small("pat-new")
-                            .child(style::icon("plus", 11., tok::TEXT))
+                            .child(style::icon("plus", 11., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.run_menu(MenuAction::NewPattern, w, cx)
                             })),
                     )
                     .child(
                         style::tbtn_small("pat-clone")
-                            .child(style::icon("copy", 11., tok::TEXT))
+                            .child(style::icon("copy", 11., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.run_menu(MenuAction::ClonePattern, w, cx)
                             })),
@@ -534,7 +545,7 @@ impl Studio {
                             .rounded(px(4.))
                             .cursor_pointer()
                             .when(self.show_analyzer, |d| {
-                                d.border_1().border_color(rgb(tok::ACCENT))
+                                d.border_1().border_color(rgb(tok::ACCENT()))
                             })
                             .child(style::master_meter(self.peak))
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -562,13 +573,13 @@ impl Studio {
                     .child(
                         style::tbtn_flat("undo")
                             .when(!self.history.can_undo(), |b| b.opacity(0.45))
-                            .child(style::icon("undo", 13., tok::TEXT))
+                            .child(style::icon("undo", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| this.undo(&Undo, w, cx))),
                     )
                     .child(
                         style::tbtn_flat("redo")
                             .when(!self.history.can_redo(), |b| b.opacity(0.45))
-                            .child(style::icon("redo", 13., tok::TEXT))
+                            .child(style::icon("redo", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| this.redo(&Redo, w, cx))),
                     ),
             )
@@ -576,7 +587,7 @@ impl Studio {
                 style::tb_group(false)
                     .child(
                         style::tbtn("save")
-                            .child(style::icon("save", 13., tok::TEXT))
+                            .child(style::icon("save", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.save_project_as(&SaveProjectAs, w, cx)
                             })),
@@ -590,7 +601,7 @@ impl Studio {
                                 Lit::Off
                             },
                         )
-                        .child(style::icon("download", 13., tok::TEXT))
+                        .child(style::icon("download", 13., tok::TEXT()))
                         .child(self.tr("Bounce"))
                         .on_click(
                             cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx)),
@@ -609,9 +620,9 @@ impl Studio {
                             "folder",
                             13.,
                             if self.show_browser {
-                                tok::ACCENT_TEXT
+                                tok::ACCENT_TEXT()
                             } else {
-                                tok::TEXT
+                                tok::TEXT()
                             },
                         ))
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -621,13 +632,13 @@ impl Studio {
                     )
                     .child(
                         style::tbtn("settings")
-                            .child(style::icon("gear", 13., tok::TEXT))
+                            .child(style::icon("gear", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.show_settings = true;
                                 cx.notify();
                             })),
                     )
-                    .child(style::tbtn("help").child(style::icon("help", 13., tok::TEXT))),
+                    .child(style::tbtn("help").child(style::icon("help", 13., tok::TEXT()))),
             )
             .child(style::chip("GPL-3.0"))
     }
@@ -642,8 +653,8 @@ impl Studio {
                     .py(px(4.))
                     .rounded(px(5.))
                     .border_1()
-                    .border_color(rgb(tok::BORDER))
-                    .bg(rgb(tok::PANEL2))
+                    .border_color(rgb(tok::BORDER()))
+                    .bg(rgb(tok::PANEL2()))
                     .shadow_lg()
                     .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                         this.open_menu = None;
@@ -658,8 +669,8 @@ impl Studio {
                             .py(px(4.))
                             .text_size(px(11.))
                             .cursor_pointer()
-                            .when(on, |d| d.text_color(rgb(tok::ACCENT)))
-                            .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                            .when(on, |d| d.text_color(rgb(tok::ACCENT())))
+                            .hover(|s| s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT())))
                             .child(format!("{}. {}", i + 1, p.name))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.project.current_pattern = id.clone();
@@ -667,7 +678,7 @@ impl Studio {
                                 cx.notify();
                             }))
                     }))
-                    .child(div().my(px(3.)).h(px(1.)).bg(rgb(tok::BORDER)))
+                    .child(div().my(px(3.)).h(px(1.)).bg(rgb(tok::BORDER())))
                     .children(self.menu_items(Menu::Pattern).into_iter().map(
                         |(label, _, action)| {
                             div()
@@ -676,7 +687,9 @@ impl Studio {
                                 .py(px(4.))
                                 .text_size(px(11.))
                                 .cursor_pointer()
-                                .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                                .hover(|s| {
+                                    s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT()))
+                                })
                                 .child(self.tr(label))
                                 .on_click(
                                     cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
@@ -706,9 +719,9 @@ impl Studio {
             .gap(px(2.))
             .px(px(5.))
             .pt(px(3.))
-            .bg(rgb(tok::PANEL2))
+            .bg(rgb(tok::PANEL2()))
             .border_b_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .children(tabs.into_iter().map(|(tab, label, key, icon)| {
                 let active = self.tab == tab;
                 div()
@@ -723,32 +736,32 @@ impl Studio {
                     .rounded_t(px(5.))
                     .border_1()
                     .border_b_0()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .cursor_pointer()
                     .bg(rgb(if active {
-                        tok::PANEL
+                        tok::PANEL()
                     } else {
-                        style::mix(tok::PANEL2, tok::BG, 0.6)
+                        style::mix(tok::PANEL2(), tok::BG(), 0.6)
                     }))
-                    .text_color(rgb(if active { tok::TEXT } else { tok::DIM }))
+                    .text_color(rgb(if active { tok::TEXT() } else { tok::DIM() }))
                     .when(active, |d| {
                         d.font_weight(gpui::FontWeight::SEMIBOLD)
                             .border_t_2()
-                            .border_color(rgb(tok::ACCENT))
+                            .border_color(rgb(tok::ACCENT()))
                     })
-                    .hover(|s| s.text_color(rgb(tok::TEXT)))
+                    .hover(|s| s.text_color(rgb(tok::TEXT())))
                     .child(style::icon(
                         icon,
                         12.,
-                        if active { tok::TEXT } else { tok::DIM },
+                        if active { tok::TEXT() } else { tok::DIM() },
                     ))
                     .child(self.tr(label))
                     .children(key.map(|k| {
                         div()
                             .text_size(px(8.5))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .border_1()
-                            .border_color(rgb(tok::BORDER))
+                            .border_color(rgb(tok::BORDER()))
                             .rounded(px(3.))
                             .px(px(3.))
                             .child(k)
@@ -764,7 +777,7 @@ impl Studio {
                     .px(px(8.))
                     .pb(px(5.))
                     .text_size(px(10.))
-                    .text_color(rgb(tok::TEXT))
+                    .text_color(rgb(tok::TEXT()))
                     .child(format!("? {}", self.tr("tour"))),
             )
     }
@@ -786,13 +799,13 @@ impl Studio {
             .px(px(9.))
             .bg(gpui::linear_gradient(
                 180.,
-                gpui::linear_color_stop(rgb(tok::PANEL2), 0.),
-                gpui::linear_color_stop(rgb(tok::PANEL), 1.),
+                gpui::linear_color_stop(rgb(tok::PANEL2()), 0.),
+                gpui::linear_color_stop(rgb(tok::PANEL()), 1.),
             ))
             .border_t_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .text_size(px(10.5))
-            .text_color(rgb(tok::DIM))
+            .text_color(rgb(tok::DIM()))
             .whitespace_nowrap()
             .overflow_hidden()
             .child(div().size(px(6.)).rounded_full().flex_none().bg(rgb(
@@ -848,7 +861,7 @@ impl Studio {
                     .flex_1()
                     .min_h_0()
                     .gap(px(1.))
-                    .bg(rgb(tok::BORDER))
+                    .bg(rgb(tok::BORDER()))
                     .when(self.show_browser, |d| {
                         d.child(
                             div()
@@ -856,7 +869,7 @@ impl Studio {
                                 .flex_none()
                                 .flex()
                                 .flex_col()
-                                .bg(rgb(tok::PANEL))
+                                .bg(rgb(tok::PANEL()))
                                 .overflow_hidden()
                                 .child(self.render_browser(cx)),
                         )
@@ -867,7 +880,7 @@ impl Studio {
                             .flex_none()
                             .flex()
                             .flex_col()
-                            .bg(rgb(tok::PANEL))
+                            .bg(rgb(tok::PANEL()))
                             .overflow_hidden()
                             .child(self.render_rack(cx)),
                     )
@@ -877,7 +890,7 @@ impl Studio {
                             .flex_col()
                             .flex_1()
                             .min_w(px(420.))
-                            .bg(rgb(tok::PANEL))
+                            .bg(rgb(tok::PANEL()))
                             .child(self.render_tabs(cx))
                             .child(
                                 div()
@@ -902,13 +915,20 @@ impl Studio {
                         .w(px(440.))
                         .rounded(px(6.))
                         .border_1()
-                        .border_color(rgb(tok::BORDER))
-                        .bg(rgb(tok::PANEL))
+                        .border_color(rgb(tok::BORDER()))
+                        .bg(rgb(tok::PANEL()))
                         .shadow_lg()
                         .occlude()
                         .child(self.render_analyzer(cx)),
                 )
             })
+            .when(
+                matches!(
+                    self.text_edit.as_ref().map(|e| &e.target),
+                    Some(super::app::TextTarget::Palette)
+                ),
+                |d| d.child(self.render_palette(cx)),
+            )
             .when(self.show_settings, |d| {
                 d.child(
                     div()
@@ -918,43 +938,7 @@ impl Studio {
                         .items_center()
                         .justify_center()
                         .bg(style::alpha(tok::BLACK, 0.55))
-                        .child(
-                            div()
-                                .id("settings-dialog")
-                                .w(px(720.))
-                                .max_h(px(620.))
-                                .overflow_y_scroll()
-                                .rounded(px(8.))
-                                .border_1()
-                                .border_color(rgb(tok::BORDER))
-                                .bg(rgb(tok::PANEL))
-                                .occlude()
-                                .child(
-                                    div()
-                                        .flex()
-                                        .items_center()
-                                        .justify_between()
-                                        .px(px(14.))
-                                        .py(px(10.))
-                                        .border_b_1()
-                                        .border_color(rgb(tok::BORDER))
-                                        .child(
-                                            div()
-                                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                                .text_size(px(13.))
-                                                .child(self.tr("Settings")),
-                                        )
-                                        .child(
-                                            style::tbtn_flat("settings-close")
-                                                .child(style::icon("close", 13., tok::TEXT))
-                                                .on_click(cx.listener(|this, _, _, cx| {
-                                                    this.show_settings = false;
-                                                    cx.notify();
-                                                })),
-                                        ),
-                                )
-                                .child(div().p(px(14.)).child(self.render_settings(cx))),
-                        ),
+                        .child(self.render_settings_dialog(cx)),
                 )
             })
     }
@@ -978,6 +962,7 @@ pub enum MenuAction {
     ToggleBrowser,
     ToggleAnalyzer,
     Settings,
+    Palette,
     NewPattern,
     ClonePattern,
 }
@@ -995,10 +980,10 @@ impl Studio {
                         .mt(px(14.))
                         .pb(px(4.))
                         .border_b_1()
-                        .border_color(rgb(tok::BORDER))
+                        .border_color(rgb(tok::BORDER()))
                         .text_size(px(14.))
                         .font_weight(gpui::FontWeight::BOLD)
-                        .text_color(rgb(tok::ACCENT))
+                        .text_color(rgb(tok::ACCENT()))
                         .child(h.replace(['[', ']'], ""))
                         .into_any_element(),
                 );
@@ -1007,7 +992,7 @@ impl Studio {
                     div()
                         .mt(px(8.))
                         .text_size(px(10.))
-                        .text_color(rgb(tok::DIM))
+                        .text_color(rgb(tok::DIM()))
                         .child(h.to_uppercase())
                         .into_any_element(),
                 );
@@ -1018,7 +1003,7 @@ impl Studio {
                         .gap(px(6.))
                         .pl(px(4.))
                         .text_size(px(11.5))
-                        .child(div().text_color(rgb(tok::ACCENT)).child("•"))
+                        .child(div().text_color(rgb(tok::ACCENT())).child("•"))
                         .child(
                             div()
                                 .flex_1()

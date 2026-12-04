@@ -110,7 +110,7 @@ impl Studio {
                 div()
                     .h(px(1.))
                     .my(px(3.))
-                    .bg(rgb(tok::BORDER))
+                    .bg(rgb(tok::BORDER()))
                     .into_any_element(),
             );
             items.push(Self::menu_row(
@@ -153,7 +153,7 @@ impl Studio {
                 .border_b_2()
                 .border_color(rgb(color))
                 .text_size(px(11.))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .whitespace_nowrap()
                 .overflow_hidden()
                 .child(text.to_uppercase())
@@ -169,7 +169,7 @@ impl Studio {
                 .px(px(8.))
                 .rounded(px(6.))
                 .border_1()
-                .border_color(rgb(tok::BORDER))
+                .border_color(rgb(tok::BORDER()))
                 .text_size(px(12.))
                 .whitespace_nowrap()
                 .overflow_hidden()
@@ -192,20 +192,20 @@ impl Studio {
                     None => slot_base(SharedString::from(format!("slot-{t}-{sc}")))
                         .justify_center()
                         .border_dashed()
-                        .text_color(rgb(tok::DIM))
+                        .text_color(rgb(tok::DIM()))
                         .child("+")
                         .on_mouse_down(MouseButton::Left, open_menu)
                         .into_any_element(),
                     Some(p) => {
                         let c = hex_color(&p.color);
                         slot_base(SharedString::from(format!("slot-{t}-{sc}")))
-                            .bg(rgb(style::mix(c, tok::PANEL2, 0.30)))
-                            .border_color(rgb(style::mix(c, tok::BORDER, 0.60)))
-                            .when(active, |d| d.border_2().border_color(rgb(tok::ACCENT)))
+                            .bg(rgb(style::mix(c, tok::PANEL2(), 0.30)))
+                            .border_color(rgb(style::mix(c, tok::BORDER(), 0.60)))
+                            .when(active, |d| d.border_2().border_color(rgb(tok::ACCENT())))
                             .when(queued, |d| d.opacity(if self.step.is_multiple_of(2) { 1.0 } else { 0.45 }))
                             .child(
                                 div()
-                                    .text_color(rgb(if active { tok::ACCENT } else { tok::TEXT }))
+                                    .text_color(rgb(if active { tok::ACCENT() } else { tok::TEXT() }))
                                     .child(if active { "▶" } else if queued { "◷" } else { "▷" }),
                             )
                             .child(p.name.clone())
@@ -230,7 +230,7 @@ impl Studio {
                     .w(px(96.))
                     .flex_none()
                     .justify_center()
-                    .bg(rgb(tok::PANEL3))
+                    .bg(rgb(tok::PANEL3()))
                     .child(format!("▶ {}", sc + 1))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let g = session::grid(&this.project);
@@ -249,8 +249,8 @@ impl Studio {
                 .min_w(px(110.))
                 .h(px(24.))
                 .justify_center()
-                .bg(rgb(tok::PANEL2))
-                .text_color(rgb(tok::DIM))
+                .bg(rgb(tok::PANEL2()))
+                .text_color(rgb(tok::DIM()))
                 .when(!busy, |d| d.opacity(0.4).cursor_default())
                 .child("■")
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -281,10 +281,10 @@ impl Studio {
                 .px(px(7.))
                 .rounded(px(4.))
                 .border_1()
-                .border_color(rgb(tok::BORDER))
+                .border_color(rgb(tok::BORDER()))
                 .text_size(px(10.))
                 .cursor_pointer()
-                .hover(|s| s.border_color(rgb(tok::ACCENT)))
+                .hover(|s| s.border_color(rgb(tok::ACCENT())))
         };
         let q_text = self.tr(quant_label(g.quantize)).to_string();
         div()
@@ -302,7 +302,7 @@ impl Studio {
                     .flex_wrap()
                     .items_center()
                     .gap(px(8.))
-                    .child(div().text_size(px(12.)).text_color(rgb(tok::DIM)).child(self.tr("Launch")))
+                    .child(div().text_size(px(12.)).text_color(rgb(tok::DIM())).child(self.tr("Launch")))
                     .child(
                         div()
                             .relative()
@@ -325,7 +325,7 @@ impl Studio {
                     )
                     .child(
                         ghost("session-stop")
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .when(!running, |d| d.opacity(0.45).cursor_default())
                             .child(format!("■ {}", self.tr("Stop all clips")))
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -347,7 +347,7 @@ impl Studio {
                             .flex()
                             .gap(px(4.))
                             .children(self.project.tracks.iter().map(|tr| head(tr.name.clone(), hex_color(&tr.color))))
-                            .child(head(self.tr("Scenes").to_string(), tok::BORDER).w(px(96.)).flex_none().min_w(px(96.))),
+                            .child(head(self.tr("Scenes").to_string(), tok::BORDER()).w(px(96.)).flex_none().min_w(px(96.))),
                     )
                     .children(rows)
                     .child(div().flex().gap(px(4.)).children(stops).child(div().w(px(96.)).flex_none())),

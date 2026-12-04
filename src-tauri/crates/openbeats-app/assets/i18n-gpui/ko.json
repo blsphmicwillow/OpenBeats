@@ -136,5 +136,16 @@
   "add send…": "센드 추가…",
   "fed by": "입력:",
   "inserts": "인서트",
-  "none": "없음"
+  "none": "없음",
+  "Changelog": "변경 내역",
+  "Everything is stored in your settings file": "모든 것이 설정 파일에 저장됩니다",
+  "No matches": "일치 항목 없음",
+  "Not a theme file": "테마 파일이 아닙니다",
+  "Theme exported to": "테마를 내보낸 위치:",
+  "Theme imported as My theme": "테마를 내 테마로 가져왔습니다",
+  "Theme, language and workflow are saved automatically.": "테마, 언어, 작업 방식은 자동으로 저장됩니다.",
+  "Type a colour as six HEX digits, like FFA31A": "색상을 HEX 6자리로 입력하세요(예: FFA31A)",
+  "Type a command, pattern, channel, effect or theme…": "명령, 패턴, 채널, 이펙트 또는 테마 입력…",
+  "Version": "버전",
+  "View": "보기"
 }

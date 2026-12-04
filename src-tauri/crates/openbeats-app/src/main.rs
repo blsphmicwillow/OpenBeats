@@ -14,6 +14,8 @@ fn main() {
         .run(|cx: &mut App| {
             cx.bind_keys([
                 KeyBinding::new("space", TogglePlay, Some("!editing")),
+                KeyBinding::new("f11", OpenSettings, Some("!editing")),
+                KeyBinding::new("secondary-k", CommandPalette, None),
                 KeyBinding::new("m", AddMarker, Some("!editing")),
                 KeyBinding::new("alt-right", NextMarker, Some("!editing")),
                 KeyBinding::new("alt-left", PreviousMarker, Some("!editing")),

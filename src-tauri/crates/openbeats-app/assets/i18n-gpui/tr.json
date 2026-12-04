@@ -136,5 +136,16 @@
   "add send…": "gönderim ekle…",
   "fed by": "besleyen:",
   "inserts": "insertler",
-  "none": "yok"
+  "none": "yok",
+  "Changelog": "Değişiklikler",
+  "Everything is stored in your settings file": "Her şey ayar dosyanızda saklanır",
+  "No matches": "Eşleşme yok",
+  "Not a theme file": "Tema dosyası değil",
+  "Theme exported to": "Tema dışa aktarıldı:",
+  "Theme imported as My theme": "Tema Temam olarak içe aktarıldı",
+  "Theme, language and workflow are saved automatically.": "Tema, dil ve çalışma düzeni otomatik kaydedilir.",
+  "Type a colour as six HEX digits, like FFA31A": "Rengi altı HEX basamağıyla yazın, örneğin FFA31A",
+  "Type a command, pattern, channel, effect or theme…": "Komut, desen, kanal, efekt veya tema yazın…",
+  "Version": "Sürüm",
+  "View": "Görünüm"
 }

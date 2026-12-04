@@ -7,23 +7,45 @@ use gpui::{
 use std::cell::Cell;
 use std::rc::Rc;
 
+#[allow(non_snake_case)]
 pub mod theme {
-    pub const BG: u32 = 0x151516;
-    pub const PANEL: u32 = 0x242426;
-    pub const RAISED: u32 = 0x3a3a3e;
-    pub const BORDER: u32 = 0x0d0d0e;
-    pub const TEXT: u32 = 0xdcdcdf;
-    pub const MUTED: u32 = 0x8b8b92;
-    pub const ACCENT: u32 = 0xffa31a;
-    pub const STEP_OFF: u32 = 0x2d2d30;
-    pub const PLAYHEAD: u32 = 0x4a5163;
+    use super::super::style::tok;
+    pub fn BG() -> u32 {
+        tok::BG()
+    }
+    pub fn PANEL() -> u32 {
+        tok::PANEL()
+    }
+    pub fn RAISED() -> u32 {
+        tok::PANEL3()
+    }
+    pub fn BORDER() -> u32 {
+        tok::BORDER()
+    }
+    pub fn TEXT() -> u32 {
+        tok::TEXT()
+    }
+    pub fn MUTED() -> u32 {
+        tok::DIM()
+    }
+    pub fn ACCENT() -> u32 {
+        tok::ACCENT()
+    }
+    pub fn STEP_OFF() -> u32 {
+        tok::PANEL2()
+    }
+    pub fn PLAYHEAD() -> u32 {
+        tok::PLAYHEAD()
+    }
+    pub fn GRID_LINE() -> u32 {
+        super::super::style::mix(tok::PANEL(), tok::BG(), 0.4)
+    }
     pub const GOOD: u32 = 0x4caf7a;
     pub const WARN: u32 = 0xe05252;
-    pub const GRID_LINE: u32 = 0x2a2a2d;
 }
 
 pub fn hex_color(css: &str) -> u32 {
-    u32::from_str_radix(css.trim_start_matches('#'), 16).unwrap_or(theme::ACCENT)
+    u32::from_str_radix(css.trim_start_matches('#'), 16).unwrap_or(theme::ACCENT())
 }
 
 pub fn hsla(color: u32) -> Hsla {
@@ -45,23 +67,31 @@ pub fn button(
         .px(px(9.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(if active { theme::ACCENT } else { theme::BORDER }))
+        .border_color(rgb(if active {
+            theme::ACCENT()
+        } else {
+            theme::BORDER()
+        }))
         .cursor_pointer()
         .whitespace_nowrap()
         .text_size(px(11.))
-        .bg(rgb(if active { theme::ACCENT } else { theme::RAISED }))
-        .text_color(rgb(if active { 0x1a1206 } else { theme::TEXT }))
+        .bg(rgb(if active {
+            theme::ACCENT()
+        } else {
+            theme::RAISED()
+        }))
+        .text_color(rgb(if active { 0x1a1206 } else { theme::TEXT() }))
         .when(active, |d| d.font_weight(gpui::FontWeight::SEMIBOLD))
-        .hover(|s| s.border_color(rgb(theme::ACCENT)))
+        .hover(|s| s.border_color(rgb(theme::ACCENT())))
         .child(label.into())
 }
 
 pub fn panel() -> Div {
     div()
         .rounded(px(4.))
-        .bg(rgb(theme::PANEL))
+        .bg(rgb(theme::PANEL()))
         .border_1()
-        .border_color(rgb(theme::BORDER))
+        .border_color(rgb(theme::BORDER()))
 }
 
 /// An invisible full-size canvas that records its parent's bounds, so mouse

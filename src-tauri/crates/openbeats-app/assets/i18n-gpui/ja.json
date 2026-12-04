@@ -136,5 +136,16 @@
   "add send…": "センドを追加…",
   "fed by": "入力元",
   "inserts": "インサート",
-  "none": "なし"
+  "none": "なし",
+  "Changelog": "変更履歴",
+  "Everything is stored in your settings file": "すべて設定ファイルに保存されます",
+  "No matches": "一致なし",
+  "Not a theme file": "テーマファイルではありません",
+  "Theme exported to": "テーマの書き出し先:",
+  "Theme imported as My theme": "テーマをマイテーマとして読み込みました",
+  "Theme, language and workflow are saved automatically.": "テーマ、言語、ワークフローは自動で保存されます。",
+  "Type a colour as six HEX digits, like FFA31A": "色を6桁のHEXで入力してください（例: FFA31A）",
+  "Type a command, pattern, channel, effect or theme…": "コマンド、パターン、チャンネル、エフェクト、テーマを入力…",
+  "Version": "バージョン",
+  "View": "表示"
 }

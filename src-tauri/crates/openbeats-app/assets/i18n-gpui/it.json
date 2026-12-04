@@ -136,5 +136,16 @@
   "add send…": "aggiungi mandata…",
   "fed by": "alimentato da",
   "inserts": "insert",
-  "none": "nessuno"
+  "none": "nessuno",
+  "Changelog": "Novità",
+  "Everything is stored in your settings file": "Tutto è salvato nel file delle impostazioni",
+  "No matches": "Nessun risultato",
+  "Not a theme file": "Non è un file di tema",
+  "Theme exported to": "Tema esportato in",
+  "Theme imported as My theme": "Tema importato come Il mio tema",
+  "Theme, language and workflow are saved automatically.": "Tema, lingua e flusso di lavoro vengono salvati automaticamente.",
+  "Type a colour as six HEX digits, like FFA31A": "Scrivi un colore con sei cifre HEX, come FFA31A",
+  "Type a command, pattern, channel, effect or theme…": "Digita un comando, pattern, canale, effetto o tema…",
+  "Version": "Versione",
+  "View": "Vista"
 }

@@ -32,7 +32,11 @@ pub fn drag_value(
         .text_center()
         .text_xs()
         .cursor_ns_resize()
-        .bg(rgb(if active { theme::BORDER } else { theme::RAISED }))
+        .bg(rgb(if active {
+            theme::BORDER()
+        } else {
+            theme::RAISED()
+        }))
         .child(text)
         .on_mouse_down(
             MouseButton::Left,
@@ -70,13 +74,13 @@ impl Studio {
             .px(px(4.))
             .rounded(px(3.))
             .border_1()
-            .border_color(rgb(tok::BORDER))
-            .bg(rgb(tok::PANEL2))
+            .border_color(rgb(tok::BORDER()))
+            .bg(rgb(tok::PANEL2()))
             .text_size(px(10.5))
-            .text_color(rgb(tok::TEXT))
+            .text_color(rgb(tok::TEXT()))
             .whitespace_nowrap()
             .cursor_pointer()
-            .hover(|s| s.border_color(rgb(tok::ACCENT)))
+            .hover(|s| s.border_color(rgb(tok::ACCENT())))
             .child(div().overflow_hidden().child(text.into()))
             .child(div().text_size(px(8.)).child("▾"))
     }
@@ -98,8 +102,8 @@ impl Studio {
                     .py(px(4.))
                     .rounded(px(5.))
                     .border_1()
-                    .border_color(rgb(tok::BORDER))
-                    .bg(rgb(tok::PANEL2))
+                    .border_color(rgb(tok::BORDER()))
+                    .bg(rgb(tok::PANEL2()))
                     .shadow_lg()
                     .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                         this.open_menu = None;
@@ -128,7 +132,7 @@ impl Studio {
             .text_size(px(11.5))
             .cursor_pointer()
             .when(danger, |d| d.text_color(rgb(0xff8080)))
-            .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+            .hover(|s| s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT())))
             .child(label.into())
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_menu = None;
@@ -143,7 +147,7 @@ impl Studio {
         div()
             .my(px(3.))
             .h(px(1.))
-            .bg(rgb(tok::BORDER))
+            .bg(rgb(tok::BORDER()))
             .into_any_element()
     }
 
@@ -361,11 +365,11 @@ impl Studio {
             .px(px(7.))
             .py(px(5.))
             .border_b_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .bg(gpui::linear_gradient(
                 180.,
-                gpui::linear_color_stop(rgb(tok::PANEL2), 0.),
-                gpui::linear_color_stop(rgb(tok::PANEL), 1.),
+                gpui::linear_color_stop(rgb(tok::PANEL2()), 0.),
+                gpui::linear_color_stop(rgb(tok::PANEL()), 1.),
             ))
             .child(
                 div()
@@ -374,8 +378,8 @@ impl Studio {
                     .gap(px(6.))
                     .text_size(px(11.))
                     .font_weight(gpui::FontWeight::BOLD)
-                    .text_color(rgb(tok::DIM))
-                    .child(style::icon("sliders", 12., tok::DIM))
+                    .text_color(rgb(tok::DIM()))
+                    .child(style::icon("sliders", 12., tok::DIM()))
                     .child("RACK"),
             )
             .child(
@@ -405,7 +409,7 @@ impl Studio {
             .child(div().flex_1().min_w(px(4.)))
             .child(
                 style::tbtn_small("rack-new")
-                    .child(style::icon("plus", 11., tok::TEXT))
+                    .child(style::icon("plus", 11., tok::TEXT()))
                     .on_click(
                         cx.listener(|this, _, w, cx| this.run_menu(MenuAction::NewPattern, w, cx)),
                     ),
@@ -455,7 +459,7 @@ impl Studio {
                     .relative()
                     .child(
                         style::tbtn_small("rack-add")
-                            .child(style::icon("plus", 11., tok::TEXT))
+                            .child(style::icon("plus", 11., tok::TEXT()))
                             .child(self.tr("Ch"))
                             .on_click(open(Menu::AddChannel)),
                     )
@@ -489,9 +493,9 @@ impl Studio {
             let is_selected = selected.as_deref() == Some(ch.id.as_str());
             let color = hex_color(&ch.color);
             let row_bg = if is_selected {
-                style::mix(tok::ACCENT, tok::PANEL, 0.07)
+                style::mix(tok::ACCENT(), tok::PANEL(), 0.07)
             } else {
-                tok::PANEL
+                tok::PANEL()
             };
             let cells = (0..steps).map(|step| {
                 let on = self.project.step_on(&ch.id, step);
@@ -499,11 +503,11 @@ impl Studio {
                 let bg = if on {
                     color
                 } else if here {
-                    style::mix(tok::PLAYHEAD, tok::BG, 0.16)
+                    style::mix(tok::PLAYHEAD(), tok::BG(), 0.16)
                 } else if step % 4 == 0 {
-                    style::mix(tok::PANEL3, tok::BG, 0.7)
+                    style::mix(tok::PANEL3(), tok::BG(), 0.7)
                 } else {
-                    style::mix(tok::BG, tok::PANEL2, 0.66)
+                    style::mix(tok::BG(), tok::PANEL2(), 0.66)
                 };
                 let id = ch.id.clone();
                 div()
@@ -516,9 +520,9 @@ impl Studio {
                     .border_color(rgb(if on {
                         style::mix(color, tok::BLACK, 0.6)
                     } else if here {
-                        style::mix(tok::PLAYHEAD, tok::BORDER, 0.7)
+                        style::mix(tok::PLAYHEAD(), tok::BORDER(), 0.7)
                     } else {
-                        tok::BORDER
+                        tok::BORDER()
                     }))
                     .bg(rgb(bg))
                     .when(on, |d| {
@@ -530,7 +534,7 @@ impl Studio {
                         }])
                     })
                     .cursor_pointer()
-                    .hover(|s| s.border_color(rgb(style::mix(tok::ACCENT, tok::BORDER, 0.6))))
+                    .hover(|s| s.border_color(rgb(style::mix(tok::ACCENT(), tok::BORDER(), 0.6))))
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, _, cx| {
@@ -580,9 +584,9 @@ impl Studio {
                     .min_h(px(34.))
                     .bg(rgb(row_bg))
                     .border_b_1()
-                    .border_color(style::alpha(tok::BORDER, 0.7))
+                    .border_color(style::alpha(tok::BORDER(), 0.7))
                     .when(!is_selected, |d| {
-                        d.hover(|s| s.bg(rgb(style::mix(tok::PANEL2, tok::PANEL, 0.6))))
+                        d.hover(|s| s.bg(rgb(style::mix(tok::PANEL2(), tok::PANEL(), 0.6))))
                     })
                     .on_mouse_down(
                         MouseButton::Right,
@@ -599,7 +603,7 @@ impl Studio {
                                 .top_0()
                                 .bottom_0()
                                 .w(px(2.))
-                                .bg(rgb(tok::ACCENT)),
+                                .bg(rgb(tok::ACCENT())),
                         )
                     })
                     // .chan-index
@@ -612,7 +616,7 @@ impl Studio {
                             .justify_center()
                             .text_size(px(9.))
                             .font_family(style::ui_font(true))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(format!("{}", index + 1)),
                     )
                     // .chan-meta
@@ -626,7 +630,7 @@ impl Studio {
                             .px(px(4.))
                             .py(px(3.))
                             .border_r_1()
-                            .border_color(style::alpha(tok::BORDER, 0.6))
+                            .border_color(style::alpha(tok::BORDER(), 0.6))
                             .child(
                                 div()
                                     .size(px(9.))
@@ -644,12 +648,12 @@ impl Studio {
                                     .text_ellipsis()
                                     .text_size(px(11.5))
                                     .cursor_pointer()
-                                    .hover(|s| s.text_color(rgb(tok::ACCENT)))
+                                    .hover(|s| s.text_color(rgb(tok::ACCENT())))
                                     .map(|d| {
                                         if editing_name {
-                                            d.bg(rgb(tok::BG))
+                                            d.bg(rgb(tok::BG()))
                                                 .border_1()
-                                                .border_color(rgb(tok::ACCENT))
+                                                .border_color(rgb(tok::ACCENT()))
                                                 .rounded(px(2.))
                                                 .px(px(2.))
                                                 .child(format!(
@@ -693,8 +697,8 @@ impl Studio {
                             .ml(px(3.))
                             .rounded(px(2.))
                             .border_1()
-                            .border_color(rgb(tok::BORDER))
-                            .bg(rgb(style::mix(tok::BG, tok::BLACK, 0.8))),
+                            .border_color(rgb(tok::BORDER()))
+                            .bg(rgb(style::mix(tok::BG(), tok::BLACK, 0.8))),
                     )
                     // .chan-steps
                     .child(
@@ -758,8 +762,8 @@ impl Studio {
             .w(px(steps as f32 * 21.0 - 2.0))
             .rounded(px(2.))
             .border_1()
-            .border_color(rgb(tok::BORDER))
-            .bg(rgb(style::mix(tok::BG, tok::BLACK, 0.8)))
+            .border_color(rgb(tok::BORDER()))
+            .bg(rgb(style::mix(tok::BG(), tok::BLACK, 0.8)))
             .cursor_crosshair()
             .child(bounds_probe(self.graph_bounds.clone()))
             .child(
@@ -821,13 +825,13 @@ impl Studio {
                 .justify_center()
                 .gap(px(6.))
                 .p(px(5.))
-                .bg(rgb(tok::PANEL2))
+                .bg(rgb(tok::PANEL2()))
                 .border_t_1()
-                .border_color(rgb(tok::BORDER))
+                .border_color(rgb(tok::BORDER()))
                 .text_size(px(10.5))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .cursor_pointer()
-                .hover(|s| s.text_color(rgb(tok::ACCENT)))
+                .hover(|s| s.text_color(rgb(tok::ACCENT())))
                 .child(
                     div()
                         .size(px(9.))
@@ -869,7 +873,7 @@ impl Studio {
                 Some(self.tr(label)),
                 text.into(),
             )
-            .when(waiting, |d| d.border_1().border_color(rgb(tok::ACCENT)).rounded(px(4.)))
+            .when(waiting, |d| d.border_1().border_color(rgb(tok::ACCENT())).rounded(px(4.)))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, ev: &MouseDownEvent, _, _| {
@@ -943,7 +947,7 @@ impl Studio {
         let label = |t: &'static str| {
             div()
                 .text_size(px(9.5))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .child(self.tr(t).to_uppercase())
         };
         let (roll_id, aud_id) = (id.clone(), id.clone());
@@ -953,9 +957,9 @@ impl Studio {
             .px(px(8.))
             .pt(px(6.))
             .pb(px(8.))
-            .bg(rgb(style::mix(tok::BG, tok::PANEL, 0.4)))
+            .bg(rgb(style::mix(tok::BG(), tok::PANEL(), 0.4)))
             .border_t_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .child(
                 div()
                     .flex()
@@ -982,12 +986,12 @@ impl Studio {
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .text_size(px(10.))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(preset.blurb.clone()),
                     )
                     .child(
                         style::tbtn_small("rs-roll")
-                            .child(style::icon("piano", 11., tok::TEXT))
+                            .child(style::icon("piano", 11., tok::TEXT()))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.project.selected_channel = Some(roll_id.clone());
                                 this.tab = Tab::PianoRoll;

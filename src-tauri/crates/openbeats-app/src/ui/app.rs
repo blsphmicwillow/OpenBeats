@@ -47,6 +47,8 @@ actions!(
         PasteNotes,
         DeleteNotes,
         ClearSelection,
+        OpenSettings,
+        CommandPalette,
     ]
 );
 
@@ -192,6 +194,8 @@ pub enum TextTarget {
     BrowserSearch,
     ChannelName(String),
     TrackName(usize),
+    ThemeHex(usize),
+    Palette,
 }
 
 pub struct TextEdit {
@@ -220,6 +224,8 @@ pub struct Studio {
     pub rack_settings_open: bool,
     pub show_analyzer: bool,
     pub show_settings: bool,
+    pub settings_section: usize,
+    pub palette_sel: usize,
     pub open_menu: Option<super::shell::Menu>,
     pub drag: Option<Drag>,
     pub preset_menu: bool,
@@ -305,6 +311,7 @@ pub struct Studio {
 impl Studio {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let settings = Settings::load();
+        super::style::tok::set(settings.palette());
         let project = ProjectFile::parse(DEMO)
             .expect("bundled demo parses")
             .project;
@@ -330,6 +337,8 @@ impl Studio {
             rack_settings_open: true,
             show_analyzer: false,
             show_settings: false,
+            settings_section: 0,
+            palette_sel: 0,
             open_menu: None,
             drag: None,
             preset_menu: false,
@@ -1214,7 +1223,7 @@ impl Render for Studio {
                 "Studio"
             })
             .capture_key_down(
-                cx.listener(|this, ev: &gpui::KeyDownEvent, _, cx| this.text_key(ev, cx)),
+                cx.listener(|this, ev: &gpui::KeyDownEvent, w, cx| this.text_key(ev, w, cx)),
             )
             .on_action(cx.listener(Self::toggle_play))
             .on_action(cx.listener(Self::add_marker))
@@ -1249,12 +1258,17 @@ impl Render for Studio {
                 this.tab = Tab::Mixer;
                 cx.notify()
             }))
+            .on_action(cx.listener(|this, _: &OpenSettings, _, cx| {
+                this.show_settings = !this.show_settings;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &CommandPalette, _, cx| this.toggle_palette(cx)))
             .relative()
             .flex()
             .flex_col()
             .size_full()
-            .bg(rgb(theme::BG))
-            .text_color(rgb(theme::TEXT))
+            .bg(rgb(theme::BG()))
+            .text_color(rgb(theme::TEXT()))
             .text_size(px(12.))
             .font_family(super::style::ui_font(false))
             // Window-wide listeners so drags keep tracking outside the editor.
@@ -1291,7 +1305,11 @@ impl Studio {
         cx.notify();
     }
 
-    fn text_key(&mut self, ev: &gpui::KeyDownEvent, cx: &mut Context<Self>) {
+    fn text_key(&mut self, ev: &gpui::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.palette_key(ev.keystroke.key.as_str(), w, cx) {
+            cx.stop_propagation();
+            return;
+        }
         let Some(edit) = self.text_edit.as_mut() else {
             return;
         };
@@ -1323,6 +1341,11 @@ impl Studio {
         match done.target {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
+            TextTarget::Palette => {}
+            TextTarget::ThemeHex(i) => match super::settings_view::typed_hex(&done.text) {
+                Some(v) => self.set_custom_colour(i, v, cx),
+                None => self.status = self.tr("Type a colour as six HEX digits, like FFA31A"),
+            },
             TextTarget::TrackName(i) => {
                 let name = done.text.trim().to_string();
                 if !name.is_empty() {
@@ -1438,7 +1461,7 @@ impl Studio {
                 .gap_2()
                 .px_3()
                 .py_1()
-                .bg(rgb(super::widgets::theme::RAISED))
+                .bg(rgb(super::widgets::theme::RAISED()))
                 .child(self.tr("Recover unsaved work from the last session?"))
                 .child(
                     super::widgets::button("recover", self.tr("Restore"), true).on_click(

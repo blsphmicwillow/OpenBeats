@@ -7,18 +7,51 @@ use gpui::{
 };
 use std::borrow::Cow;
 
-/// Theme tokens (themes.ts, "Charcoal (classic)").
+/// Theme tokens (themes.ts). Read at render time so a theme switch
+/// restyles everything on the next frame.
+#[allow(non_snake_case)]
 pub mod tok {
-    pub const BG: u32 = 0x151516;
-    pub const PANEL: u32 = 0x242426;
-    pub const PANEL2: u32 = 0x2d2d30;
-    pub const PANEL3: u32 = 0x3a3a3e;
-    pub const BORDER: u32 = 0x0d0d0e;
-    pub const TEXT: u32 = 0xdcdcdf;
-    pub const DIM: u32 = 0x8b8b92;
-    pub const ACCENT: u32 = 0xffa31a;
-    pub const ACCENT_TEXT: u32 = 0x1a1206;
-    pub const PLAYHEAD: u32 = 0xffd166;
+    use openbeats_app::themes::Palette;
+    use std::sync::RwLock;
+
+    static CURRENT: RwLock<Palette> = RwLock::new(Palette::CHARCOAL);
+
+    pub fn set(p: Palette) {
+        *CURRENT.write().unwrap() = p;
+    }
+    pub fn get() -> Palette {
+        *CURRENT.read().unwrap()
+    }
+    pub fn BG() -> u32 {
+        get().bg
+    }
+    pub fn PANEL() -> u32 {
+        get().panel
+    }
+    pub fn PANEL2() -> u32 {
+        get().panel2
+    }
+    pub fn PANEL3() -> u32 {
+        get().panel3
+    }
+    pub fn BORDER() -> u32 {
+        get().border
+    }
+    pub fn TEXT() -> u32 {
+        get().text
+    }
+    pub fn DIM() -> u32 {
+        get().dim
+    }
+    pub fn ACCENT() -> u32 {
+        get().accent
+    }
+    pub fn ACCENT_TEXT() -> u32 {
+        get().accent_text
+    }
+    pub fn PLAYHEAD() -> u32 {
+        get().playhead
+    }
     pub const BLACK: u32 = 0x000000;
     pub const WHITE: u32 = 0xffffff;
 }
@@ -89,7 +122,7 @@ pub fn icon(name: &'static str, size: f32, color: u32) -> Svg {
 
 /// `.tbtn` — the raised transport/toolbar button.
 pub fn tbtn(id: impl Into<ElementId>) -> Stateful<Div> {
-    tbtn_base(id).hover(|s| s.border_color(rgb(mix(ACCENT, BORDER, 0.45))))
+    tbtn_base(id).hover(|s| s.border_color(rgb(mix(ACCENT(), BORDER(), 0.45))))
 }
 
 fn tbtn_base(id: impl Into<ElementId>) -> Stateful<Div> {
@@ -105,9 +138,9 @@ fn tbtn_base(id: impl Into<ElementId>) -> Stateful<Div> {
         .px(px(7.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(vgrad(PANEL3, mix(PANEL3, BLACK, 0.7)))
-        .text_color(rgb(TEXT))
+        .border_color(rgb(BORDER()))
+        .bg(vgrad(PANEL3(), mix(PANEL3(), BLACK, 0.7)))
+        .text_color(rgb(TEXT()))
         .text_size(px(11.))
         .whitespace_nowrap()
         .cursor_pointer()
@@ -127,9 +160,9 @@ pub fn tbtn_lit(id: impl Into<ElementId>, lit: Lit) -> Stateful<Div> {
     match lit {
         Lit::Off => b,
         Lit::Accent => b
-            .bg(vgrad(ACCENT, mix(ACCENT, BLACK, 0.72)))
-            .border_color(rgb(ACCENT))
-            .text_color(rgb(ACCENT_TEXT))
+            .bg(vgrad(ACCENT(), mix(ACCENT(), BLACK, 0.72)))
+            .border_color(rgb(ACCENT()))
+            .text_color(rgb(ACCENT_TEXT()))
             .font_weight(gpui::FontWeight::SEMIBOLD),
         Lit::Play => b
             .bg(vgrad(0x4ade80, 0x16a34a))
@@ -156,7 +189,7 @@ pub fn tbtn_flat(id: impl Into<ElementId>) -> Stateful<Div> {
     tbtn_base(id)
         .bg(gpui::transparent_black())
         .border_color(gpui::transparent_black())
-        .hover(|s| s.bg(rgb(PANEL3)).border_color(gpui::transparent_black()))
+        .hover(|s| s.bg(rgb(PANEL3())).border_color(gpui::transparent_black()))
 }
 
 /// `.btn` — the plain dialog/panel button.
@@ -171,13 +204,13 @@ pub fn btn(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful
         .px(px(11.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(PANEL3))
-        .text_color(rgb(TEXT))
+        .border_color(rgb(BORDER()))
+        .bg(rgb(PANEL3()))
+        .text_color(rgb(TEXT()))
         .text_size(px(11.))
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(|s| s.border_color(rgb(ACCENT)))
+        .hover(|s| s.border_color(rgb(ACCENT())))
         .child(label.into())
 }
 
@@ -194,9 +227,9 @@ pub fn btn_ghost_small(id: impl Into<ElementId>, label: impl Into<SharedString>)
 #[allow(dead_code)] // used by the dialogs still being restyled
 pub fn btn_primary(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
     btn(id, label)
-        .bg(rgb(ACCENT))
-        .border_color(rgb(ACCENT))
-        .text_color(rgb(ACCENT_TEXT))
+        .bg(rgb(ACCENT()))
+        .border_color(rgb(ACCENT()))
+        .text_color(rgb(ACCENT_TEXT()))
         .font_weight(gpui::FontWeight::SEMIBOLD)
 }
 
@@ -213,10 +246,10 @@ pub fn menu_btn(
         .py(px(5.))
         .rounded(px(4.))
         .text_size(px(11.5))
-        .text_color(rgb(TEXT))
+        .text_color(rgb(TEXT()))
         .cursor_pointer()
-        .when(open, |d| d.bg(rgb(PANEL3)))
-        .hover(|s| s.bg(rgb(PANEL3)))
+        .when(open, |d| d.bg(rgb(PANEL3())))
+        .hover(|s| s.bg(rgb(PANEL3())))
         .child(label.into())
 }
 
@@ -228,7 +261,7 @@ pub fn tb_group(first: bool) -> Div {
         .items_center()
         .gap(px(3.))
         .px(px(7.))
-        .when(!first, |d| d.border_l_1().border_color(rgb(BORDER)))
+        .when(!first, |d| d.border_l_1().border_color(rgb(BORDER())))
 }
 
 /// `.display` — the LCD-style tempo/signature readout.
@@ -250,14 +283,14 @@ pub fn display(
         .min_w(px(62.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(mix(BG, BLACK, 0.78)))
+        .border_color(rgb(BORDER()))
+        .bg(rgb(mix(BG(), BLACK, 0.78)))
         .cursor(gpui::CursorStyle::ResizeUpDown)
-        .hover(|s| s.border_color(rgb(mix(ACCENT, BORDER, 0.5))))
+        .hover(|s| s.border_color(rgb(mix(ACCENT(), BORDER(), 0.5))))
         .child(
             div()
                 .text_size(px(8.5))
-                .text_color(rgb(DIM))
+                .text_color(rgb(DIM()))
                 .child(label.into().to_uppercase()),
         )
         .child(
@@ -271,11 +304,11 @@ pub fn display(
                         .text_size(px(15.))
                         .line_height(px(16.5))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(rgb(ACCENT))
+                        .text_color(rgb(ACCENT()))
                         .child(value.into()),
                 )
                 .when_some(unit, |d, u| {
-                    d.child(div().text_size(px(9.)).text_color(rgb(DIM)).child(u))
+                    d.child(div().text_size(px(9.)).text_color(rgb(DIM())).child(u))
                 }),
         )
 }
@@ -294,14 +327,14 @@ pub fn select_box(id: impl Into<ElementId>, text: impl Into<SharedString>) -> St
         .px(px(6.))
         .rounded(px(4.))
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(PANEL2))
-        .text_color(rgb(TEXT))
+        .border_color(rgb(BORDER()))
+        .bg(rgb(PANEL2()))
+        .text_color(rgb(TEXT()))
         .text_size(px(11.))
         .whitespace_nowrap()
         .overflow_hidden()
         .cursor_pointer()
-        .hover(|s| s.border_color(rgb(ACCENT)))
+        .hover(|s| s.border_color(rgb(ACCENT())))
         .child(div().overflow_hidden().child(text.into()))
         .child(div().text_size(px(9.)).child("▾"))
 }
@@ -314,10 +347,10 @@ pub fn chip(text: impl Into<SharedString>) -> Div {
         .py(px(2.))
         .rounded(px(10.))
         .text_size(px(9.5))
-        .text_color(rgb(ACCENT))
-        .bg(alpha(ACCENT, 0.16))
+        .text_color(rgb(ACCENT()))
+        .bg(alpha(ACCENT(), 0.16))
         .border_1()
-        .border_color(alpha(ACCENT, 0.35))
+        .border_color(alpha(ACCENT(), 0.35))
         .whitespace_nowrap()
         .child(text.into())
 }
@@ -351,17 +384,17 @@ pub fn knob_face(size: f32, norm: f32, color: u32) -> impl IntoElement {
                 }
             };
             let angle = -135.0 + norm * 270.0;
-            arc(-135.0, 135.0, 3.0, BORDER, window);
+            arc(-135.0, 135.0, 3.0, BORDER(), window);
             arc(-135.0, angle, 3.0, color, window);
             let cap = gpui::Bounds::centered_at(
                 point(px(cx), px(cy)),
                 gpui::size(px(2.0 * (r - 5.0)), px(2.0 * (r - 5.0))),
             );
             window.paint_quad(
-                gpui::fill(cap, rgb(PANEL3))
+                gpui::fill(cap, rgb(PANEL3()))
                     .corner_radii(px(r - 5.0))
                     .border_widths(px(1.))
-                    .border_color(rgb(BORDER)),
+                    .border_color(rgb(BORDER())),
             );
             let mut pb = PathBuilder::stroke(px(1.8));
             pb.move_to(at(2.0, angle));
@@ -391,12 +424,12 @@ pub fn knob(
         .items_center()
         .gap(px(1.))
         .cursor(gpui::CursorStyle::ResizeUpDown)
-        .child(knob_face(size, norm, ACCENT))
+        .child(knob_face(size, norm, ACCENT()))
         .when_some(label, |d, l| {
             d.child(
                 div()
                     .text_size(px(8.5))
-                    .text_color(rgb(DIM))
+                    .text_color(rgb(DIM()))
                     .whitespace_nowrap()
                     .child(l.to_uppercase()),
             )
@@ -406,7 +439,7 @@ pub fn knob(
                 div()
                     .font_family(ui_font(true))
                     .text_size(px(9.))
-                    .text_color(rgb(TEXT))
+                    .text_color(rgb(TEXT()))
                     .whitespace_nowrap()
                     .child(value),
             )
@@ -422,8 +455,8 @@ pub fn master_meter(level: f32) -> Div {
         .flex_none()
         .rounded(px(3.))
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(mix(BG, BLACK, 0.7)))
+        .border_color(rgb(BORDER()))
+        .bg(rgb(mix(BG(), BLACK, 0.7)))
         .overflow_hidden()
         .child(div().h_full().w(px(w)).bg(linear_gradient(
             90.,
@@ -437,7 +470,7 @@ pub fn master_meter(level: f32) -> Div {
 pub fn caps(text: impl Into<SharedString>, size: f32) -> Div {
     div()
         .text_size(px(size))
-        .text_color(rgb(DIM))
+        .text_color(rgb(DIM()))
         .whitespace_nowrap()
         .child(text.into().to_uppercase())
 }
@@ -492,18 +525,18 @@ pub fn led(id: impl Into<ElementId>, label: &'static str, on: bool, solo: bool) 
         .cursor_pointer()
         .map(|d| match (on, solo) {
             (true, true) => d
-                .bg(rgb(tok::PLAYHEAD))
-                .border_color(rgb(tok::ACCENT))
-                .text_color(rgb(tok::ACCENT_TEXT)),
+                .bg(rgb(tok::PLAYHEAD()))
+                .border_color(rgb(tok::ACCENT()))
+                .text_color(rgb(tok::ACCENT_TEXT())),
             (true, false) => d
                 .bg(rgb(0xff6b6b))
-                .border_color(rgb(tok::ACCENT))
+                .border_color(rgb(tok::ACCENT()))
                 .text_color(rgb(tok::WHITE)),
             _ => d
-                .bg(rgb(mix(tok::BG, tok::BLACK, 0.8)))
-                .border_color(rgb(tok::BORDER))
-                .text_color(rgb(tok::DIM)),
+                .bg(rgb(mix(tok::BG(), tok::BLACK, 0.8)))
+                .border_color(rgb(tok::BORDER()))
+                .text_color(rgb(tok::DIM())),
         })
-        .hover(|s| s.border_color(rgb(tok::ACCENT)))
+        .hover(|s| s.border_color(rgb(tok::ACCENT())))
         .child(label)
 }

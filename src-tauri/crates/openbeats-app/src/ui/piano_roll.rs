@@ -31,7 +31,9 @@ pub const LOW: i32 = 24;
 pub const HIGH: i32 = 108;
 const EDGE: f32 = 7.0;
 /// `.pr-scroll` background.
-const PR_BG: u32 = 0x1c1c1d;
+fn pr_bg() -> u32 {
+    style::mix(tok::PANEL(), tok::BG(), 0.47)
+}
 
 struct NoteBox {
     start: f64,
@@ -330,7 +332,13 @@ impl Studio {
     }
 
     pub fn clear_selection(&mut self, _: &ClearSelection, _: &mut Window, cx: &mut Context<Self>) {
-        self.selection.clear();
+        if self.show_settings || self.open_menu.is_some() || self.show_analyzer {
+            self.show_settings = false;
+            self.open_menu = None;
+            self.show_analyzer = false;
+        } else {
+            self.selection.clear();
+        }
         self.preset_menu = false;
         cx.notify();
     }
@@ -428,7 +436,7 @@ impl Studio {
                 .pt(px(4.))
                 .pb(px(1.))
                 .text_size(px(9.))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .child(self.tr(label).to_uppercase())
                 .into_any_element()
         };
@@ -436,7 +444,7 @@ impl Studio {
             div()
                 .h(px(1.))
                 .my(px(4.))
-                .bg(rgb(tok::BORDER))
+                .bg(rgb(tok::BORDER()))
                 .into_any_element()
         };
         type Run = fn(&mut Studio, &mut Context<Studio>);
@@ -582,10 +590,10 @@ impl Studio {
         let lbl = |s: &'static str| {
             div()
                 .text_size(px(9.5))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .child(self.tr(s).to_uppercase())
         };
-        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER));
+        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER()));
         let open = |m: Menu| {
             cx.listener(move |this: &mut Studio, _: &gpui::ClickEvent, _, cx| {
                 this.open_menu = if this.open_menu == Some(m) {
@@ -744,10 +752,10 @@ impl Studio {
             .px(px(7.))
             .py(px(4.))
             .border_b_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .bg(style::vgrad(
-                tok::PANEL2,
-                style::mix(tok::PANEL2, tok::PANEL, 0.7),
+                tok::PANEL2(),
+                style::mix(tok::PANEL2(), tok::PANEL(), 0.7),
             ))
             .child(group(
                 "channel",
@@ -827,9 +835,9 @@ impl Studio {
             .child(
                 style::tbtn_small("roll-ghosts")
                     .when(self.ghosts, |d| {
-                        d.bg(rgb(tok::ACCENT))
-                            .border_color(rgb(tok::ACCENT))
-                            .text_color(rgb(tok::ACCENT_TEXT))
+                        d.bg(rgb(tok::ACCENT()))
+                            .border_color(rgb(tok::ACCENT()))
+                            .text_color(rgb(tok::ACCENT_TEXT()))
                     })
                     .child(self.tr("Ghosts"))
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -853,7 +861,7 @@ impl Studio {
             )
             .child(
                 style::tbtn_small("roll-clear")
-                    .child(style::icon("trash", 10., tok::TEXT))
+                    .child(style::icon("trash", 10., tok::TEXT()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.selection.clear();
                         this.edit(None, cx, |p| p.set_notes(&cid_clear, Vec::new()))
@@ -876,7 +884,7 @@ impl Studio {
                     .child(
                         div()
                             .text_size(px(8.5))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(self.tr("Level").to_uppercase()),
                     )
                     .on_mouse_down(
@@ -895,7 +903,7 @@ impl Studio {
             .child(
                 div()
                     .text_size(px(9.5))
-                    .text_color(rgb(tok::DIM))
+                    .text_color(rgb(tok::DIM()))
                     .child(if selected > 0 {
                         format!("{notes} notes · {selected} {}", self.tr("selected"))
                     } else {
@@ -940,7 +948,7 @@ impl Studio {
                                 .project
                                 .channel(id)
                                 .map(|c| hex_color(&c.color))
-                                .unwrap_or(tok::DIM);
+                                .unwrap_or(tok::DIM());
                             ns.iter().map(move |n| NoteBox {
                                 start: n.start,
                                 len: n.len,
@@ -983,7 +991,12 @@ impl Studio {
             0.0 => "off".to_string(),
             v => format!("{v}"),
         };
-        let tiny = |t: SharedString| div().text_size(px(9.5)).text_color(rgb(tok::DIM)).child(t);
+        let tiny = |t: SharedString| {
+            div()
+                .text_size(px(9.5))
+                .text_color(rgb(tok::DIM()))
+                .child(t)
+        };
         div()
             .flex()
             .flex_col()
@@ -1009,7 +1022,7 @@ impl Studio {
                                 let gx = ox + KEY_W;
                                 let x_of = |s: f32| gx + (s - hscroll) * ZOOM;
                                 let grid_end = x_of(steps as f32).min(ox + w);
-                                paint_rect(window, ox, oy, w, h, PR_BG);
+                                paint_rect(window, ox, oy, w, h, pr_bg());
                                 let view = (h / ROW_H) as i32;
                                 let fit = |t: i32| t.clamp((LOW + view - 1).min(HIGH), HIGH);
                                 let top = match &centre {
@@ -1032,9 +1045,9 @@ impl Studio {
                                         let y = oy + r as f32 * ROW_H;
                                         let rel = (pitch - scale_root).rem_euclid(12) as u8;
                                         let bg = if !in_scale.is_empty() && in_scale.contains(&rel) {
-                                            Some(style::mix(tok::ACCENT, PR_BG, 0.04))
+                                            Some(style::mix(tok::ACCENT(), pr_bg(), 0.04))
                                         } else if is_black_key(pitch) {
-                                            Some(style::mix(tok::BG, PR_BG, 0.35))
+                                            Some(style::mix(tok::BG(), pr_bg(), 0.35))
                                         } else {
                                             None
                                         };
@@ -1042,14 +1055,14 @@ impl Studio {
                                         if let Some(bg) = bg {
                                             paint_rect(window, x0, y, grid_end - x0, ROW_H, bg);
                                         }
-                                        paint_rect(window, x0, y + ROW_H - 1.0, grid_end - x0, 1.0, style::mix(tok::BORDER, PR_BG, 0.45));
+                                        paint_rect(window, x0, y + ROW_H - 1.0, grid_end - x0, 1.0, style::mix(tok::BORDER(), pr_bg(), 0.45));
                                     }
                                     for i in 0..=steps / 4 {
                                         let x = x_of((i * 4) as f32);
                                         let c = if (i * 4) % STEPS_PER_BAR == 0 {
-                                            style::mix(tok::TEXT, PR_BG, 0.34)
+                                            style::mix(tok::TEXT(), pr_bg(), 0.34)
                                         } else {
-                                            style::mix(tok::BORDER, PR_BG, 0.6)
+                                            style::mix(tok::BORDER(), pr_bg(), 0.6)
                                         };
                                         paint_rect(window, x, oy, 1.0, h, c);
                                     }
@@ -1062,12 +1075,12 @@ impl Studio {
                                         let y = oy + r as f32 * ROW_H + 1.0;
                                         let nw = (n.len as f32 * ZOOM).max(5.0);
                                         let op = if ghost { 0.22 } else { 0.45 + n.vel as f32 * 0.55 };
-                                        let fade = |c: u32| style::mix(c, PR_BG, op);
+                                        let fade = |c: u32| style::mix(c, pr_bg(), op);
                                         if n.selected {
                                             window.paint_quad(quad(
                                                 Bounds::new(point(px(x - 1.5), px(y - 1.5)), size(px(nw + 3.0), px(ROW_H + 1.0))),
                                                 px(4.),
-                                                rgb(tok::TEXT),
+                                                rgb(tok::TEXT()),
                                                 px(0.),
                                                 gpui::transparent_black(),
                                                 BorderStyle::Solid,
@@ -1105,18 +1118,18 @@ impl Studio {
                                         window.paint_quad(quad(
                                             Bounds::new(point(px(x0), px(y0)), size(px(x1 - x0), px(y1 - y0))),
                                             px(0.),
-                                            style::alpha(tok::ACCENT, 0.16),
+                                            style::alpha(tok::ACCENT(), 0.16),
                                             px(1.),
-                                            rgb(tok::ACCENT),
+                                            rgb(tok::ACCENT()),
                                             BorderStyle::Solid,
                                         ));
                                     }
                                     let phx = x_of(playhead);
                                     window.paint_quad(gpui::fill(
                                         Bounds::new(point(px(phx - 3.0), px(oy)), size(px(8.0), px(h))),
-                                        style::alpha(tok::PLAYHEAD, 0.18),
+                                        style::alpha(tok::PLAYHEAD(), 0.18),
                                     ));
-                                    paint_rect(window, phx, oy, 2.0, h, tok::PLAYHEAD);
+                                    paint_rect(window, phx, oy, 2.0, h, tok::PLAYHEAD());
                                 });
                                 // Keyboard column.
                                 for r in 0..rows {
@@ -1128,9 +1141,9 @@ impl Studio {
                                     let black = is_black_key(pitch);
                                     let on = active.contains(&pitch);
                                     let bg = match (on, black) {
-                                        (true, _) => style::mix(tok::ACCENT, tok::PANEL2, 0.45),
-                                        (false, true) => style::mix(tok::BG, 0x000000, 0.86),
-                                        (false, false) => style::mix(tok::TEXT, tok::PANEL2, 0.22),
+                                        (true, _) => style::mix(tok::ACCENT(), tok::PANEL2(), 0.45),
+                                        (false, true) => style::mix(tok::BG(), 0x000000, 0.86),
+                                        (false, false) => style::mix(tok::TEXT(), tok::PANEL2(), 0.22),
                                     };
                                     paint_rect(window, ox, y, KEY_W - 1.0, ROW_H, bg);
                                     window.paint_quad(gpui::fill(
@@ -1141,14 +1154,14 @@ impl Studio {
                                             linear_color_stop(style::alpha(0x000000, if black { 0.7 } else { 0.3 }), 1.),
                                         ),
                                     ));
-                                    paint_rect(window, ox, y + ROW_H - 1.0, KEY_W - 1.0, 1.0, style::mix(tok::BORDER, bg, 0.7));
+                                    paint_rect(window, ox, y + ROW_H - 1.0, KEY_W - 1.0, 1.0, style::mix(tok::BORDER(), bg, 0.7));
                                     if pitch % 12 == 0 {
                                         let label = note_name(pitch);
                                         let x = ox + KEY_W - 6.0 - label.len() as f32 * 5.0;
-                                        paint_label(window, cx, &label, point(px(x), px(y + 2.0)), 8.5, if on { tok::TEXT } else { tok::DIM });
+                                        paint_label(window, cx, &label, point(px(x), px(y + 2.0)), 8.5, if on { tok::TEXT() } else { tok::DIM() });
                                     }
                                 }
-                                paint_rect(window, ox + KEY_W - 1.0, oy, 1.0, h, tok::BORDER);
+                                paint_rect(window, ox + KEY_W - 1.0, oy, 1.0, h, tok::BORDER());
                             },
                         )
                         .absolute()
@@ -1165,17 +1178,17 @@ impl Studio {
                     .flex_none()
                     .h(px(74.))
                     .border_t_1()
-                    .border_color(rgb(tok::BORDER))
-                    .bg(rgb(tok::PANEL2))
+                    .border_color(rgb(tok::BORDER()))
+                    .bg(rgb(tok::PANEL2()))
                     .child(
                         div()
                             .w(px(KEY_W))
                             .flex_none()
                             .p(px(4.))
                             .border_r_1()
-                            .border_color(rgb(tok::BORDER))
+                            .border_color(rgb(tok::BORDER()))
                             .text_size(px(9.))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(self.tr("Velocity").to_uppercase())
                             .child(tiny(self.tr("drag bars").to_uppercase().into()).mt(px(4.))),
                     )
@@ -1193,7 +1206,7 @@ impl Studio {
                                     .w(px(7.))
                                     .h(px((vel * 60.0).max(4.0)))
                                     .rounded_t(px(2.))
-                                    .bg(rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.75)))
+                                    .bg(rgb(style::mix(tok::ACCENT(), tok::PANEL2(), 0.75)))
                             })),
                     )
                     .on_mouse_down(
@@ -1232,15 +1245,15 @@ impl Studio {
                     .px(px(8.))
                     .py(px(3.))
                     .border_t_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .whitespace_nowrap()
                     .overflow_hidden()
                     .child(
-                        div().flex().items_center().gap(px(3.)).child(style::icon("piano", 10., tok::DIM))
+                        div().flex().items_center().gap(px(3.)).child(style::icon("piano", 10., tok::DIM()))
                             .child(tiny(self.tr("click empty grid to draw · double-click a note to delete"))),
                     )
                     .child(
-                        div().flex().items_center().gap(px(3.)).child(style::icon("plus", 10., tok::DIM))
+                        div().flex().items_center().gap(px(3.)).child(style::icon("plus", 10., tok::DIM()))
                             .child(tiny(self.tr("drag note body to move, right edge to resize"))),
                     )
                     .child(tiny(self.tr("Shift+drag to select · Shift+click to add · Ctrl+C/V/D · arrows move")))

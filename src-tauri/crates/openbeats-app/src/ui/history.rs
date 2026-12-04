@@ -39,20 +39,20 @@ impl Studio {
                     .px(px(10.))
                     .py(px(8.))
                     .border_l_2()
-                    .border_color(rgb(tok::ACCENT))
+                    .border_color(rgb(tok::ACCENT()))
                     .rounded(px(4.))
-                    .bg(style::alpha(tok::ACCENT, 0.06))
+                    .bg(style::alpha(tok::ACCENT(), 0.06))
                     .flex()
                     .flex_col()
                     .gap(px(3.))
                     .child(
                         div()
                             .text_size(px(11.))
-                            .text_color(rgb(tok::DIM))
+                            .text_color(rgb(tok::DIM()))
                             .child(self.tr("Changes since this snapshot")),
                     )
                     .when(body.is_empty(), |d| {
-                        d.child(div().text_size(px(11.)).text_color(rgb(tok::DIM)).child(
+                        d.child(div().text_size(px(11.)).text_color(rgb(tok::DIM())).child(
                             self.tr("No differences: the project is the same as this snapshot."),
                         ))
                     })
@@ -79,7 +79,7 @@ impl Studio {
                         .child(
                             div()
                                 .text_size(px(11.))
-                                .text_color(rgb(tok::DIM))
+                                .text_color(rgb(tok::DIM()))
                                 .child(label),
                         )
                         .child(div().flex_1())
@@ -89,9 +89,9 @@ impl Studio {
                                 self.tr("Compare"),
                             )
                             .when(open, |b| {
-                                b.bg(rgb(tok::ACCENT))
-                                    .border_color(rgb(tok::ACCENT))
-                                    .text_color(rgb(tok::ACCENT_TEXT))
+                                b.bg(rgb(tok::ACCENT()))
+                                    .border_color(rgb(tok::ACCENT()))
+                                    .text_color(rgb(tok::ACCENT_TEXT()))
                             })
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
@@ -139,7 +139,12 @@ impl Studio {
                 )
                 .children(changes)
         });
-        let sub = |t: SharedString| div().text_size(px(11.)).text_color(rgb(tok::DIM)).child(t);
+        let sub = |t: SharedString| {
+            div()
+                .text_size(px(11.))
+                .text_color(rgb(tok::DIM()))
+                .child(t)
+        };
         div()
             .id("history")
             .size_full()
@@ -168,7 +173,7 @@ impl Studio {
                                     .child(
                                         div()
                                             .text_size(px(9.))
-                                            .text_color(rgb(tok::DIM))
+                                            .text_color(rgb(tok::DIM()))
                                             .child(self.tr("History").to_uppercase()),
                                     )
                                     .child(
@@ -188,7 +193,7 @@ impl Studio {
                                     .gap(px(6.))
                                     .child(
                                         style::btn_ghost_small("snap-now", "")
-                                            .child(style::icon("wave", 12., tok::TEXT))
+                                            .child(style::icon("wave", 12., tok::TEXT()))
                                             .child(self.tr("Capture now"))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.snapshots.capture(

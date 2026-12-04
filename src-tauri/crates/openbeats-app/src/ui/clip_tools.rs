@@ -125,9 +125,9 @@ impl Studio {
                 .gap_1()
                 .px_2()
                 .border_l_1()
-                .border_color(rgb(theme::BORDER))
+                .border_color(rgb(theme::BORDER()))
         };
-        let dim = |t| div().text_xs().text_color(rgb(theme::MUTED)).child(t);
+        let dim = |t| div().text_xs().text_color(rgb(theme::MUTED())).child(t);
         Some(
             panel()
                 .p_2()

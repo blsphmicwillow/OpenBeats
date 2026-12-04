@@ -156,9 +156,14 @@ impl Studio {
         let row = div().flex().flex_wrap().items_center().gap_2();
         let Some(r) = &self.reference else {
             return row
-                .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
-                    "Compare your mix with a finished song, in sync and at the same loudness.",
-                )))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(theme::MUTED()))
+                        .child(self.tr(
+                        "Compare your mix with a finished song, in sync and at the same loudness.",
+                    )),
+                )
                 .child(
                     button("ref-load", self.tr("Load reference…"), false)
                         .on_click(cx.listener(|s, _, _, cx| s.load_reference(cx))),
@@ -188,13 +193,18 @@ impl Studio {
             .on_click(cx.listener(|s, _, _, cx| s.set_reference_b(true, cx))),
         )
         .child(div().child(r.file.name.clone()))
-        .child(div().text_xs().text_color(rgb(theme::MUTED)).child(format!(
-            "{} {} · {} {}",
-            self.tr("Reference"),
-            lufs(r.lufs),
-            self.tr("Mix"),
-            mix
-        )))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(theme::MUTED()))
+                .child(format!(
+                    "{} {} · {} {}",
+                    self.tr("Reference"),
+                    lufs(r.lufs),
+                    self.tr("Mix"),
+                    mix
+                )),
+        )
         .child(
             button(
                 "ref-match",
@@ -244,8 +254,8 @@ impl Studio {
                 if stereo {
                     let (cxp, cyp) = (ox + w / 2.0, oy + h / 2.0);
                     let r = w.min(h) / 2.0 - 8.0;
-                    paint_rect(window, cxp, cyp - r, 1.0, 2.0 * r, theme::BORDER);
-                    paint_rect(window, cxp - r, cyp, 2.0 * r, 1.0, theme::BORDER);
+                    paint_rect(window, cxp, cyp - r, 1.0, 2.0 * r, theme::BORDER());
+                    paint_rect(window, cxp - r, cyp, 2.0 * r, 1.0, theme::BORDER());
                     let (left, right) = (&scope.0, &scope.1);
                     let n = left.len().min(4096);
                     // Mid up, side across: a mono signal is a vertical line.
@@ -258,17 +268,17 @@ impl Studio {
                             cyp - mid * r,
                             1.2,
                             1.2,
-                            theme::ACCENT,
+                            theme::ACCENT(),
                         );
                     }
                 } else {
                     let y = |db: f64| h - ((db.max(FLOOR_DB) - FLOOR_DB) / -FLOOR_DB) as f32 * h;
                     for db in [-12.0, -24.0, -48.0, -72.0] {
-                        paint_rect(window, ox, oy + y(db), w, 1.0, theme::GRID_LINE);
+                        paint_rect(window, ox, oy + y(db), w, 1.0, theme::GRID_LINE());
                     }
                     for hz in [100.0f32, 1000.0, 10000.0] {
                         let x = (hz / 20.0).ln() / 1000f32.ln() * w;
-                        paint_rect(window, ox + x, oy, 1.0, h, theme::GRID_LINE);
+                        paint_rect(window, ox + x, oy, 1.0, h, theme::GRID_LINE());
                     }
                     let bw = w / BANDS as f32;
                     for (i, v) in spectrum.iter().enumerate() {
@@ -279,7 +289,7 @@ impl Studio {
                             oy + top,
                             (bw - 1.0).max(1.0),
                             h - top,
-                            theme::PLAYHEAD,
+                            theme::PLAYHEAD(),
                         );
                     }
                     for (i, v) in peaks.iter().enumerate() {
@@ -289,19 +299,25 @@ impl Studio {
                             oy + y(*v),
                             (bw - 1.0).max(1.0),
                             2.0,
-                            theme::ACCENT,
+                            theme::ACCENT(),
                         );
                     }
                 }
             },
         )
         .size_full();
-        let clip = |v: f64| if v >= -0.1 { theme::WARN } else { theme::TEXT };
+        let clip = |v: f64| {
+            if v >= -0.1 {
+                theme::WARN
+            } else {
+                theme::TEXT()
+            }
+        };
         let stat = |label: SharedString, value: SharedString, color: u32| {
             div()
                 .flex()
                 .flex_col()
-                .child(div().text_xs().text_color(rgb(theme::MUTED)).child(label))
+                .child(div().text_xs().text_color(rgb(theme::MUTED())).child(label))
                 .child(div().text_color(rgb(color)).child(value))
         };
         let m = &a.meter;
@@ -318,7 +334,7 @@ impl Studio {
                     .items_center()
                     .child(
                         div()
-                            .text_color(rgb(theme::TEXT))
+                            .text_color(rgb(theme::TEXT()))
                             .child(self.tr("Master analyzer")),
                     )
                     .child(
@@ -351,7 +367,7 @@ impl Studio {
                 div()
                     .flex_1()
                     .min_h(px(160.))
-                    .bg(rgb(theme::BG))
+                    .bg(rgb(theme::BG()))
                     .rounded_sm()
                     .child(graph),
             )
@@ -363,17 +379,17 @@ impl Studio {
                     .child(stat(
                         self.tr("Momentary"),
                         format!("{} LUFS", fmt(m.momentary())).into(),
-                        theme::TEXT,
+                        theme::TEXT(),
                     ))
                     .child(stat(
                         self.tr("Short-term"),
                         format!("{} LUFS", fmt(m.short_term())).into(),
-                        theme::TEXT,
+                        theme::TEXT(),
                     ))
                     .child(stat(
                         self.tr("Integrated"),
                         format!("{} LUFS", fmt(m.integrated())).into(),
-                        theme::TEXT,
+                        theme::TEXT(),
                     ))
                     .child(stat(
                         self.tr("Sample peak"),
@@ -386,12 +402,12 @@ impl Studio {
                         if a.corr < 0.0 {
                             theme::WARN
                         } else {
-                            theme::TEXT
+                            theme::TEXT()
                         },
                     )),
             )
             .child(self.render_reference(cx))
-            .child(div().text_xs().text_color(rgb(theme::MUTED)).child(self.tr(
+            .child(div().text_xs().text_color(rgb(theme::MUTED())).child(self.tr(
                 "Measures while the transport plays. Loudness follows ITU-R BS.1770 / EBU R128.",
             )))
     }

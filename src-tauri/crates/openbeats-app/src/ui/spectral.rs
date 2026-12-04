@@ -210,7 +210,7 @@ impl Studio {
                                                 oy + y,
                                                 bw.max(1.0),
                                                 bh.max(1.0),
-                                                theme::TEXT,
+                                                theme::TEXT(),
                                             );
                                         }
                                     }
@@ -239,7 +239,7 @@ impl Studio {
                         .flex_wrap()
                         .items_center()
                         .gap_2()
-                        .child(div().text_xs().text_color(rgb(theme::MUTED)).child(info))
+                        .child(div().text_xs().text_color(rgb(theme::MUTED())).child(info))
                         .child(div().flex_1())
                         .child(self.tr("Gain"))
                         .child(drag_value(

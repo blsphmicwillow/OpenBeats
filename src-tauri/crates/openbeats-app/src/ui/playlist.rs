@@ -26,9 +26,15 @@ pub const MARKER_H: f32 = 22.0;
 pub const TOP_H: f32 = RULER_H + MARKER_H;
 const EDGE: f32 = 6.0;
 /// `.pl-scroll` background: 55% bg, 45% panel.
-const PL_BG: u32 = 0x1c1c1d;
-const LANE_LINE: u32 = 0x141415;
-const ROW_LINE: u32 = 0x121213;
+fn pl_bg() -> u32 {
+    style::mix(tok::PANEL(), tok::BG(), 0.47)
+}
+fn lane_line() -> u32 {
+    style::mix(tok::BG(), tok::BORDER(), 0.6)
+}
+fn row_line() -> u32 {
+    style::mix(tok::BG(), tok::BORDER(), 0.4)
+}
 
 struct ClipBox {
     track: usize,
@@ -228,7 +234,7 @@ impl Studio {
             inspector()
                 .child(
                     div()
-                        .text_color(rgb(tok::ACCENT))
+                        .text_color(rgb(tok::ACCENT()))
                         .font_weight(gpui::FontWeight::BOLD)
                         .child(name.unwrap_or_else(|| m.name.clone().into())),
                 )
@@ -426,10 +432,10 @@ impl Studio {
         let lbl = |s: &'static str| {
             div()
                 .text_size(px(9.5))
-                .text_color(rgb(tok::DIM))
+                .text_color(rgb(tok::DIM()))
                 .child(self.tr(s).to_uppercase())
         };
-        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER));
+        let sep = || div().w(px(1.)).h(px(18.)).mx(px(3.)).bg(rgb(tok::BORDER()));
         let open = |m: Menu| {
             cx.listener(move |this: &mut Studio, _: &gpui::ClickEvent, _, cx| {
                 this.open_menu = if this.open_menu == Some(m) {
@@ -449,7 +455,7 @@ impl Studio {
         let plus = |id: &'static str, label: &'static str| {
             style::tbtn_small(id)
                 .gap(px(3.))
-                .child(style::icon("plus", 10., tok::TEXT))
+                .child(style::icon("plus", 10., tok::TEXT()))
                 .child(self.tr(label))
         };
         let can_split = self
@@ -474,10 +480,10 @@ impl Studio {
             .px(px(7.))
             .py(px(4.))
             .border_b_1()
-            .border_color(rgb(tok::BORDER))
+            .border_color(rgb(tok::BORDER()))
             .bg(style::vgrad(
-                tok::PANEL2,
-                style::mix(tok::PANEL2, tok::PANEL, 0.7),
+                tok::PANEL2(),
+                style::mix(tok::PANEL2(), tok::PANEL(), 0.7),
             ))
             .child(
                 div()
@@ -539,7 +545,7 @@ impl Studio {
                 );
                 style::tbtn_small("pl-info")
                     .gap(px(3.))
-                    .child(style::icon("grid", 11., tok::TEXT))
+                    .child(style::icon("grid", 11., tok::TEXT()))
                     .child(format!(
                         "{} × {}",
                         p.tracks.len(),
@@ -601,13 +607,13 @@ impl Studio {
                                     .top(px(7.))
                                     .h(px(4.))
                                     .rounded(px(2.))
-                                    .bg(rgb(tok::PANEL3))
+                                    .bg(rgb(tok::PANEL3()))
                                     .child(
                                         div()
                                             .h_full()
                                             .w(px(7. + zoom_norm * 76.))
                                             .rounded(px(2.))
-                                            .bg(rgb(tok::ACCENT)),
+                                            .bg(rgb(tok::ACCENT())),
                                     ),
                             )
                             .child(
@@ -617,7 +623,7 @@ impl Studio {
                                     .left(px(zoom_norm * 76.))
                                     .size(px(14.))
                                     .rounded_full()
-                                    .bg(rgb(tok::ACCENT)),
+                                    .bg(rgb(tok::ACCENT())),
                             )
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -633,9 +639,9 @@ impl Studio {
             .child(
                 style::tbtn_small("pl-loop")
                     .when(p.loop_enabled, |d| {
-                        d.bg(rgb(tok::ACCENT))
-                            .border_color(rgb(tok::ACCENT))
-                            .text_color(rgb(tok::ACCENT_TEXT))
+                        d.bg(rgb(tok::ACCENT()))
+                            .border_color(rgb(tok::ACCENT()))
+                            .text_color(rgb(tok::ACCENT_TEXT()))
                     })
                     .child(self.tr("Loop"))
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -655,7 +661,7 @@ impl Studio {
             .child(
                 style::tbtn_small("pl-piano")
                     .gap(px(3.))
-                    .child(style::icon("piano", 11., tok::TEXT))
+                    .child(style::icon("piano", 11., tok::TEXT()))
                     .child(self.tr("Piano roll"))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.tab = super::app::Tab::PianoRoll;
@@ -699,10 +705,10 @@ impl Studio {
                 .px(px(5.))
                 .py(px(4.))
                 .h(px(t.height as f32))
-                .bg(rgb(tok::PANEL2))
+                .bg(rgb(tok::PANEL2()))
                 .border_r_1()
                 .border_b_1()
-                .border_color(rgb(tok::BORDER))
+                .border_color(rgb(tok::BORDER()))
                 .child(
                     div()
                         .w(px(14.))
@@ -710,7 +716,7 @@ impl Studio {
                         .pt(px(2.))
                         .font_family(style::ui_font(true))
                         .text_size(px(9.5))
-                        .text_color(rgb(tok::DIM))
+                        .text_color(rgb(tok::DIM()))
                         .child((i + 1).to_string()),
                 )
                 .child(
@@ -724,7 +730,9 @@ impl Studio {
                                 .whitespace_nowrap()
                                 .overflow_hidden()
                                 .when(editing.as_ref().is_some_and(|e| e.0 == i), |d| {
-                                    d.bg(rgb(tok::BG)).border_1().border_color(rgb(tok::ACCENT))
+                                    d.bg(rgb(tok::BG()))
+                                        .border_1()
+                                        .border_color(rgb(tok::ACCENT()))
                                 })
                                 .child(shown)
                                 .on_click(cx.listener(
@@ -823,7 +831,9 @@ impl Studio {
                     track: c.track,
                     start: c.start,
                     len: c.len,
-                    color: pattern.map(|p| hex_color(&p.color)).unwrap_or(tok::ACCENT),
+                    color: pattern
+                        .map(|p| hex_color(&p.color))
+                        .unwrap_or(tok::ACCENT()),
                     name: pattern.map(|p| p.name.clone()).unwrap_or_default(),
                     selected: self.selected_clip.as_deref() == Some(c.id.as_str()),
                     notes,
@@ -837,7 +847,7 @@ impl Studio {
                     track,
                     start,
                     len,
-                    color: t.map(|t| hex_color(&t.color)).unwrap_or(tok::ACCENT),
+                    color: t.map(|t| hex_color(&t.color)).unwrap_or(tok::ACCENT()),
                     name: c["name"].as_str().unwrap_or("audio").to_string(),
                     selected: self.selected_audio.as_deref() == Some(id.as_str()),
                     notes: Vec::new(),
@@ -887,7 +897,7 @@ impl Studio {
                                 let (w, h) = (f(bounds.size.width), f(bounds.size.height));
                                 let lx = ox + HEAD;
                                 let x_of = |step: f32| lx + (step - scroll) * zoom;
-                                paint_rect(window, ox, oy, w, h, PL_BG);
+                                paint_rect(window, ox, oy, w, h, pl_bg());
                                 // Lanes, clipped below the ruler and right of the heads.
                                 let lanes = Bounds::new(
                                     point(px(lx), px(oy + TOP_H)),
@@ -908,7 +918,7 @@ impl Studio {
                                                     top,
                                                     1.0,
                                                     th,
-                                                    LANE_LINE,
+                                                    lane_line(),
                                                 );
                                                 b += 1.0;
                                             }
@@ -918,7 +928,7 @@ impl Studio {
                                                 top + th - 1.0,
                                                 w,
                                                 1.0,
-                                                ROW_LINE,
+                                                row_line(),
                                             );
                                             top += th;
                                         }
@@ -928,9 +938,16 @@ impl Studio {
                                                 let y = tops[i];
                                                 window.paint_quad(fill(
                                                     rect(x, y, 1.0, th),
-                                                    alpha(tok::ACCENT, 0.55),
+                                                    alpha(tok::ACCENT(), 0.55),
                                                 ));
-                                                triangle(window, x + 0.5, y, 2.5, 5.0, tok::ACCENT);
+                                                triangle(
+                                                    window,
+                                                    x + 0.5,
+                                                    y,
+                                                    2.5,
+                                                    5.0,
+                                                    tok::ACCENT(),
+                                                );
                                             }
                                         }
                                         for c in &clips {
@@ -956,7 +973,7 @@ impl Studio {
                                         let px_ = x_of(playhead);
                                         window.paint_quad(fill(
                                             rect(px_ - 3.0, oy + RULER_H, 8.0, h),
-                                            alpha(tok::PLAYHEAD, 0.18),
+                                            alpha(tok::PLAYHEAD(), 0.18),
                                         ));
                                         paint_rect(
                                             window,
@@ -964,7 +981,7 @@ impl Studio {
                                             oy + RULER_H,
                                             2.0,
                                             h,
-                                            tok::PLAYHEAD,
+                                            tok::PLAYHEAD(),
                                         );
                                     },
                                 );
@@ -976,14 +993,14 @@ impl Studio {
                                 window.with_content_mask(
                                     Some(ContentMask { bounds: head }),
                                     |window| {
-                                        paint_rect(window, lx, oy, w, RULER_H, tok::PANEL2);
+                                        paint_rect(window, lx, oy, w, RULER_H, tok::PANEL2());
                                         paint_rect(
                                             window,
                                             lx,
                                             oy + RULER_H - 1.0,
                                             w,
                                             1.0,
-                                            tok::BORDER,
+                                            tok::BORDER(),
                                         );
                                         for bar in 0..total_bars {
                                             let x = x_of(bar as f32 * STEPS_PER_BAR as f32);
@@ -992,11 +1009,14 @@ impl Studio {
                                             }
                                             let major = bar % 4 == 0;
                                             let (line, text) = if major {
-                                                (style::mix(tok::TEXT, tok::PANEL2, 0.3), tok::TEXT)
+                                                (
+                                                    style::mix(tok::TEXT(), tok::PANEL2(), 0.3),
+                                                    tok::TEXT(),
+                                                )
                                             } else {
                                                 (
-                                                    style::mix(tok::BORDER, tok::PANEL2, 0.6),
-                                                    tok::DIM,
+                                                    style::mix(tok::BORDER(), tok::PANEL2(), 0.6),
+                                                    tok::DIM(),
                                                 )
                                             };
                                             paint_rect(window, x, oy, 1.0, RULER_H - 1.0, line);
@@ -1013,12 +1033,12 @@ impl Studio {
                                         window.paint_quad(quad(
                                             rect(ls, oy, (le - ls).max(2.0), 8.0),
                                             px(3.),
-                                            rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.85)),
+                                            rgb(style::mix(tok::ACCENT(), tok::PANEL2(), 0.85)),
                                             px(0.),
                                             gpui::transparent_black(),
                                             BorderStyle::Solid,
                                         ));
-                                        let handle = style::mix(tok::ACCENT, tok::PANEL2, 0.6);
+                                        let handle = style::mix(tok::ACCENT(), tok::PANEL2(), 0.6);
                                         paint_rect(window, ls, oy, 9.0, RULER_H - 1.0, handle);
                                         paint_rect(
                                             window,
@@ -1033,7 +1053,7 @@ impl Studio {
                                             x_of(playhead),
                                             oy + 9.0,
                                             9.9,
-                                            tok::PLAYHEAD,
+                                            tok::PLAYHEAD(),
                                         );
                                         let my = oy + RULER_H;
                                         paint_rect(
@@ -1042,7 +1062,7 @@ impl Studio {
                                             my,
                                             w,
                                             MARKER_H,
-                                            style::mix(tok::PANEL2, tok::BG, 0.82),
+                                            style::mix(tok::PANEL2(), tok::BG(), 0.82),
                                         );
                                         paint_rect(
                                             window,
@@ -1050,14 +1070,14 @@ impl Studio {
                                             my + MARKER_H - 1.0,
                                             w,
                                             1.0,
-                                            tok::BORDER,
+                                            tok::BORDER(),
                                         );
                                         for (at, name, sel) in &markers {
                                             let x = x_of(*at) - 1.0;
                                             let fw = flag_width(name);
                                             let bg = style::mix(
-                                                tok::ACCENT,
-                                                tok::PANEL3,
+                                                tok::ACCENT(),
+                                                tok::PANEL3(),
                                                 if *sel { 0.38 } else { 0.2 },
                                             );
                                             window.paint_quad(quad(
@@ -1073,7 +1093,14 @@ impl Studio {
                                                 gpui::transparent_black(),
                                                 BorderStyle::Solid,
                                             ));
-                                            paint_rect(window, x, my + 2.0, 3.0, 17.0, tok::ACCENT);
+                                            paint_rect(
+                                                window,
+                                                x,
+                                                my + 2.0,
+                                                3.0,
+                                                17.0,
+                                                tok::ACCENT(),
+                                            );
                                             let m = Bounds::new(
                                                 point(px(x), px(my)),
                                                 size(px(fw - 4.0), px(MARKER_H)),
@@ -1087,14 +1114,14 @@ impl Studio {
                                                         name,
                                                         point(px(x + 9.0), px(my + 4.5)),
                                                         9.5,
-                                                        tok::TEXT,
+                                                        tok::TEXT(),
                                                     );
                                                 },
                                             );
                                         }
                                     },
                                 );
-                                paint_rect(window, ox, oy, HEAD, TOP_H, PL_BG);
+                                paint_rect(window, ox, oy, HEAD, TOP_H, pl_bg());
                             },
                         )
                         .absolute()
@@ -1147,7 +1174,7 @@ impl Studio {
                     .px(px(8.))
                     .py(px(3.))
                     .border_t_1()
-                    .border_color(rgb(tok::BORDER)),
+                    .border_color(rgb(tok::BORDER())),
                 )
             })
             .child(
@@ -1158,7 +1185,7 @@ impl Studio {
                     .px(px(8.))
                     .py(px(3.))
                     .border_t_1()
-                    .border_color(rgb(tok::BORDER))
+                    .border_color(rgb(tok::BORDER()))
                     .whitespace_nowrap()
                     .overflow_hidden()
                     .child(
@@ -1166,7 +1193,7 @@ impl Studio {
                             .flex()
                             .items_center()
                             .gap(px(3.))
-                            .child(style::icon("trash", 10., tok::DIM)),
+                            .child(style::icon("trash", 10., tok::DIM())),
                     )
                     .child(tiny(self.tr("double-click empty lane to paint")))
                     .child(tiny(
@@ -1187,8 +1214,8 @@ fn inspector() -> gpui::Div {
         .px(px(8.))
         .py(px(3.))
         .border_b_1()
-        .border_color(rgb(tok::BORDER))
-        .bg(rgb(style::mix(tok::ACCENT, tok::PANEL2, 0.07)))
+        .border_color(rgb(tok::BORDER()))
+        .bg(rgb(style::mix(tok::ACCENT(), tok::PANEL2(), 0.07)))
         .text_size(px(10.))
 }
 
@@ -1196,7 +1223,7 @@ fn inspector() -> gpui::Div {
 fn tiny(text: impl Into<SharedString>) -> gpui::Div {
     div()
         .text_size(px(9.5))
-        .text_color(rgb(tok::DIM))
+        .text_color(rgb(tok::DIM()))
         .child(text.into())
 }
 
@@ -1249,15 +1276,15 @@ fn paint_clip(
 ) {
     let fade = |col: u32| {
         if muted {
-            style::mix(col, PL_BG, 0.55)
+            style::mix(col, pl_bg(), 0.55)
         } else {
             col
         }
     };
-    let top = fade(style::mix(c.color, tok::PANEL2, 0.45));
-    let bottom = fade(style::mix(c.color, tok::PANEL, 0.22));
+    let top = fade(style::mix(c.color, tok::PANEL2(), 0.45));
+    let bottom = fade(style::mix(c.color, tok::PANEL(), 0.22));
     let border = if c.selected {
-        tok::TEXT
+        tok::TEXT()
     } else {
         fade(style::mix(c.color, 0x000000, 0.7))
     };
@@ -1268,7 +1295,7 @@ fn paint_clip(
             px(8.),
             gpui::transparent_black(),
             px(1.),
-            rgb(tok::TEXT),
+            rgb(tok::TEXT()),
             BorderStyle::Solid,
         ));
     }
@@ -1299,7 +1326,7 @@ fn paint_clip(
                 &c.name,
                 point(px(x + 4.0), px(y + 2.0)),
                 9.5,
-                if muted { tok::DIM } else { 0xffffff },
+                if muted { tok::DIM() } else { 0xffffff },
             );
             let (ny, nh) = (y + 15.0, (h - 16.0).max(4.0));
             let dash = alpha(0xffffff, 0.62 * 0.75);
