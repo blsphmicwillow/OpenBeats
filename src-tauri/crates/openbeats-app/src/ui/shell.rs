@@ -1,0 +1,999 @@
+//! The window frame, laid out like the web app (src/App.tsx, TopBar.tsx,
+//! HintBar.tsx): top bar, then browser | rack | tabbed workspace, then the
+//! hint bar.
+
+use super::app::*;
+use super::style::{self, tok, Lit};
+use gpui::{
+    anchored, deferred, div, prelude::*, px, rgb, AnyElement, Context, MouseButton, MouseDownEvent,
+    SharedString,
+};
+
+/// Top-bar menus (File, Edit, View, Help).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Menu {
+    File,
+    Edit,
+    View,
+    Help,
+    Pattern,
+}
+
+impl Studio {
+    fn menu_items(&self, menu: Menu) -> Vec<(&'static str, Option<&'static str>, MenuAction)> {
+        use MenuAction::*;
+        match menu {
+            Menu::File => vec![
+                ("New project", Some("Ctrl+N"), New),
+                ("Open project…", Some("Ctrl+O"), Open),
+                ("Save project", Some("Ctrl+S"), Save),
+                ("Save project as…", Some("Ctrl+Shift+S"), SaveAs),
+                ("Export audio…", Some("Ctrl+R"), Export),
+                ("Export stems…", None, Stems),
+            ],
+            Menu::Edit => vec![
+                ("Undo", Some("Ctrl+Z"), UndoIt),
+                ("Redo", Some("Ctrl+Shift+Z"), RedoIt),
+                ("Select all notes", Some("Ctrl+A"), SelectAll),
+                ("Add marker", Some("M"), Marker),
+            ],
+            Menu::View => vec![
+                ("Playlist", Some("F5"), View(Tab::Playlist)),
+                ("Piano roll", Some("F7"), View(Tab::PianoRoll)),
+                ("Mixer", Some("F9"), View(Tab::Mixer)),
+                ("Session", None, View(Tab::Session)),
+                ("History", None, View(Tab::History)),
+                ("Toggle sample browser", Some("F10"), ToggleBrowser),
+                ("Master analyzer", None, ToggleAnalyzer),
+            ],
+            Menu::Help => vec![("Settings", Some("F11"), Settings)],
+            Menu::Pattern => vec![
+                ("New pattern", None, NewPattern),
+                ("Clone pattern", Some("Ctrl+D"), ClonePattern),
+            ],
+        }
+    }
+
+    fn run_menu(&mut self, action: MenuAction, w: &mut gpui::Window, cx: &mut Context<Self>) {
+        use MenuAction::*;
+        self.open_menu = None;
+        match action {
+            New => self.new_project(&NewProject, w, cx),
+            Open => self.open_project(&OpenProject, w, cx),
+            Save => self.save_project(&SaveProject, w, cx),
+            SaveAs => self.save_project_as(&SaveProjectAs, w, cx),
+            Export => self.export_audio(&ExportAudio, w, cx),
+            Stems => self.export_stems(cx),
+            UndoIt => self.undo(&Undo, w, cx),
+            RedoIt => self.redo(&Redo, w, cx),
+            SelectAll => self.select_all_notes(&SelectAllNotes, w, cx),
+            Marker => self.add_marker(&AddMarker, w, cx),
+            View(tab) => self.tab = tab,
+            ToggleBrowser => self.show_browser = !self.show_browser,
+            ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
+            Settings => self.show_settings = true,
+            NewPattern => self.edit(None, cx, |p| {
+                p.add_pattern();
+            }),
+            ClonePattern => {
+                let id = self.project.current_pattern.clone();
+                self.edit(None, cx, move |p| {
+                    p.duplicate_pattern(&id);
+                })
+            }
+        }
+        cx.notify();
+    }
+
+    /// The dropdown under a menu button (`.ctx-menu` look).
+    fn menu_popup(&self, menu: Menu, cx: &Context<Self>) -> AnyElement {
+        let items = self.menu_items(menu);
+        deferred(
+            anchored().child(
+                div()
+                    .id(SharedString::from(format!("menu-{menu:?}")))
+                    .mt(px(30.))
+                    .min_w(px(200.))
+                    .py(px(4.))
+                    .rounded(px(5.))
+                    .border_1()
+                    .border_color(rgb(tok::BORDER))
+                    .bg(rgb(tok::PANEL2))
+                    .shadow_lg()
+                    .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                        this.open_menu = None;
+                        cx.notify();
+                    }))
+                    .children(items.into_iter().map(|(label, key, action)| {
+                        div()
+                            .id(label)
+                            .flex()
+                            .justify_between()
+                            .gap(px(18.))
+                            .px(px(10.))
+                            .py(px(5.))
+                            .text_size(px(11.5))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                            .child(self.tr(label))
+                            .children(key.map(|k| {
+                                div().text_size(px(10.)).text_color(rgb(tok::DIM)).child(k)
+                            }))
+                            .on_click(
+                                cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
+                            )
+                    })),
+            ),
+        )
+        .with_priority(1)
+        .into_any_element()
+    }
+
+    fn menu_button(&self, menu: Menu, label: &'static str, cx: &Context<Self>) -> AnyElement {
+        let open = self.open_menu == Some(menu);
+        div()
+            .relative()
+            .child(
+                style::menu_btn(
+                    SharedString::from(format!("menubtn-{label}")),
+                    self.tr(label),
+                    open,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.open_menu = if this.open_menu == Some(menu) {
+                        None
+                    } else {
+                        Some(menu)
+                    };
+                    cx.notify();
+                })),
+            )
+            .when(open, |d| d.child(self.menu_popup(menu, cx)))
+            .into_any_element()
+    }
+
+    fn drag_value(
+        target: ValueTarget,
+        per_px: f64,
+        min: f64,
+        max: f64,
+        cx: &Context<Self>,
+    ) -> Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App)> {
+        Box::new(cx.listener(move |this, ev: &MouseDownEvent, _, _| {
+            this.start_value_drag(target.clone(), f32::from(ev.position.y), per_px, min, max)
+        }))
+    }
+
+    pub fn render_top_bar(&self, cx: &Context<Self>) -> impl IntoElement {
+        let pat_index = self
+            .project
+            .patterns
+            .iter()
+            .position(|p| p.id == self.project.current_pattern)
+            .unwrap_or(0);
+        let pat_name = self
+            .project
+            .patterns
+            .get(pat_index)
+            .map(|p| format!("{}. {}", pat_index + 1, p.name))
+            .unwrap_or_default();
+        let pat_open = self.open_menu == Some(Menu::Pattern);
+        let step_pattern = move |delta: i32| {
+            cx.listener(move |this: &mut Studio, _, _, cx| {
+                let n = this.project.patterns.len() as i32;
+                if n == 0 {
+                    return;
+                }
+                let i = this
+                    .project
+                    .patterns
+                    .iter()
+                    .position(|p| p.id == this.project.current_pattern)
+                    .unwrap_or(0) as i32;
+                let next = (i + delta).rem_euclid(n) as usize;
+                this.project.current_pattern = this.project.patterns[next].id.clone();
+                cx.notify();
+            })
+        };
+        div()
+            .id("topbar")
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(10.))
+            .px(px(8.))
+            .py(px(4.))
+            .min_h(px(48.))
+            .overflow_x_scroll()
+            .bg(gpui::linear_gradient(
+                180.,
+                gpui::linear_color_stop(rgb(tok::PANEL2), 0.),
+                gpui::linear_color_stop(rgb(tok::PANEL), 1.),
+            ))
+            .border_b_1()
+            .border_color(rgb(tok::BORDER))
+            // .logo
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(7.))
+                    .pr(px(8.))
+                    .mr(px(2.))
+                    .border_r_1()
+                    .border_color(rgb(tok::BORDER))
+                    .child(
+                        div()
+                            .size(px(26.))
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .bg(gpui::linear_gradient(
+                                145.,
+                                gpui::linear_color_stop(rgb(tok::ACCENT), 0.),
+                                gpui::linear_color_stop(
+                                    rgb(style::mix(tok::ACCENT, tok::BLACK, 0.55)),
+                                    1.,
+                                ),
+                            ))
+                            .shadow_sm()
+                            .child(style::icon("logo", 17., tok::ACCENT_TEXT)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .line_height(px(14.))
+                            .child(
+                                div()
+                                    .text_size(px(13.))
+                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .child(self.tr("OpenBeats")),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(9.))
+                                    .line_height(px(10.))
+                                    .text_color(rgb(tok::DIM))
+                                    .child("OPEN-SOURCE STUDIO"),
+                            ),
+                    ),
+            )
+            // .menubar
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap(px(1.))
+                    .child(self.menu_button(Menu::File, "File", cx))
+                    .child(self.menu_button(Menu::Edit, "Edit", cx))
+                    .child(self.menu_button(Menu::View, "View", cx))
+                    .child(self.menu_button(Menu::Help, "Help", cx)),
+            )
+            // transport
+            .child(
+                style::tb_group(true)
+                    .child(
+                        style::tbtn_lit(
+                            "song-mode",
+                            if self.song_mode {
+                                Lit::Accent
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .min_w(px(36.))
+                        .font_weight(gpui::FontWeight::BOLD)
+                        .child(if self.song_mode { "SONG" } else { "PAT" })
+                        .on_click(cx.listener(|this, _, w, cx| {
+                            this.toggle_song_mode(&ToggleSongMode, w, cx)
+                        })),
+                    )
+                    .child(
+                        style::tbtn_lit("play", if self.playing { Lit::Play } else { Lit::Off })
+                            .child(style::icon(
+                                "play",
+                                14.,
+                                if self.playing { 0x06210f } else { tok::TEXT },
+                            ))
+                            .on_click(
+                                cx.listener(|this, _, w, cx| this.toggle_play(&TogglePlay, w, cx)),
+                            ),
+                    )
+                    .child(
+                        style::tbtn("stop")
+                            .child(style::icon("stop", 14., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                if this.playing {
+                                    this.toggle_play(&TogglePlay, w, cx);
+                                }
+                                this.step = 0;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        style::tbtn_lit("rec", if self.recording { Lit::Rec } else { Lit::Off })
+                            .child(style::icon(
+                                "record",
+                                14.,
+                                if self.recording {
+                                    tok::WHITE
+                                } else {
+                                    style::mix(0xff5c5c, tok::TEXT, 0.7)
+                                },
+                            ))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.recording = !this.recording;
+                                if !this.recording {
+                                    this.finish_take(cx);
+                                }
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        style::tbtn_lit(
+                            "rec-audio",
+                            if self.audio_take.is_some() {
+                                Lit::Rec
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .child("🎙")
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_audio_record(cx))),
+                    ),
+            )
+            // tempo, signature, swing, loop, metronome
+            .child(
+                style::tb_group(false)
+                    .child(
+                        style::display(
+                            "tempo",
+                            "tempo",
+                            format!("{}", self.project.bpm.round()),
+                            Some("BPM".into()),
+                        )
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            Self::drag_value(ValueTarget::Bpm, 0.5, 40.0, 240.0, cx),
+                        ),
+                    )
+                    .child(style::display(
+                        "sig",
+                        "sig",
+                        format!("{}", self.project.beats_per_bar),
+                        Some(format!("/{}", self.project.beat_unit).into()),
+                    ))
+                    .child(
+                        style::knob(
+                            "swing",
+                            28.,
+                            self.project.swing as f32,
+                            Some(self.tr("Swing")),
+                            format!("{}%", (self.project.swing * 100.).round()).into(),
+                        )
+                        .ml(px(4.))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            Self::drag_value(ValueTarget::Swing, 0.005, 0.0, 1.0, cx),
+                        ),
+                    )
+                    .child(
+                        style::tbtn_lit(
+                            "loop",
+                            if self.project.loop_enabled {
+                                Lit::Accent
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .ml(px(4.))
+                        .child(style::icon(
+                            "loop",
+                            14.,
+                            if self.project.loop_enabled {
+                                tok::ACCENT_TEXT
+                            } else {
+                                tok::TEXT
+                            },
+                        ))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.edit(None, cx, |p| p.loop_enabled = !p.loop_enabled)
+                        })),
+                    )
+                    .child(
+                        style::tbtn_lit(
+                            "metro",
+                            if self.project.metronome {
+                                Lit::Accent
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .child(style::icon(
+                            "metro",
+                            14.,
+                            if self.project.metronome {
+                                tok::ACCENT_TEXT
+                            } else {
+                                tok::TEXT
+                            },
+                        ))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.edit(None, cx, |p| p.metronome = !p.metronome)
+                        })),
+                    ),
+            )
+            // pattern selector
+            .child(
+                style::tb_group(false)
+                    .child(
+                        style::tbtn_small("pat-prev")
+                            .child("‹")
+                            .on_click(step_pattern(-1)),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .child(
+                                style::select_box("pat-select", pat_name).on_click(cx.listener(
+                                    |this, _, _, cx| {
+                                        this.open_menu = Some(Menu::Pattern);
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                            .when(pat_open, |d| d.child(self.pattern_popup(cx))),
+                    )
+                    .child(
+                        style::tbtn_small("pat-menu")
+                            .child("▾")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.open_menu = Some(Menu::Pattern);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        style::tbtn_small("pat-next")
+                            .child("›")
+                            .on_click(step_pattern(1)),
+                    )
+                    .child(
+                        style::tbtn_small("pat-new")
+                            .child(style::icon("plus", 11., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.run_menu(MenuAction::NewPattern, w, cx)
+                            })),
+                    )
+                    .child(
+                        style::tbtn_small("pat-clone")
+                            .child(style::icon("copy", 11., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.run_menu(MenuAction::ClonePattern, w, cx)
+                            })),
+                    )
+                    .child(
+                        style::tbtn("add-channel")
+                            .child(format!("+ {}", self.tr("Channel")))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.preset_menu = !this.preset_menu;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            // master meter + volume
+            .child(
+                style::tb_group(false)
+                    .child(
+                        div()
+                            .id("meter-button")
+                            .rounded(px(4.))
+                            .cursor_pointer()
+                            .when(self.show_analyzer, |d| {
+                                d.border_1().border_color(rgb(tok::ACCENT))
+                            })
+                            .child(style::master_meter(self.peak))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_analyzer = !this.show_analyzer;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        style::knob(
+                            "master",
+                            28.,
+                            (self.project.master_gain / 1.25) as f32,
+                            Some(self.tr("Master")),
+                            format!("{}%", (self.project.master_gain * 100.).round()).into(),
+                        )
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            Self::drag_value(ValueTarget::MasterGain, 0.005, 0.0, 1.25, cx),
+                        ),
+                    ),
+            )
+            .child(div().flex_1().min_w(px(4.)))
+            .child(
+                style::tb_group(false)
+                    .child(
+                        style::tbtn_flat("undo")
+                            .when(!self.history.can_undo(), |b| b.opacity(0.45))
+                            .child(style::icon("undo", 13., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| this.undo(&Undo, w, cx))),
+                    )
+                    .child(
+                        style::tbtn_flat("redo")
+                            .when(!self.history.can_redo(), |b| b.opacity(0.45))
+                            .child(style::icon("redo", 13., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| this.redo(&Redo, w, cx))),
+                    ),
+            )
+            .child(
+                style::tb_group(false)
+                    .child(
+                        style::tbtn("save")
+                            .child(style::icon("save", 13., tok::TEXT))
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.save_project_as(&SaveProjectAs, w, cx)
+                            })),
+                    )
+                    .child(
+                        style::tbtn_lit(
+                            "export",
+                            if self.exporting {
+                                Lit::Accent
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .child(style::icon("download", 13., tok::TEXT))
+                        .child(self.tr("Bounce"))
+                        .on_click(
+                            cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx)),
+                        ),
+                    )
+                    .child(
+                        style::tbtn_lit(
+                            "browser",
+                            if self.show_browser {
+                                Lit::Accent
+                            } else {
+                                Lit::Off
+                            },
+                        )
+                        .child(style::icon(
+                            "folder",
+                            13.,
+                            if self.show_browser {
+                                tok::ACCENT_TEXT
+                            } else {
+                                tok::TEXT
+                            },
+                        ))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.show_browser = !this.show_browser;
+                            cx.notify();
+                        })),
+                    )
+                    .child(
+                        style::tbtn("settings")
+                            .child(style::icon("gear", 13., tok::TEXT))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_settings = true;
+                                cx.notify();
+                            })),
+                    )
+                    .child(style::tbtn("help").child(style::icon("help", 13., tok::TEXT))),
+            )
+            .child(style::chip("GPL-3.0"))
+    }
+
+    fn pattern_popup(&self, cx: &Context<Self>) -> AnyElement {
+        deferred(
+            anchored().child(
+                div()
+                    .id("pattern-popup")
+                    .mt(px(28.))
+                    .min_w(px(170.))
+                    .py(px(4.))
+                    .rounded(px(5.))
+                    .border_1()
+                    .border_color(rgb(tok::BORDER))
+                    .bg(rgb(tok::PANEL2))
+                    .shadow_lg()
+                    .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                        this.open_menu = None;
+                        cx.notify();
+                    }))
+                    .children(self.project.patterns.iter().enumerate().map(|(i, p)| {
+                        let id = p.id.clone();
+                        let on = p.id == self.project.current_pattern;
+                        div()
+                            .id(SharedString::from(format!("pick-{}", p.id)))
+                            .px(px(10.))
+                            .py(px(4.))
+                            .text_size(px(11.))
+                            .cursor_pointer()
+                            .when(on, |d| d.text_color(rgb(tok::ACCENT)))
+                            .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                            .child(format!("{}. {}", i + 1, p.name))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.project.current_pattern = id.clone();
+                                this.open_menu = None;
+                                cx.notify();
+                            }))
+                    }))
+                    .child(div().my(px(3.)).h(px(1.)).bg(rgb(tok::BORDER)))
+                    .children(self.menu_items(Menu::Pattern).into_iter().map(
+                        |(label, _, action)| {
+                            div()
+                                .id(label)
+                                .px(px(10.))
+                                .py(px(4.))
+                                .text_size(px(11.))
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(tok::ACCENT)).text_color(rgb(tok::ACCENT_TEXT)))
+                                .child(self.tr(label))
+                                .on_click(
+                                    cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
+                                )
+                        },
+                    )),
+            ),
+        )
+        .with_priority(1)
+        .into_any_element()
+    }
+
+    /// `.tabs` over the main workspace.
+    fn render_tabs(&self, cx: &Context<Self>) -> impl IntoElement {
+        let tabs: [(Tab, &'static str, Option<&'static str>, &'static str); 6] = [
+            (Tab::Playlist, "Playlist", Some("F5"), "grid"),
+            (Tab::PianoRoll, "Piano roll", Some("F7"), "piano"),
+            (Tab::Mixer, "Mixer", Some("F9"), "mixer"),
+            (Tab::Session, "Session", None, "grid"),
+            (Tab::History, "History", None, "grid"),
+            (Tab::Changelog, "Changelog", None, "wave"),
+        ];
+        div()
+            .flex()
+            .flex_none()
+            .items_end()
+            .gap(px(2.))
+            .px(px(5.))
+            .pt(px(3.))
+            .bg(rgb(tok::PANEL2))
+            .border_b_1()
+            .border_color(rgb(tok::BORDER))
+            .children(tabs.into_iter().map(|(tab, label, key, icon)| {
+                let active = self.tab == tab;
+                div()
+                    .id(SharedString::from(format!("tab-{label}")))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .px(px(14.))
+                    .py(px(5.))
+                    .mb(px(-1.))
+                    .text_size(px(11.))
+                    .rounded_t(px(5.))
+                    .border_1()
+                    .border_b_0()
+                    .border_color(rgb(tok::BORDER))
+                    .cursor_pointer()
+                    .bg(rgb(if active {
+                        tok::PANEL
+                    } else {
+                        style::mix(tok::PANEL2, tok::BG, 0.6)
+                    }))
+                    .text_color(rgb(if active { tok::TEXT } else { tok::DIM }))
+                    .when(active, |d| {
+                        d.font_weight(gpui::FontWeight::SEMIBOLD)
+                            .border_t_2()
+                            .border_color(rgb(tok::ACCENT))
+                    })
+                    .hover(|s| s.text_color(rgb(tok::TEXT)))
+                    .child(style::icon(
+                        icon,
+                        12.,
+                        if active { tok::TEXT } else { tok::DIM },
+                    ))
+                    .child(self.tr(label))
+                    .children(key.map(|k| {
+                        div()
+                            .text_size(px(8.5))
+                            .text_color(rgb(tok::DIM))
+                            .border_1()
+                            .border_color(rgb(tok::BORDER))
+                            .rounded(px(3.))
+                            .px(px(3.))
+                            .child(k)
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.tab = tab;
+                        cx.notify();
+                    }))
+            }))
+            .child(div().flex_1())
+            .child(
+                div()
+                    .px(px(8.))
+                    .pb(px(5.))
+                    .text_size(px(10.))
+                    .text_color(rgb(tok::TEXT))
+                    .child(format!("? {}", self.tr("tour"))),
+            )
+    }
+
+    /// `.hintbar` at the bottom of the window.
+    fn render_hint_bar(&self) -> impl IntoElement {
+        let status = if self.status.is_empty() {
+            self.tr("Welcome to OpenBeats — press Space to play.")
+        } else {
+            self.status.clone()
+        };
+        let clips = self.project.clips.len() + self.project.audio_clips.len();
+        div()
+            .h(px(24.))
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(10.))
+            .px(px(9.))
+            .bg(gpui::linear_gradient(
+                180.,
+                gpui::linear_color_stop(rgb(tok::PANEL2), 0.),
+                gpui::linear_color_stop(rgb(tok::PANEL), 1.),
+            ))
+            .border_t_1()
+            .border_color(rgb(tok::BORDER))
+            .text_size(px(10.5))
+            .text_color(rgb(tok::DIM))
+            .whitespace_nowrap()
+            .overflow_hidden()
+            .child(div().size(px(6.)).rounded_full().flex_none().bg(rgb(
+                if self.engine.is_some() {
+                    0x22c55e
+                } else {
+                    0xef4444
+                },
+            )))
+            .child(
+                div()
+                    .flex_1()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .child(status),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap(px(10.))
+                    .child(format!(
+                        "{} ch · {} pat · {} clips",
+                        self.project.channels.len(),
+                        self.project.patterns.len(),
+                        clips
+                    ))
+                    .child(if self.song_mode {
+                        self.tr("song mode")
+                    } else {
+                        self.tr("pattern mode")
+                    })
+                    .child(if self.dirty {
+                        self.tr("not saved yet")
+                    } else {
+                        self.tr("saved")
+                    }),
+            )
+    }
+
+    /// The whole window body below any banners.
+    pub fn render_shell(&self, main: AnyElement, cx: &Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .child(self.render_top_bar(cx))
+            .child(
+                // .workspace — 1 px gaps show the border colour between panes.
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_h_0()
+                    .gap(px(1.))
+                    .bg(rgb(tok::BORDER))
+                    .when(self.show_browser, |d| {
+                        d.child(
+                            div()
+                                .w(px(232.))
+                                .flex_none()
+                                .flex()
+                                .flex_col()
+                                .bg(rgb(tok::PANEL))
+                                .overflow_hidden()
+                                .child(self.render_browser(cx)),
+                        )
+                    })
+                    .child(
+                        div()
+                            .w(px(470.))
+                            .flex_none()
+                            .flex()
+                            .flex_col()
+                            .bg(rgb(tok::PANEL))
+                            .overflow_hidden()
+                            .child(self.render_rack(cx)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w(px(420.))
+                            .bg(rgb(tok::PANEL))
+                            .child(self.render_tabs(cx))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .relative()
+                                    .overflow_hidden()
+                                    .child(main),
+                            ),
+                    ),
+            )
+            .child(self.render_hint_bar())
+            .when(self.show_analyzer, |d| {
+                d.child(
+                    div()
+                        .id("analyzer-panel")
+                        .absolute()
+                        .right(px(16.))
+                        .bottom(px(44.))
+                        .w(px(440.))
+                        .rounded(px(6.))
+                        .border_1()
+                        .border_color(rgb(tok::BORDER))
+                        .bg(rgb(tok::PANEL))
+                        .shadow_lg()
+                        .occlude()
+                        .child(self.render_analyzer(cx)),
+                )
+            })
+            .when(self.show_settings, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(style::alpha(tok::BLACK, 0.55))
+                        .child(
+                            div()
+                                .id("settings-dialog")
+                                .w(px(720.))
+                                .max_h(px(620.))
+                                .overflow_y_scroll()
+                                .rounded(px(8.))
+                                .border_1()
+                                .border_color(rgb(tok::BORDER))
+                                .bg(rgb(tok::PANEL))
+                                .occlude()
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .px(px(14.))
+                                        .py(px(10.))
+                                        .border_b_1()
+                                        .border_color(rgb(tok::BORDER))
+                                        .child(
+                                            div()
+                                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                                .text_size(px(13.))
+                                                .child(self.tr("Settings")),
+                                        )
+                                        .child(
+                                            style::tbtn_flat("settings-close")
+                                                .child(style::icon("close", 13., tok::TEXT))
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.show_settings = false;
+                                                    cx.notify();
+                                                })),
+                                        ),
+                                )
+                                .child(div().p(px(14.)).child(self.render_settings(cx))),
+                        ),
+                )
+            })
+    }
+}
+
+/// What a menu entry does.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum MenuAction {
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Export,
+    Stems,
+    UndoIt,
+    RedoIt,
+    SelectAll,
+    Marker,
+    View(Tab),
+    ToggleBrowser,
+    ToggleAnalyzer,
+    Settings,
+    NewPattern,
+    ClonePattern,
+}
+
+const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");
+
+impl Studio {
+    /// The Changelog tab: CHANGELOG.md, newest release first.
+    pub fn render_changelog(&self) -> impl IntoElement {
+        let mut rows: Vec<AnyElement> = Vec::new();
+        for line in CHANGELOG.lines().map(str::trim_end) {
+            if let Some(h) = line.strip_prefix("## ") {
+                rows.push(
+                    div()
+                        .mt(px(14.))
+                        .pb(px(4.))
+                        .border_b_1()
+                        .border_color(rgb(tok::BORDER))
+                        .text_size(px(14.))
+                        .font_weight(gpui::FontWeight::BOLD)
+                        .text_color(rgb(tok::ACCENT))
+                        .child(h.replace(['[', ']'], ""))
+                        .into_any_element(),
+                );
+            } else if let Some(h) = line.strip_prefix("### ") {
+                rows.push(
+                    div()
+                        .mt(px(8.))
+                        .text_size(px(10.))
+                        .text_color(rgb(tok::DIM))
+                        .child(h.to_uppercase())
+                        .into_any_element(),
+                );
+            } else if let Some(item) = line.strip_prefix("- ") {
+                rows.push(
+                    div()
+                        .flex()
+                        .gap(px(6.))
+                        .pl(px(4.))
+                        .text_size(px(11.5))
+                        .child(div().text_color(rgb(tok::ACCENT)).child("•"))
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(item.replace("**", "").replace('`', "")),
+                        )
+                        .into_any_element(),
+                );
+            }
+        }
+        div()
+            .id("changelog")
+            .flex_1()
+            .overflow_y_scroll()
+            .px(px(18.))
+            .pb(px(18.))
+            .flex()
+            .flex_col()
+            .gap(px(3.))
+            .children(rows)
+    }
+}

@@ -2,7 +2,7 @@
 //! drag gestures shared by the editors. Each view lives in its own file as an
 //! `impl Studio` block.
 
-use super::widgets::{button, hsla, theme};
+use super::widgets::theme;
 use gpui::{
     actions, canvas, div, prelude::*, px, rgb, Bounds, Context, DispatchPhase, FocusHandle,
     MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, SharedString, Window,
@@ -52,7 +52,7 @@ actions!(
 
 pub const DEMO: &str = include_str!("../../tests/fixtures/demo.obeats");
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
     Rack,
     PianoRoll,
@@ -63,6 +63,7 @@ pub enum Tab {
     Analyzer,
     Browser,
     Settings,
+    Changelog,
 }
 
 /// A value dragged vertically (knobs, faders, tempo).
@@ -74,6 +75,7 @@ pub enum ValueTarget {
     StripPan(u32),
     MasterGain,
     Bpm,
+    Swing,
     /// Strip id, effect id, parameter key.
     EffectParam(u32, String, String),
     /// Strip id, send index.
@@ -195,6 +197,10 @@ pub struct Studio {
     pub status: SharedString,
     pub focus: FocusHandle,
     pub tab: Tab,
+    pub show_browser: bool,
+    pub show_analyzer: bool,
+    pub show_settings: bool,
+    pub open_menu: Option<super::shell::Menu>,
     pub drag: Option<Drag>,
     pub preset_menu: bool,
     /// Piano roll: highest visible pitch and the length new notes get.
@@ -281,7 +287,11 @@ impl Studio {
             peak: 0.0,
             status: SharedString::default(),
             focus: cx.focus_handle(),
-            tab: Tab::Rack,
+            tab: Tab::Playlist,
+            show_browser: true,
+            show_analyzer: false,
+            show_settings: false,
+            open_menu: None,
             drag: None,
             preset_menu: false,
             roll_top: 84,
@@ -490,7 +500,8 @@ impl Studio {
                     }
                     if let Some(engine) = &studio.engine {
                         let snap = engine.snapshot();
-                        let block = (studio.tab == Tab::Analyzer)
+                        let block = studio
+                            .show_analyzer
                             .then(|| engine.recent_master(0.4))
                             .flatten();
                         if studio.session_on {
@@ -501,7 +512,7 @@ impl Studio {
                         }
                         studio.step = snap.step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
-                        if studio.tab == Tab::Analyzer {
+                        if studio.show_analyzer {
                             studio.analyzer.tick(block);
                         }
                         if !snap.last_error.is_empty() {
@@ -785,6 +796,7 @@ impl Studio {
             ValueTarget::MasterGain => p.master_gain,
             ValueTarget::Ui(k) => self.ui_value(k),
             ValueTarget::Bpm => p.bpm,
+            ValueTarget::Swing => p.swing,
             ValueTarget::EffectParam(strip, fx, key) => p
                 .strips
                 .iter()
@@ -846,6 +858,7 @@ impl Studio {
             ValueTarget::MasterGain => p.master_gain = v,
             ValueTarget::Ui(_) => {}
             ValueTarget::Bpm => p.bpm = v.round(),
+            ValueTarget::Swing => p.swing = v,
             ValueTarget::EffectParam(strip, fx, key) => p.set_effect_param(strip, &fx, &key, v),
             ValueTarget::Send(strip, i) => p.set_send(strip, i, v),
             ValueTarget::SidechainAmount(strip) => {
@@ -1073,173 +1086,6 @@ impl Studio {
     }
 
     // ---- Chrome ----
-
-    fn tab_button(&self, tab: Tab, label: &'static str, cx: &Context<Self>) -> impl IntoElement {
-        let id = SharedString::from(format!("tab-{label}"));
-        button(id, self.tr(label), self.tab == tab).on_click(cx.listener(move |this, _, _, cx| {
-            this.tab = tab;
-            this.preset_menu = false;
-            cx.notify();
-        }))
-    }
-
-    fn top_bar(&self, cx: &Context<Self>) -> impl IntoElement {
-        let play = if self.playing {
-            self.tr("Stop")
-        } else {
-            self.tr("Play")
-        };
-        let meter = (self.peak.clamp(0.0, 1.0) * 80.0).round();
-        let master = (self.project.master_gain * 100.0).round();
-        div()
-            .id("top-bar")
-            .flex()
-            .flex_none()
-            .flex_wrap()
-            .w_full()
-            .items_center()
-            .gap_1()
-            .px_3()
-            .py_1()
-            .min_h(px(44.))
-            .bg(rgb(theme::PANEL))
-            .border_b_1()
-            .border_color(rgb(theme::BORDER))
-            .child(
-                div()
-                    .text_color(rgb(theme::ACCENT))
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .child("OpenBeats"),
-            )
-            .child(
-                button("play", play, self.playing)
-                    .on_click(cx.listener(|this, _, w, cx| this.toggle_play(&TogglePlay, w, cx))),
-            )
-            .child(
-                button(
-                    "song-mode",
-                    if self.song_mode {
-                        self.tr("Song")
-                    } else {
-                        self.tr("Pattern")
-                    },
-                    self.song_mode,
-                )
-                .on_click(
-                    cx.listener(|this, _, w, cx| this.toggle_song_mode(&ToggleSongMode, w, cx)),
-                ),
-            )
-            .child(
-                div()
-                    .id("bpm")
-                    .px_2()
-                    .py(px(3.))
-                    .rounded_sm()
-                    .bg(rgb(theme::RAISED))
-                    .cursor_ns_resize()
-                    .child(format!("{} {}", self.project.bpm, self.tr("BPM")))
-                    .on_mouse_down(
-                        gpui::MouseButton::Left,
-                        cx.listener(|this, ev: &gpui::MouseDownEvent, _, _| {
-                            this.start_value_drag(
-                                ValueTarget::Bpm,
-                                f32::from(ev.position.y),
-                                0.5,
-                                40.0,
-                                240.0,
-                            )
-                        }),
-                    ),
-            )
-            .child(
-                div()
-                    .id("master")
-                    .px_2()
-                    .py(px(3.))
-                    .rounded_sm()
-                    .bg(rgb(theme::RAISED))
-                    .cursor_ns_resize()
-                    .child(format!("{} {master}%", self.tr("Master")))
-                    .on_mouse_down(
-                        gpui::MouseButton::Left,
-                        cx.listener(|this, ev: &gpui::MouseDownEvent, _, _| {
-                            this.start_value_drag(
-                                ValueTarget::MasterGain,
-                                f32::from(ev.position.y),
-                                0.005,
-                                0.0,
-                                1.25,
-                            )
-                        }),
-                    ),
-            )
-            .child(
-                div()
-                    .w(px(80.))
-                    .h(px(6.))
-                    .rounded_sm()
-                    .bg(rgb(theme::STEP_OFF))
-                    .child(
-                        div()
-                            .h_full()
-                            .rounded_sm()
-                            .w(px(meter))
-                            .bg(rgb(if self.peak > 0.98 {
-                                theme::WARN
-                            } else {
-                                theme::GOOD
-                            })),
-                    ),
-            )
-            .child(div().w(px(12.)))
-            .child(self.tab_button(Tab::Playlist, "Playlist", cx))
-            .child(self.tab_button(Tab::Rack, "Channel rack", cx))
-            .child(self.tab_button(Tab::PianoRoll, "Piano roll", cx))
-            .child(self.tab_button(Tab::Mixer, "Mixer", cx))
-            .child(self.tab_button(Tab::Session, "Session", cx))
-            .child(self.tab_button(Tab::History, "History", cx))
-            .child(self.tab_button(Tab::Analyzer, "Analyzer", cx))
-            .child(self.tab_button(Tab::Browser, "Browser", cx))
-            .child(div().flex_1())
-            .child(
-                button("undo", self.tr("Undo"), false)
-                    .when(!self.history.can_undo(), |b| b.opacity(0.4))
-                    .on_click(cx.listener(|this, _, w, cx| this.undo(&Undo, w, cx))),
-            )
-            .child(
-                button("redo", self.tr("Redo"), false)
-                    .when(!self.history.can_redo(), |b| b.opacity(0.4))
-                    .on_click(cx.listener(|this, _, w, cx| this.redo(&Redo, w, cx))),
-            )
-            .child(
-                button("open", self.tr("Open project…"), false)
-                    .on_click(cx.listener(|this, _, w, cx| this.open_project(&OpenProject, w, cx))),
-            )
-            .child(
-                button("export", self.tr("Export"), self.exporting)
-                    .on_click(cx.listener(|this, _, w, cx| this.export_audio(&ExportAudio, w, cx))),
-            )
-            .child(
-                button("record", self.tr("Record"), self.recording).on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.recording = !this.recording;
-                        if !this.recording {
-                            this.finish_take(cx);
-                        }
-                        cx.notify();
-                    },
-                )),
-            )
-            .child(
-                button("export-stems", self.tr("Stems"), false)
-                    .on_click(cx.listener(|this, _, _, cx| this.export_stems(cx))),
-            )
-            .child(
-                button("save", self.tr("Save"), self.dirty)
-                    .on_click(cx.listener(|this, _, w, cx| this.save_project(&SaveProject, w, cx))),
-            )
-            .child(self.tab_button(Tab::Settings, "Settings", cx))
-    }
 }
 
 fn safe_name(name: &str) -> String {
@@ -1270,22 +1116,17 @@ impl Render for Studio {
             if self.dirty { "• " } else { "" }
         ));
         let body = match self.tab {
-            Tab::Rack => self.render_rack(cx).into_any_element(),
+            Tab::Changelog => self.render_changelog().into_any_element(),
+            Tab::Rack | Tab::Browser | Tab::Analyzer | Tab::Settings => {
+                self.render_playlist(cx).into_any_element()
+            }
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
             Tab::Mixer => self.render_mixer(cx).into_any_element(),
             Tab::Session => self.render_session(cx).into_any_element(),
             Tab::History => self.render_history(cx).into_any_element(),
-            Tab::Analyzer => self.render_analyzer(cx).into_any_element(),
-            Tab::Browser => self.render_browser(cx).into_any_element(),
-            Tab::Settings => self.render_settings(cx).into_any_element(),
         };
         let weak = cx.entity().downgrade();
-        let status = if self.status.is_empty() {
-            self.tr("Ready")
-        } else {
-            self.status.clone()
-        };
         div()
             .track_focus(&self.focus)
             .key_context(if self.text_edit.is_some() {
@@ -1320,10 +1161,7 @@ impl Render for Studio {
                 this.tab = Tab::Playlist;
                 cx.notify()
             }))
-            .on_action(cx.listener(|this, _: &ShowRack, _, cx| {
-                this.tab = Tab::Rack;
-                cx.notify()
-            }))
+            .on_action(cx.listener(|_, _: &ShowRack, _, cx| cx.notify()))
             .on_action(cx.listener(|this, _: &ShowPianoRoll, _, cx| {
                 this.tab = Tab::PianoRoll;
                 cx.notify()
@@ -1338,7 +1176,7 @@ impl Render for Studio {
             .size_full()
             .bg(rgb(theme::BG))
             .text_color(rgb(theme::TEXT))
-            .text_sm()
+            .text_size(px(12.))
             // Window-wide listeners so drags keep tracking outside the editor.
             .child(
                 canvas(
@@ -1362,17 +1200,7 @@ impl Render for Studio {
                 .size_0(),
             )
             .children(self.recovery_banner(cx))
-            .child(self.top_bar(cx))
-            .child(div().flex_1().min_h_0().flex().flex_col().child(body))
-            .child(
-                div()
-                    .px_3()
-                    .py_1()
-                    .border_t_1()
-                    .border_color(rgb(theme::BORDER))
-                    .text_color(hsla(theme::MUTED))
-                    .child(status),
-            )
+            .child(self.render_shell(body, cx).into_any_element())
     }
 }
 

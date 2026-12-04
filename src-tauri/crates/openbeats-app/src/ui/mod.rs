@@ -10,5 +10,7 @@ pub mod piano_roll;
 pub mod playlist;
 pub mod rack;
 pub mod session;
+pub mod shell;
 pub mod spectral;
+pub mod style;
 pub mod widgets;
