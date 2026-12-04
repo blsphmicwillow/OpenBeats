@@ -227,6 +227,10 @@ impl Studio {
             Sep | Header => {}
             Projects => self.open_projects(cx),
             Exchange => self.open_exchange(cx),
+            FixMix => self.open_fix_mix(cx),
+            Hum => self.open_hum(cx),
+            Inspire => self.open_inspire(cx),
+            Learn => self.open_learn(cx),
             PackFolder => self.import_pack_dialog(false, cx),
             PackZip => self.import_pack_dialog(true, cx),
             Demo => self.load_demo(cx),
@@ -1180,6 +1184,10 @@ impl Studio {
             .when(self.export_draft.is_some(), |d| {
                 d.child(self.render_export(cx))
             })
+            .when(self.fix_mix.is_some(), |d| d.child(self.render_fix_mix(cx)))
+            .when(self.hum.is_some(), |d| d.child(self.render_hum(cx)))
+            .when(self.inspire.is_some(), |d| d.child(self.render_inspire(cx)))
+            .when(self.learn.is_some(), |d| d.child(self.render_learn(cx)))
             .when(self.exchange.is_some(), |d| {
                 d.child(self.render_exchange(cx))
             })
@@ -1208,6 +1216,10 @@ pub enum MenuAction {
     Header,
     Projects,
     Exchange,
+    FixMix,
+    Hum,
+    Inspire,
+    Learn,
     PackFolder,
     PackZip,
     Demo,

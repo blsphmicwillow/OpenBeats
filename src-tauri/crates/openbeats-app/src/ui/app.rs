@@ -263,6 +263,11 @@ pub struct Studio {
     pub pack_report: Option<super::exchange::PackReportView>,
     /// The Projects hub, while open.
     pub project_hub: Option<super::projects::ProjectHub>,
+    pub fix_mix: Option<super::assist::FixMix>,
+    pub hum: Option<super::assist::Hum>,
+    pub inspire: Option<super::assist::Inspire>,
+    /// The open Learn dialog's active module.
+    pub learn: Option<usize>,
     /// The workspace layout last saved or applied (checked in View).
     pub active_layout: Option<String>,
     /// A release check is running.
@@ -417,6 +422,10 @@ impl Studio {
             show_settings: false,
             show_help: false,
             project_hub: None,
+            fix_mix: None,
+            hum: None,
+            inspire: None,
+            learn: None,
             exchange: None,
             pack_report: None,
             active_layout: None,
@@ -1581,45 +1590,55 @@ impl Studio {
         cx.notify();
     }
 
+    /// Closes the topmost dialog for Escape (typed, or the ClearSelection
+    /// binding that takes the key when no text is being edited).
+    pub fn escape_dialog(&mut self, cx: &mut Context<Self>) -> bool {
+        let closed = (self.clap_editor.is_some() && {
+            self.clap_editor = None;
+            true
+        }) || (self.plugin_lib.is_some() && self.text_edit.is_none() && {
+            self.plugin_lib = None;
+            true
+        }) || (self.export_draft.is_some() && {
+            self.export_draft = None;
+            true
+        }) || (self.fix_mix.is_some() && {
+            self.fix_mix = None;
+            true
+        }) || (self.hum.is_some() && {
+            self.close_hum(cx);
+            true
+        }) || (self.inspire.is_some() && {
+            self.inspire = None;
+            true
+        }) || (self.learn.is_some() && {
+            self.learn = None;
+            true
+        }) || (self.exchange.is_some() && {
+            self.exchange = None;
+            true
+        }) || (self.pack_report.is_some() && {
+            self.pack_report = None;
+            true
+        }) || (self.project_hub.is_some() && self.text_edit.is_none() && {
+            self.project_hub = None;
+            true
+        }) || (self.show_help && {
+            self.show_help = false;
+            cx.notify();
+            true
+        });
+        if closed {
+            cx.notify();
+        }
+        closed
+    }
+
     fn text_key(&mut self, ev: &gpui::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.palette_key(ev.keystroke.key.as_str(), w, cx)
             || (self.text_edit.is_none() && self.tour_key(ev.keystroke.key.as_str(), cx))
             || self.note_key_down(ev, cx)
-            || (self.clap_editor.is_some() && ev.keystroke.key == "escape" && {
-                self.clap_editor = None;
-                true
-            })
-            || (self.plugin_lib.is_some()
-                && self.text_edit.is_none()
-                && ev.keystroke.key == "escape"
-                && {
-                    self.plugin_lib = None;
-                    true
-                })
-            || (self.export_draft.is_some() && ev.keystroke.key == "escape" && {
-                self.export_draft = None;
-                true
-            })
-            || (self.exchange.is_some() && ev.keystroke.key == "escape" && {
-                self.exchange = None;
-                true
-            })
-            || (self.pack_report.is_some() && ev.keystroke.key == "escape" && {
-                self.pack_report = None;
-                true
-            })
-            || (self.project_hub.is_some()
-                && self.text_edit.is_none()
-                && ev.keystroke.key == "escape"
-                && {
-                    self.project_hub = None;
-                    true
-                })
-            || (self.show_help && ev.keystroke.key == "escape" && {
-                self.show_help = false;
-                cx.notify();
-                true
-            })
+            || (ev.keystroke.key == "escape" && self.escape_dialog(cx))
         {
             cx.stop_propagation();
             return;

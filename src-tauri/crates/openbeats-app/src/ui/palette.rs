@@ -83,6 +83,31 @@ impl Studio {
             hint: None,
             command: Command::Menu(MenuAction::View(Tab::Changelog)),
         });
+        for (group, label, action) in [
+            (
+                "View",
+                "Learn Synthra — modules and first-song path",
+                MenuAction::Learn,
+            ),
+            (
+                "Audio",
+                "Fix My Mix — analyse the master",
+                MenuAction::FixMix,
+            ),
+            ("Audio", "Hum to Melody — record a melody", MenuAction::Hum),
+            (
+                "Audio",
+                "Inspire Me — generate a chord progression",
+                MenuAction::Inspire,
+            ),
+        ] {
+            out.push(Entry {
+                group: self.tr(group),
+                label: self.tr(label),
+                hint: None,
+                command: Command::Menu(action),
+            });
+        }
         out.push(Entry {
             group: self.tr("Transport"),
             label: self.tr("Capture the last phrase you played"),
@@ -142,6 +167,8 @@ impl Studio {
 
     pub fn run_palette(&mut self, command: Command, w: &mut Window, cx: &mut Context<Self>) {
         self.text_edit = None;
+        // Keys (Escape for a dialog the command opens) go to the studio again.
+        w.focus(&self.focus);
         match command {
             Command::Menu(a) => self.run_menu(a, w, cx),
             Command::Pattern(id) => self.edit(None, cx, |p| p.current_pattern = id),

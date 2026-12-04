@@ -1,5 +1,6 @@
 pub mod analyzer;
 pub mod app;
+pub mod assist;
 pub mod audio_input;
 pub mod audio_settings;
 pub mod automation;

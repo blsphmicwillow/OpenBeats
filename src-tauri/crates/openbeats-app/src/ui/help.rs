@@ -112,7 +112,7 @@ impl Studio {
                             .border_t_1()
                             .border_color(rgb(tok::BORDER()))
                             .bg(rgb(tok::PANEL2()))
-                            .child(f)
+                            .child(div().flex_1().min_w_0().flex().child(f))
                     })),
             )
             .into_any_element()
@@ -268,6 +268,12 @@ impl Studio {
                     .child("Press Esc to close. The tutorial replays from Help ▸ Tutorial."),
             )
             .child(div().flex_1())
+            .child(
+                style::btn_ghost("help-learn", "Learn").on_click(cx.listener(|this, _, _, cx| {
+                    this.show_help = false;
+                    this.open_learn(cx);
+                })),
+            )
             .child(
                 style::btn_primary("help-tour", "Replay the tour").on_click(cx.listener(
                     |this, _, _, cx| {

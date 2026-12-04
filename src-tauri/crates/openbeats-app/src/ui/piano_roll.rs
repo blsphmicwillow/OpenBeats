@@ -332,6 +332,9 @@ impl Studio {
     }
 
     pub fn clear_selection(&mut self, _: &ClearSelection, _: &mut Window, cx: &mut Context<Self>) {
+        if self.escape_dialog(cx) {
+            return;
+        }
         if self.show_settings || self.open_menu.is_some() || self.show_analyzer {
             self.show_settings = false;
             self.open_menu = None;

@@ -39,6 +39,8 @@ pub struct Settings {
     pub master_target: String,
     /// Named workspace layouts (View ▸ Workspace layouts).
     pub layouts: Vec<crate::library::WorkspaceLayout>,
+    /// Learn modules marked complete (`openbeats.learn.v1`).
+    pub learn_done: Vec<String>,
 }
 
 impl Default for Settings {
@@ -60,6 +62,7 @@ impl Default for Settings {
             audio_dev_mode: false,
             master_target: "none".into(),
             layouts: Vec::new(),
+            learn_done: Vec::new(),
         }
     }
 }

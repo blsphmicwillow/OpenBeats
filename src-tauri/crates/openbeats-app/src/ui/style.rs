@@ -79,6 +79,14 @@ pub fn vgrad(top: u32, bottom: u32) -> gpui::Background {
     )
 }
 
+pub fn hgrad(left: u32, right: u32) -> gpui::Background {
+    linear_gradient(
+        90.,
+        linear_color_stop(rgb(left), 0.),
+        linear_color_stop(rgb(right), 1.),
+    )
+}
+
 /// Bundled assets: the web app's icon set (src/ui/icons.tsx) as SVG files.
 pub struct Assets;
 
