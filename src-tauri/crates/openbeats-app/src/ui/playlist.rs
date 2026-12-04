@@ -15,6 +15,7 @@ use gpui::{
 use openbeats_app::media::{self, TICKS_PER_STEP};
 use openbeats_app::model::STEPS_PER_BAR;
 use openbeats_app::playback::song_steps;
+use openbeats_app::track_folders::{row_layout, PlaylistRow, FOLDER_ROW_H};
 use std::rc::Rc;
 
 /// Track header width (`HEAD`).
@@ -110,19 +111,32 @@ impl Studio {
             y - f(b.origin.y) - TOP_H + self.pl_vscroll,
         );
         let step = (lx / self.pl_zoom) as f64 + self.playlist_scroll;
-        let mut top = 0.0;
-        let mut track = 0;
-        for t in &self.project.tracks {
-            if ly < top + t.height as f32 {
-                break;
-            }
-            top += t.height as f32;
-            track += 1;
-        }
-        if track == self.project.tracks.len() {
-            track += ((ly - top) / 92.0).max(0.0) as usize;
-        }
+        let ly = ly as f64;
+        let layout = row_layout(&self.project);
+        // A folder header maps to its first member, so drags stay continuous.
+        let hit = layout
+            .iter()
+            .find(|(_, top, h)| ly < top + h)
+            .map(|(row, _, _)| match row {
+                PlaylistRow::Track { index, .. } => *index,
+                PlaylistRow::Folder { members, .. } => members.first().copied().unwrap_or(0),
+            });
+        let end = layout.last().map_or(0.0, |(_, t, h)| t + h);
+        let track = hit
+            .unwrap_or_else(|| self.project.tracks.len() + ((ly - end) / 92.0).max(0.0) as usize);
         Some((step.max(0.0), track))
+    }
+
+    /// The folder whose header row is under window `y`, if any.
+    fn folder_row_at(&self, y: f32) -> Option<String> {
+        let b = self.playlist_bounds.get();
+        let ly = (y - f(b.origin.y) - TOP_H + self.pl_vscroll) as f64;
+        row_layout(&self.project)
+            .into_iter()
+            .find_map(|(row, top, h)| match row {
+                PlaylistRow::Folder { folder, .. } if ly >= top && ly < top + h => Some(folder.id),
+                _ => None,
+            })
     }
 
     fn clip_at(&self, step: f64, track: usize) -> Option<(String, f64, f64)> {
@@ -334,6 +348,14 @@ impl Studio {
         let ry = y - f(b.origin.y);
         if ry < TOP_H {
             self.ruler_down(step, ry, ev, cx);
+            return;
+        }
+        if let Some(id) = self.folder_row_at(y) {
+            if ev.click_count >= 2 {
+                self.edit(None, cx, move |p| {
+                    p.update_track_folder(&id, |f| f.collapsed = !f.collapsed)
+                });
+            }
             return;
         }
         if track >= self.project.tracks.len() && ev.click_count < 2 {
@@ -728,7 +750,7 @@ impl Studio {
             },
             None => None,
         };
-        let rows = self.project.tracks.iter().enumerate().map(|(i, t)| {
+        let track_row = |i: usize, t: &openbeats_app::model::Track, folder: Option<u32>| {
             let flag = move |which: u8| {
                 cx.listener(move |this: &mut Studio, _: &gpui::ClickEvent, _, cx| {
                     this.edit(None, cx, move |p| {
@@ -747,13 +769,36 @@ impl Studio {
                 Some((e, text)) if *e == i => format!("{text}▏"),
                 _ => t.name.clone(),
             };
+            let menu_open = self.open_menu == Some(Menu::TrackHead(i));
             div()
+                .id(SharedString::from(format!("thead-{i}")))
+                .relative()
                 .flex()
                 .flex_none()
                 .gap(px(4.))
                 .px(px(5.))
                 .py(px(4.))
                 .h(px(t.height as f32))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                        this.open_menu = Some(Menu::TrackHead(i));
+                        cx.stop_propagation();
+                        cx.notify();
+                    }),
+                )
+                .when_some(folder, |d, c| {
+                    d.pl(px(9.)).child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .bottom_0()
+                            .w(px(3.))
+                            .bg(rgb(c)),
+                    )
+                })
+                .when(menu_open, |d| d.child(self.track_menu(i, cx)))
                 .bg(rgb(tok::PANEL2()))
                 .border_r_1()
                 .border_b_1()
@@ -831,7 +876,20 @@ impl Studio {
                                 ),
                         ),
                 )
-        });
+                .into_any_element()
+        };
+        let rows: Vec<gpui::AnyElement> = row_layout(&self.project)
+            .into_iter()
+            .enumerate()
+            .map(|(r, (row, _, _))| match row {
+                PlaylistRow::Track { index, folder } => track_row(
+                    index,
+                    &self.project.tracks[index],
+                    folder.map(|f| hex_color(&f.color)),
+                ),
+                PlaylistRow::Folder { folder, .. } => self.track_folder_head(r, folder, cx),
+            })
+            .collect();
         div()
             .absolute()
             .left(px(0.))
@@ -860,6 +918,20 @@ impl Studio {
             .iter()
             .map(|t| (t.height as f32, t.mute))
             .collect();
+        // Row geometry: tracks hidden in a collapsed folder have no top.
+        let mut track_top: Vec<Option<f32>> = vec![None; tracks.len()];
+        let mut folder_rows: Vec<(f32, u32, bool, Vec<usize>)> = Vec::new();
+        for (row, top, _) in row_layout(&self.project) {
+            match row {
+                PlaylistRow::Track { index, .. } => track_top[index] = Some(top as f32),
+                PlaylistRow::Folder { folder, members } => folder_rows.push((
+                    top as f32,
+                    hex_color(&folder.color),
+                    self.project.track_folder_state(&folder.id).0,
+                    members,
+                )),
+            }
+        }
         let clips: Vec<ClipBox> = self
             .project
             .clips
@@ -955,36 +1027,83 @@ impl Studio {
                                 window.with_content_mask(
                                     Some(ContentMask { bounds: lanes }),
                                     |window| {
-                                        let mut top = oy + TOP_H - vscroll;
-                                        let mut tops = Vec::with_capacity(tracks.len());
-                                        for &(th, _) in &tracks {
-                                            tops.push(top);
-                                            let mut b = (scroll / STEPS_PER_BAR as f32).floor();
-                                            while x_of(b * STEPS_PER_BAR as f32) < ox + w {
+                                        let base = oy + TOP_H - vscroll;
+                                        let tops: Vec<Option<f32>> =
+                                            track_top.iter().map(|t| t.map(|t| base + t)).collect();
+                                        let lane =
+                                            |window: &mut gpui::Window, top: f32, th: f32| {
+                                                let mut b = (scroll / STEPS_PER_BAR as f32).floor();
+                                                while x_of(b * STEPS_PER_BAR as f32) < ox + w {
+                                                    paint_rect(
+                                                        window,
+                                                        x_of(b * STEPS_PER_BAR as f32),
+                                                        top,
+                                                        1.0,
+                                                        th,
+                                                        lane_line(),
+                                                    );
+                                                    b += 1.0;
+                                                }
                                                 paint_rect(
                                                     window,
-                                                    x_of(b * STEPS_PER_BAR as f32),
-                                                    top,
+                                                    lx,
+                                                    top + th - 1.0,
+                                                    w,
                                                     1.0,
-                                                    th,
-                                                    lane_line(),
+                                                    row_line(),
                                                 );
-                                                b += 1.0;
+                                            };
+                                        for (i, &(th, _)) in tracks.iter().enumerate() {
+                                            if let Some(top) = tops[i] {
+                                                lane(window, top, th);
                                             }
+                                        }
+                                        // `.folder-lane`: a tinted row with a read-only
+                                        // overview of the members' clips.
+                                        let fh = FOLDER_ROW_H as f32;
+                                        for (ft, color, muted, members) in &folder_rows {
+                                            let top = base + ft;
                                             paint_rect(
                                                 window,
                                                 lx,
-                                                top + th - 1.0,
+                                                top,
                                                 w,
-                                                1.0,
-                                                row_line(),
+                                                fh,
+                                                style::mix(*color, tok::BG(), 0.10),
                                             );
-                                            top += th;
+                                            lane(window, top, fh);
+                                            let bh = ((fh - 10.0) / members.len().max(1) as f32)
+                                                .floor()
+                                                .max(3.0);
+                                            let fade = if *muted { 0.75 * 0.55 } else { 0.75 };
+                                            for c in &clips {
+                                                let Some(r) =
+                                                    members.iter().position(|m| *m == c.track)
+                                                else {
+                                                    continue;
+                                                };
+                                                let col = if c.wave.is_some() {
+                                                    0x4cc9f0
+                                                } else {
+                                                    c.color
+                                                };
+                                                window.paint_quad(fill(
+                                                    rect(
+                                                        x_of(c.start as f32),
+                                                        top + 3.0 + r as f32 * bh,
+                                                        (c.len as f32 * zoom).max(2.0),
+                                                        bh - 1.0,
+                                                    ),
+                                                    alpha(col, fade),
+                                                ));
+                                            }
                                         }
                                         for (at, _, _) in &markers {
                                             let x = x_of(*at);
                                             for (i, &(th, _)) in tracks.iter().enumerate() {
-                                                let y = tops[i];
+                                                let Some(y) = tops[i] else {
+                                                    continue;
+                                                };
                                                 window.paint_quad(fill(
                                                     rect(x, y, 1.0, th),
                                                     alpha(tok::ACCENT(), 0.55),
@@ -1003,6 +1122,9 @@ impl Studio {
                                             let Some(&(th, muted)) = tracks.get(c.track) else {
                                                 continue;
                                             };
+                                            let Some(Some(ctop)) = tops.get(c.track) else {
+                                                continue;
+                                            };
                                             let x = x_of(c.start as f32);
                                             let cw = (c.len as f32 * zoom).max(6.0);
                                             if x + cw < lx || x > ox + w {
@@ -1013,7 +1135,7 @@ impl Studio {
                                                 cx,
                                                 c,
                                                 x,
-                                                tops[c.track] + 3.0,
+                                                ctop + 3.0,
                                                 cw,
                                                 th - 7.0,
                                                 muted,
@@ -1202,8 +1324,9 @@ impl Studio {
                         let d = ev.delta.pixel_delta(px(24.0));
                         let (dx, dy) = (f(d.x), f(d.y));
                         let view = f(this.playlist_bounds.get().size.height) - TOP_H;
-                        let content: f32 =
-                            this.project.tracks.iter().map(|t| t.height as f32).sum();
+                        let content = row_layout(&this.project)
+                            .last()
+                            .map_or(0.0, |(_, t, h)| (t + h) as f32);
                         let max_v = (content - view + 40.0).max(0.0);
                         if ev.modifiers.shift || dx.abs() > dy.abs() || max_v <= 0.0 {
                             let delta = if dx.abs() > dy.abs() { dx } else { dy };
@@ -1422,4 +1545,323 @@ fn paint_clip(
             }
         },
     );
+}
+
+/// Track folders in the Playlist heads (`Playlist.tsx` `folderRow`, `trackMenu`).
+impl Studio {
+    /// `.folder-head`: toggle, 📁 name with member count, M and S for all members.
+    fn track_folder_head(
+        &self,
+        row: usize,
+        folder: openbeats_app::track_folders::TrackFolder,
+        cx: &Context<Self>,
+    ) -> gpui::AnyElement {
+        let color = hex_color(&folder.color);
+        let (mute, solo, count) = self.project.track_folder_state(&folder.id);
+        let id = folder.id.clone();
+        let renaming = matches!(&self.text_edit, Some(t) if t.target == TextTarget::TrackFolderName(id.clone()));
+        let shown = if renaming {
+            format!(
+                "{}▏",
+                self.text_edit.as_ref().map_or("", |t| t.text.as_str())
+            )
+        } else {
+            format!("📁 {}", folder.name)
+        };
+        let (a, b, c, d) = (id.clone(), id.clone(), id.clone(), id.clone());
+        let name = folder.name.clone();
+        let open = self.open_menu == Some(Menu::TrackFolderHead(row));
+        div()
+            .id(SharedString::from(format!("tfold-{id}")))
+            .relative()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(4.))
+            .h(px(FOLDER_ROW_H as f32))
+            .pl(px(9.))
+            .pr(px(5.))
+            .bg(rgb(style::mix(color, tok::PANEL2(), 0.16)))
+            .border_r_1()
+            .border_b_1()
+            .border_color(rgb(tok::BORDER()))
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top_0()
+                    .bottom_0()
+                    .w(px(3.))
+                    .bg(rgb(color)),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                    this.open_menu = Some(Menu::TrackFolderHead(row));
+                    cx.stop_propagation();
+                    cx.notify();
+                }),
+            )
+            .child(
+                div()
+                    .id(SharedString::from(format!("tftog-{id}")))
+                    .w(px(14.))
+                    .flex_none()
+                    .text_size(px(10.))
+                    .cursor_pointer()
+                    .child(if folder.collapsed { "▸" } else { "▾" })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let id = a.clone();
+                        this.edit(None, cx, move |p| {
+                            p.update_track_folder(&id, |f| f.collapsed = !f.collapsed)
+                        });
+                    })),
+            )
+            .child(
+                div()
+                    .id(SharedString::from(format!("tfname-{id}")))
+                    .flex()
+                    .items_baseline()
+                    .gap(px(4.))
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_size(px(11.))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .when(renaming, |d| {
+                        d.bg(rgb(tok::BG()))
+                            .border_1()
+                            .border_color(rgb(tok::ACCENT()))
+                    })
+                    .child(shown)
+                    .when(!renaming, |d| {
+                        d.child(
+                            div()
+                                .text_size(px(9.))
+                                .font_weight(gpui::FontWeight::NORMAL)
+                                .text_color(rgb(tok::DIM()))
+                                .child(count.to_string()),
+                        )
+                    })
+                    .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, _, cx| {
+                        if ev.click_count() >= 2 {
+                            this.begin_text(
+                                TextTarget::TrackFolderName(b.clone()),
+                                name.clone(),
+                                cx,
+                            );
+                        }
+                    })),
+            )
+            .child(
+                style::led(SharedString::from(format!("tfm-{id}")), "M", mute, false).on_click(
+                    cx.listener(move |this, _, _, cx| {
+                        let id = c.clone();
+                        this.edit(None, cx, move |p| {
+                            p.set_track_folder_flags(&id, Some(!mute), None)
+                        });
+                    }),
+                ),
+            )
+            .child(
+                style::led(SharedString::from(format!("tfs-{id}")), "S", solo, true).on_click(
+                    cx.listener(move |this, _, _, cx| {
+                        let id = d.clone();
+                        this.edit(None, cx, move |p| {
+                            p.set_track_folder_flags(&id, None, Some(!solo))
+                        });
+                    }),
+                ),
+            )
+            .when(open, |el| {
+                let (r, t, u) = (id.clone(), id.clone(), id.clone());
+                let name = folder.name.clone();
+                el.child(self.popup(
+                    "track-folder-menu",
+                    vec![
+                        Self::menu_row(
+                            "tfm-rename",
+                            self.tr("Rename folder"),
+                            false,
+                            cx,
+                            move |s, cx| {
+                                s.begin_text(
+                                    TextTarget::TrackFolderName(r.clone()),
+                                    name.clone(),
+                                    cx,
+                                )
+                            },
+                        ),
+                        Self::menu_row(
+                            "tfm-collapse",
+                            self.tr(if folder.collapsed {
+                                "Expand folder"
+                            } else {
+                                "Collapse folder"
+                            }),
+                            false,
+                            cx,
+                            move |s, cx| {
+                                let id = t.clone();
+                                s.edit(None, cx, move |p| {
+                                    p.update_track_folder(&id, |f| f.collapsed = !f.collapsed)
+                                })
+                            },
+                        ),
+                        Self::menu_row(
+                            "tfm-ungroup",
+                            self.tr("Ungroup"),
+                            false,
+                            cx,
+                            move |s, cx| {
+                                let id = u.clone();
+                                s.edit(None, cx, move |p| p.ungroup_track_folder(&id))
+                            },
+                        ),
+                    ],
+                    cx,
+                ))
+            })
+            .into_any_element()
+    }
+
+    /// The track head's right-click menu (`trackMenu`); the Folder submenu is
+    /// laid out inline under a heading.
+    fn track_menu(&self, i: usize, cx: &Context<Self>) -> gpui::AnyElement {
+        let n = self.project.tracks.len();
+        let folders = self.project.track_folders();
+        let current = self
+            .project
+            .tracks
+            .get(i)
+            .map(|t| openbeats_app::track_folders::folder_id(t).to_string())
+            .unwrap_or_default();
+        let color = self
+            .project
+            .tracks
+            .get(i)
+            .map(|t| t.color.clone())
+            .unwrap_or_default();
+        let track_name = self
+            .project
+            .tracks
+            .get(i)
+            .map(|t| t.name.clone())
+            .unwrap_or_default();
+        let dim = |on: bool, el: gpui::AnyElement| {
+            if on {
+                el
+            } else {
+                div().opacity(0.4).child(el).into_any_element()
+            }
+        };
+        let heading = |t: SharedString| {
+            div()
+                .px(px(10.))
+                .pt(px(5.))
+                .pb(px(2.))
+                .text_size(px(9.5))
+                .text_color(rgb(tok::DIM()))
+                .child(t.to_uppercase())
+                .into_any_element()
+        };
+        let sep = || {
+            div()
+                .my(px(3.))
+                .h(px(1.))
+                .bg(rgb(tok::BORDER()))
+                .into_any_element()
+        };
+        let mut items = vec![
+            Self::menu_row(
+                "tm-rename",
+                self.tr("Rename track"),
+                false,
+                cx,
+                move |s, cx| s.begin_text(TextTarget::TrackName(i), track_name.clone(), cx),
+            ),
+            Self::menu_row("tm-add", self.tr("Add track"), false, cx, |s, cx| {
+                s.edit(None, cx, |p| p.add_track())
+            }),
+            dim(
+                i > 0,
+                Self::menu_row("tm-up", self.tr("Move up"), false, cx, move |s, cx| {
+                    if i > 0 {
+                        s.edit(None, cx, move |p| {
+                            p.move_track(i, i - 1);
+                            p.regroup_tracks();
+                        })
+                    }
+                }),
+            ),
+            dim(
+                i + 1 < n,
+                Self::menu_row("tm-down", self.tr("Move down"), false, cx, move |s, cx| {
+                    if i + 1 < n {
+                        s.edit(None, cx, move |p| {
+                            p.move_track(i, i + 1);
+                            p.regroup_tracks();
+                        })
+                    }
+                }),
+            ),
+            sep(),
+            heading(self.tr("Folder")),
+        ];
+        let label = self
+            .trf("Folder {n}", &[("n", (folders.len() + 1).to_string())])
+            .to_string();
+        items.push(Self::menu_row(
+            "tm-newfolder",
+            self.tr("New folder with this track"),
+            false,
+            cx,
+            move |s, cx| {
+                let (label, color) = (label.clone(), color.clone());
+                s.edit(None, cx, move |p| {
+                    p.create_track_folder(&[i], &label, &color);
+                })
+            },
+        ));
+        for f in folders {
+            let id = f.id.clone();
+            let mark = if f.id == current { "✓ " } else { "" };
+            items.push(Self::menu_row(
+                SharedString::from(format!("tm-f-{}", f.id)),
+                format!("{mark}{}", f.name),
+                false,
+                cx,
+                move |s, cx| {
+                    let id = id.clone();
+                    s.edit(None, cx, move |p| p.set_track_folder(i, &id))
+                },
+            ));
+        }
+        if !current.is_empty() {
+            items.push(Self::menu_row(
+                "tm-out",
+                self.tr("Take out of folder"),
+                false,
+                cx,
+                move |s, cx| s.edit(None, cx, move |p| p.set_track_folder(i, "")),
+            ));
+        }
+        items.push(sep());
+        items.push(dim(
+            n > 1,
+            Self::menu_row(
+                "tm-delete",
+                self.tr("Delete track"),
+                true,
+                cx,
+                move |s, cx| {
+                    if n > 1 {
+                        s.edit(None, cx, move |p| p.remove_track_at(i))
+                    }
+                },
+            ),
+        ));
+        self.popup("track-menu", items, cx)
+    }
 }

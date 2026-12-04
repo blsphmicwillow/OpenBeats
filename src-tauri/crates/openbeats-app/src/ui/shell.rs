@@ -43,6 +43,8 @@ pub enum Menu {
     MxDuck,
     MxFolder,
     FolderHead(usize),
+    TrackHead(usize),
+    TrackFolderHead(usize),
     FxAdd,
     SessionSlot(usize, usize),
     SessionQuantize,

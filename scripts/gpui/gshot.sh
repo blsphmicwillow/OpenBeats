@@ -12,7 +12,7 @@ OUT=$1; shift; mkdir -p "$OUT"
 RUN=$(mktemp -d); chmod 700 "$RUN"
 BIN=${BIN:-${CARGO_TARGET_DIR:-target}/debug/openbeats-gpui}
 OB_HOME=${OB_HOME:-$RUN/home}; mkdir -p "$OB_HOME"
-pkill -f openbeats-gpui; pkill weston; pkill -f 'Xvfb :78'; sleep 1
+pkill -x openbeats-gpui; pkill weston; pkill -f 'Xvfb :78'; sleep 1
 Xvfb :78 -screen 0 1440x900x24 -extension Composite >/dev/null 2>&1 & sleep 2
 export XDG_RUNTIME_DIR=$RUN
 DISPLAY=:78 weston --backend=x11 --renderer=pixman --width=1440 --height=900 --socket=wl-ob --shell=kiosk >/dev/null 2>&1 & sleep 3
@@ -26,4 +26,4 @@ for p in "$@"; do
   else DISPLAY=:78 xdotool mousemove "$x" "$y" click --repeat "${c:-1}" --delay 80 1; fi
   sleep 2; [ -n "${n:-}" ] && DISPLAY=:78 import -window root "$OUT/$n.png"
 done
-pkill -f openbeats-gpui; pkill weston; pkill -f 'Xvfb :78'
+pkill -x openbeats-gpui; pkill weston; pkill -f 'Xvfb :78'

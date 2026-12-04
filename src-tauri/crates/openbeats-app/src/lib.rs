@@ -29,3 +29,4 @@ pub mod slicer;
 pub mod snapshots;
 pub mod stems;
 pub mod themes;
+pub mod track_folders;

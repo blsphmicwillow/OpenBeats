@@ -200,6 +200,7 @@ pub enum TextTarget {
     ThemeHex(usize),
     Palette,
     FolderName(String),
+    TrackFolderName(String),
 }
 
 pub struct TextEdit {
@@ -1371,6 +1372,14 @@ impl Studio {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
             TextTarget::Palette => {}
+            TextTarget::TrackFolderName(id) => {
+                let name = done.text.trim().to_string();
+                if !name.is_empty() {
+                    self.edit(None, cx, move |p| {
+                        p.update_track_folder(&id, |f| f.name = name)
+                    });
+                }
+            }
             TextTarget::FolderName(id) => {
                 let name = done.text.trim().to_string();
                 if !name.is_empty() {
