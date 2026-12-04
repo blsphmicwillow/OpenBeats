@@ -36,6 +36,25 @@ pub struct MixerRuntime {
     soloing: bool,
     /// Per strip: the key strip's index and the ducker it drives.
     ducks: Vec<Option<(usize, Sidechain)>>,
+    /// Song position in steps, for pan automation.
+    time: f32,
+}
+
+/// A stereo panner on a stereo signal (the Web Audio `StereoPannerNode`
+/// law): the far side folds into the near one at equal power.
+pub fn pan_stereo((left, right): (f32, f32), pan: f32) -> (f32, f32) {
+    let pan = pan.clamp(-1.0, 1.0);
+    if pan == 0.0 {
+        return (left, right);
+    }
+    let x = if pan <= 0.0 { pan + 1.0 } else { pan };
+    let angle = x * std::f32::consts::FRAC_PI_2;
+    let (gain_l, gain_r) = (angle.cos(), angle.sin());
+    if pan <= 0.0 {
+        (left + right * gain_l, right * gain_r)
+    } else {
+        (left * gain_l, right + left * gain_r)
+    }
 }
 
 const DEFAULT_RATE: f32 = 48_000.0;
@@ -149,6 +168,7 @@ impl MixerRuntime {
             master: index_of(0),
             soloing: graph.strips.iter().any(|strip| strip.solo),
             ducks: build_ducks(&graph.strips, DEFAULT_RATE),
+            time: 0.0,
         })
     }
 
@@ -182,6 +202,11 @@ impl MixerRuntime {
 
     /// The strip's post-plugin, post-delay, pre-gain signal from the last
     /// `process`; gain and mute are deliberately not applied.
+    /// Sets the song position (steps) that pan automation reads.
+    pub fn set_time(&mut self, steps: f32) {
+        self.time = steps;
+    }
+
     pub fn pre_fader(&self, index: usize) -> (f32, f32) {
         self.drys.get(index).copied().unwrap_or((0.0, 0.0))
     }
@@ -214,7 +239,11 @@ impl MixerRuntime {
             self.drys[index] = dry;
             let audible = !strip.mute && (!self.soloing || strip.solo || strip.id == 0);
             let gain = if audible { strip.gain.max(0.0) } else { 0.0 };
-            let out = (dry.0 * gain, dry.1 * gain);
+            let pan = strip
+                .pan_lane
+                .as_ref()
+                .map_or(strip.pan, |lane| lane.value_at(self.time));
+            let out = pan_stereo((dry.0 * gain, dry.1 * gain), pan);
             self.outputs[index] = out;
             self.peaks[index] = self.peaks[index].max(out.0.abs()).max(out.1.abs());
 
@@ -390,6 +419,32 @@ mod tests {
         assert_eq!(runtime.pre_fader(1), (0.4, 0.2));
         assert_eq!(runtime.strip_index(1), Some(1));
         assert_eq!(runtime.strip_index(99), None);
+    }
+
+    #[test]
+    fn strip_pan_and_pan_automation_move_the_image() {
+        use crate::automation::{AutomationLane, AutomationPoint};
+        assert_eq!(pan_stereo((0.5, 0.5), 0.0), (0.5, 0.5));
+        let hard_left = pan_stereo((0.5, 0.5), -1.0);
+        assert!((hard_left.0 - 1.0).abs() < 1e-6 && hard_left.1.abs() < 1e-6);
+        let mut graph: crate::mixer::MixerGraph = serde_json::from_value(serde_json::json!({
+            "strips": [{"id": 0}, {"id": 1, "pan": 1.0}]
+        }))
+        .unwrap();
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        let out = runtime.process(&[(0.5, 0.5)]);
+        assert!(out.0.abs() < 1e-6 && (out.1 - 1.0).abs() < 1e-6);
+        // A lane from hard left (step 0) to hard right (step 8) overrides the knob.
+        graph.strips[1].pan_lane = Some(AutomationLane::new("pan", -1.0, 1.0).with_points(vec![
+            AutomationPoint::new(0.0, 0.0),
+            AutomationPoint::new(8.0, 1.0),
+        ]));
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        runtime.set_time(0.0);
+        let start = runtime.process(&[(0.5, 0.5)]);
+        assert!(start.1.abs() < 1e-6, "{start:?}");
+        runtime.set_time(4.0);
+        assert_eq!(runtime.process(&[(0.5, 0.5)]), (0.5, 0.5));
     }
 
     #[test]

@@ -176,6 +176,8 @@ export interface PlaybackSnapshot {
         state?: number[] | null;
         parameters?: Record<number, number>;
       } | null;
+      pan: number;
+      pan_lane: NativeAutomationLaneSnapshot | null;
     }[];
   };
 }
@@ -460,6 +462,24 @@ function nativeAutomation(project: Project, mixer: number): NativeAutomationLane
   ];
 }
 
+/** Pan automation of a strip as an engine lane (steps, -1..1), or null. */
+function nativePanLane(strip: Project['strips'][number]): NativeAutomationLaneSnapshot | null {
+  const lane = strip.automation.find((candidate) => candidate.target === 'pan');
+  if (!lane || lane.points.length === 0) return null;
+  return {
+    target: 'pan',
+    default: strip.pan,
+    min: -1,
+    max: 1,
+    loop_len: null,
+    points: lane.points.map((point) => ({
+      time: point.step,
+      value: Math.max(0, Math.min(1, (point.value + 1) / 2)),
+      curve: point.curve === 'hold' ? 'hold' : point.curve === 'smooth' ? 's_curve' : 'linear',
+    })),
+  };
+}
+
 const PLAYLIST_MEDIA_EXTENSIONS = new Set([
   'wav', 'mp3', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'aif', 'aiff',
 ]);
@@ -641,6 +661,8 @@ export function buildPlaybackSnapshot(
         sidechain: strip.sidechain?.from ?? null,
         sidechain_amount: strip.sidechain?.amount ?? 0,
         clap_plugin: frozenStrips.has(strip.id) ? null : strip.clapPlugin ?? null,
+        pan: strip.pan,
+        pan_lane: nativePanLane(strip),
       })),
     },
     patterns: useClips

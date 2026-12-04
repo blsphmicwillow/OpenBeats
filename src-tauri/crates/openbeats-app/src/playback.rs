@@ -114,6 +114,30 @@ pub fn automation(project: &Project, mixer: u32) -> Vec<Value> {
     ]
 }
 
+/// Pan automation of a strip as an engine lane (steps, -1..1), or null.
+fn pan_lane(strip: &Strip) -> Value {
+    let Some(lane) = strip
+        .automation
+        .iter()
+        .find(|l| l.target == "pan" && !l.points.is_empty())
+    else {
+        return Value::Null;
+    };
+    let points: Vec<Value> = lane
+        .points
+        .iter()
+        .map(|pt| {
+            let curve = match pt.curve.as_deref() {
+                Some("hold") => "hold",
+                Some("smooth") => "s_curve",
+                _ => "linear",
+            };
+            json!({"time": pt.step, "value": ((pt.value + 1.0) / 2.0).clamp(0.0, 1.0), "curve": curve})
+        })
+        .collect();
+    json!({"target": "pan", "default": strip.pan, "min": -1, "max": 1, "loop_len": null, "points": points})
+}
+
 fn mixer_strip(strip: &Strip) -> Value {
     let sends: Vec<Value> = strip
         .sends
@@ -132,6 +156,7 @@ fn mixer_strip(strip: &Strip) -> Value {
         "sidechain": strip.sidechain.as_ref().map(|s| s.from),
         "sidechain_amount": strip.sidechain.as_ref().map(|s| s.amount).unwrap_or(0.0),
         "clap_plugin": strip.clap_plugin,
+        "pan": strip.pan, "pan_lane": pan_lane(strip),
     })
 }
 

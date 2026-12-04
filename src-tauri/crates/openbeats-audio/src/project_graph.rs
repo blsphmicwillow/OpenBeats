@@ -168,6 +168,7 @@ impl ProjectGraph {
                     }
                 }
             }
+            mixer.set_time(time);
             mixer.process(strip_frames)
         } else {
             strip_frames
@@ -313,6 +314,7 @@ mod tests {
             };
         }
         if let Some(runtime) = mixer.as_mut() {
+            runtime.set_time(time);
             runtime.process(strip_frames)
         } else {
             strip_frames

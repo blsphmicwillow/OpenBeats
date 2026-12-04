@@ -62,6 +62,12 @@ pub struct MixerStrip {
     pub sidechain_amount: f32,
     #[serde(default)]
     pub clap_plugin: Option<ClapPluginInsert>,
+    /// Stereo position, -1 (left) to 1 (right).
+    #[serde(default)]
+    pub pan: f32,
+    /// Pan automation; when present it replaces `pan` (steps on the song clock).
+    #[serde(default)]
+    pub pan_lane: Option<crate::automation::AutomationLane>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -97,6 +103,8 @@ impl MixerStrip {
             sidechain: None,
             sidechain_amount: default_duck_amount(),
             clap_plugin: None,
+            pan: 0.0,
+            pan_lane: None,
         }
     }
 }

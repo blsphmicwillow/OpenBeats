@@ -430,7 +430,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 1,
@@ -441,7 +443,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 2,
@@ -458,7 +462,9 @@
         ],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 3,
@@ -475,7 +481,9 @@
         ],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 4,
@@ -486,7 +494,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 5,
@@ -497,7 +507,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 6,
@@ -508,7 +520,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 7,
@@ -519,7 +533,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 8,
@@ -536,7 +552,9 @@
         ],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 9,
@@ -547,7 +565,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 10,
@@ -558,7 +578,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 11,
@@ -569,7 +591,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 12,
@@ -580,7 +604,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       },
       {
         "id": 13,
@@ -591,7 +617,9 @@
         "sends": [],
         "sidechain": null,
         "sidechain_amount": 0,
-        "clap_plugin": null
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
       }
     ]
   },
