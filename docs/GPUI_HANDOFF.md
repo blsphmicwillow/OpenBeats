@@ -205,7 +205,7 @@ only, swaps its executable (the old one is kept as `*.old` until the next
 launch) and restarts. The first GPUI install comes from the release assets;
 macOS builds are a bare executable until the app is bundled.
 
-1. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
+1. **CI:** the `gpui-desktop` job (latest macOS and Windows runners) was added to
    `pr.yml` but has not run yet; CI runs only on pull requests.
 2. **Cut over:** remove Tauri, React and the web build in a final PR.
 
