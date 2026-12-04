@@ -863,4 +863,13 @@ export const tr: Record<string, string> = {
   "Take out of folder": "Klasörden çıkar",
   "Ungroup": "Grubu çöz",
   "{count} tracks": "{count} parça",
+  "Collect & save with media…": "Medyayla topla ve kaydet…",
+  "Opened “{name}” with {count} media files": "“{name}” {count} medya dosyasıyla açıldı",
+  "Relink missing media ({count})…": "Eksik medyayı yeniden bağla ({count})…",
+  "Relink missing media…": "Eksik medyayı yeniden bağla…",
+  "Relinked {count} media files": "{count} medya dosyası yeniden bağlandı",
+  "Relinked {count}; {left} still missing": "{count} bağlandı; {left} hâlâ eksik",
+  "Saved with {count} media files": "{count} medya dosyasıyla kaydedildi",
+  "Saved with {count} media files; {missing} could not be found": "{count} medya dosyasıyla kaydedildi; {missing} bulunamadı",
+  "{count} media files are missing. File → Relink missing media… finds them.": "{count} medya dosyası eksik. Dosya → Eksik medyayı yeniden bağla… onları bulur.",
 };

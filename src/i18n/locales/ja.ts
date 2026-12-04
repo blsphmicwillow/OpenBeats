@@ -866,4 +866,13 @@ export const ja: Record<string, string> = {
   "Take out of folder": "フォルダーから出す",
   "Ungroup": "グループ解除",
   "{count} tracks": "{count} トラック",
+  "Collect & save with media…": "メディアごと収集して保存…",
+  "Opened “{name}” with {count} media files": "「{name}」を {count} 個のメディアファイルと一緒に開きました",
+  "Relink missing media ({count})…": "見つからないメディアを再リンク（{count}）…",
+  "Relink missing media…": "見つからないメディアを再リンク…",
+  "Relinked {count} media files": "{count} 個のメディアファイルを再リンクしました",
+  "Relinked {count}; {left} still missing": "{count} 個を再リンク、{left} 個はまだ見つかりません",
+  "Saved with {count} media files": "{count} 個のメディアファイルと一緒に保存しました",
+  "Saved with {count} media files; {missing} could not be found": "{count} 個のメディアファイルと一緒に保存しました。{missing} 個は見つかりませんでした",
+  "{count} media files are missing. File → Relink missing media… finds them.": "{count} 個のメディアファイルが見つかりません。ファイル → 見つからないメディアを再リンク… で探せます。",
 };

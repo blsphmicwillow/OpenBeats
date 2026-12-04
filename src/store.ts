@@ -76,6 +76,8 @@ import { normalizeAutomation, projectHasAutomation } from './model/automation';
 import { removeTrackAt } from './model/tracks';
 import { normalizeTrackFolders, regroupTracks } from './model/trackFolders';
 import { getSample, putSample, verifySample } from './audio/mediaStore';
+import { BUNDLE_EXTENSION, buildBundle, matchRelinks, openBundle } from './lib/projectBundle';
+import { isZip } from './lib/zipRead';
 import { buildPeaksOffThread } from './audio/waveformClient';
 import { getSampleBuffer, registerSample } from './audio/sampleLibrary';
 import { encodeFloatWav, type ClipAudio, type ClipProcess } from './audio/clipDsp';
@@ -470,6 +472,12 @@ export interface AppState {
   deleteSavedProject(id: string): void;
   saveProjectFile(): void;
   openProjectFile(file: File): Promise<void>;
+  /** Collect & Save: one .obeatspack with the project and every sample it uses. */
+  saveProjectBundle(): Promise<void>;
+  /** Media the open project points at but this computer does not have. */
+  missingMedia: MediaRef[];
+  /** Points missing media at chosen files (matched by name); returns how many were relinked. */
+  relinkMedia(files: File[]): Promise<number>;
   openProjectNative(): Promise<void>;
   exportWav(): Promise<void>;
   exportSong(opts: { format: ExportFormatId; quality: number; sampleRate: number; master: MasterTarget }): Promise<boolean>;
@@ -628,6 +636,55 @@ function offlineDecodeContext(): BaseAudioContext | null {
 }
 
 /**
+ * Decodes the open project's audio clips into the session sample library, so
+ * a reopened project plays and draws them, and records which media this
+ * computer does not have (or has with different bytes) for relinking.
+ */
+export async function loadProjectMedia(project: Project): Promise<MediaRef[]> {
+  const missing = new Map<string, MediaRef>();
+  const ctx = offlineDecodeContext();
+  const done = new Set<string>();
+  for (const clip of project.audioClips) {
+    if (done.has(clip.sample_id)) continue;
+    done.add(clip.sample_id);
+    const ref = clip.media_ref;
+    if (getSampleBuffer(clip.sample_id)) continue;
+    const bytes = await getSample(ref);
+    if (!bytes || !(await verifySample(ref, bytes))) {
+      missing.set(ref.hash, ref);
+      continue;
+    }
+    if (!ctx) continue;
+    try {
+      const buffer = await ctx.decodeAudioData(bytes.slice(0));
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+      registerSample(clip.sample_id, buffer, ref, await buildPeaksOffThread(clip.sample_id, channels));
+    } catch {
+      missing.set(ref.hash, ref);
+    }
+  }
+  for (const strip of project.strips) {
+    const ref = strip.frozen?.media_ref;
+    if (ref && !(await getSample(ref))) missing.set(ref.hash, ref);
+  }
+  const list = [...missing.values()];
+  // Only publish for the project that is still open.
+  if (useApp.getState().project === project || useApp.getState().project.audioClips === project.audioClips) {
+    useApp.setState({ missingMedia: list });
+    if (list.length) {
+      useApp
+        .getState()
+        .toast(
+          translate(useApp.getState().settings.language, '{count} media files are missing. File → Relink missing media… finds them.', {
+            count: list.length,
+          }),
+        );
+    }
+  }
+  return list;
+}
+
+/**
  * Decodes frozen media that the session has not loaded yet. A strip whose media
  * is gone from this machine plays live for this pass, with a toast, instead of
  * going silent.
@@ -758,6 +815,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
   session: emptyLive(0),
   sessionCapture: { armed: false, spans: [] },
+  missingMedia: [],
   reference: null,
   history: { past: [], future: [] },
   audioReady: false,
@@ -2353,6 +2411,7 @@ export const useApp = create<AppState>((set, get) => ({
     });
     engine.sync(project);
     get().toast(`Opened “${project.name}”`);
+    void loadProjectMedia(project);
   },
 
   deleteSavedProject(id) {
@@ -2391,10 +2450,33 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   async openProjectFile(file) {
+    const language = get().settings.language;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const raw = parsed.project ?? parsed;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let raw: unknown;
+      let collected = 0;
+      if (isZip(bytes)) {
+        const bundle = await openBundle(bytes);
+        raw = bundle.project;
+        // Media goes into this computer's store under its own hash; a file
+        // whose bytes do not match the recorded hash is left out (relinkable).
+        for (const media of bundle.media) {
+          const stored = await putSample({ bytes: media.bytes, name: media.name, mime: media.mime });
+          if (stored.hash === media.hash.toLowerCase()) collected += 1;
+        }
+        const ctx = offlineDecodeContext();
+        for (const sample of bundle.samples) {
+          try {
+            if (ctx) SAMPLE_BANK.set(sample.id, await ctx.decodeAudioData(sample.bytes.slice(0)));
+            collected += 1;
+          } catch {
+            /* an undecodable sample leaves its channel silent, as before */
+          }
+        }
+      } else {
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        raw = (parsed as { project?: unknown }).project ?? parsed;
+      }
       const project = normalizeProject(raw);
       get().stop();
       set({
@@ -2403,11 +2485,86 @@ export const useApp = create<AppState>((set, get) => ({
         transport: { ...get().transport, step: 0, anchorStep: 0 },
       });
       engine.sync(project);
-      get().toast(`Opened “${project.name}”`);
+      get().toast(
+        collected
+          ? translate(language, 'Opened “{name}” with {count} media files', { name: project.name, count: collected })
+          : `Opened “${project.name}”`,
+      );
+      void loadProjectMedia(project);
     } catch (err) {
       get().toast('That file is not a valid OpenBeats project');
       console.error(err);
     }
+  },
+
+  async saveProjectBundle() {
+    const language = get().settings.language;
+    let project: Project;
+    try {
+      project = await captureProjectPluginStates(get().project);
+    } catch (error) {
+      console.error('Could not capture CLAP plugin state', error);
+      get().toast('Could not save the project because a plugin state could not be captured');
+      return;
+    }
+    const built = await buildBundle(project, {
+      media: async (ref) => {
+        const bytes = await getSample(ref);
+        return bytes && (await verifySample(ref, bytes)) ? bytes : null;
+      },
+      sample: (id) => {
+        const buffer = SAMPLE_BANK.get(id);
+        if (!buffer) return null;
+        return {
+          sampleRate: buffer.sampleRate,
+          channels: Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)),
+        };
+      },
+    });
+    const filename = `${project.name.replace(/[^\w\- ]+/g, '').trim() || 'project'}.${BUNDLE_EXTENSION}`;
+    if (!(await saveBinaryNative(built.zip, filename))) {
+      downloadBlob(new Blob([built.zip as BlobPart], { type: 'application/zip' }), filename);
+    }
+    get().toast(
+      built.missing.length
+        ? translate(language, 'Saved with {count} media files; {missing} could not be found', {
+            count: built.media + built.samples,
+            missing: built.missing.length,
+          })
+        : translate(language, 'Saved with {count} media files', { count: built.media + built.samples }),
+    );
+  },
+
+  async relinkMedia(files) {
+    const language = get().settings.language;
+    const missing = get().missingMedia;
+    const matches = matchRelinks(missing, files);
+    const replaced = new Map<string, MediaRef>();
+    for (const [hash, file] of matches) {
+      const old = missing.find((ref) => ref.hash === hash)!;
+      const ref = await putSample({ bytes: await file.arrayBuffer(), name: old.name, mime: file.type || old.mime });
+      replaced.set(hash, ref);
+    }
+    if (replaced.size) {
+      get().patchProject((p) => {
+        for (const clip of p.audioClips) {
+          const ref = replaced.get(clip.media_ref.hash);
+          if (ref) clip.media_ref = ref;
+        }
+        for (const strip of p.strips) {
+          const ref = strip.frozen ? replaced.get(strip.frozen.media_ref.hash) : undefined;
+          if (ref && strip.frozen) strip.frozen.media_ref = ref;
+        }
+      });
+      await loadProjectMedia(get().project);
+    }
+    const left = get().missingMedia.length;
+    get().toast(
+      left
+        ? translate(language, 'Relinked {count}; {left} still missing', { count: replaced.size, left })
+        : translate(language, 'Relinked {count} media files', { count: replaced.size }),
+    );
+    return replaced.size;
   },
 
   async exportWav() {

@@ -866,4 +866,13 @@ export const zhCN: Record<string, string> = {
   "Take out of folder": "移出文件夹",
   "Ungroup": "取消编组",
   "{count} tracks": "{count} 条轨道",
+  "Collect & save with media…": "收集并连同媒体保存…",
+  "Opened “{name}” with {count} media files": "已打开“{name}”，含 {count} 个媒体文件",
+  "Relink missing media ({count})…": "重新链接缺失的媒体（{count}）…",
+  "Relink missing media…": "重新链接缺失的媒体…",
+  "Relinked {count} media files": "已重新链接 {count} 个媒体文件",
+  "Relinked {count}; {left} still missing": "已重新链接 {count} 个；仍缺 {left} 个",
+  "Saved with {count} media files": "已连同 {count} 个媒体文件保存",
+  "Saved with {count} media files; {missing} could not be found": "已连同 {count} 个媒体文件保存；{missing} 个未找到",
+  "{count} media files are missing. File → Relink missing media… finds them.": "缺少 {count} 个媒体文件。文件 → 重新链接缺失的媒体… 可以找回。",
 };

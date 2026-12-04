@@ -1,6 +1,6 @@
 import { useT } from './i18n/useT';
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
-import { finishMidiTake, handleMidiEvent, previewPitch, useApp, watchAudioTakes, watchReference } from './store';
+import { finishMidiTake, handleMidiEvent, loadProjectMedia, previewPitch, useApp, watchAudioTakes, watchReference } from './store';
 import { parseMidi } from './lib/midi';
 import { midiSupported, openMidi, type MidiConnection } from './lib/midiInput';
 import { themeById, themeVars } from './themes';
@@ -79,6 +79,12 @@ export default function App() {
     booted.current = true;
     void useApp.getState().initAudio();
   };
+
+  // The project restored at startup: decode its audio clips (and note any
+  // media this computer lacks) so it plays and draws like it did.
+  useEffect(() => {
+    void loadProjectMedia(useApp.getState().project);
+  }, []);
 
   useEffect(() => {
     const startup = useApp.getState().settings;

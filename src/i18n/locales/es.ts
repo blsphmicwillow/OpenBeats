@@ -866,4 +866,13 @@ export const es: Record<string, string> = {
   "Take out of folder": "Sacar de la carpeta",
   "Ungroup": "Desagrupar",
   "{count} tracks": "{count} pistas",
+  "Collect & save with media…": "Reunir y guardar con medios…",
+  "Opened “{name}” with {count} media files": "Se abrió «{name}» con {count} archivos de medios",
+  "Relink missing media ({count})…": "Volver a vincular medios que faltan ({count})…",
+  "Relink missing media…": "Volver a vincular medios que faltan…",
+  "Relinked {count} media files": "{count} archivos de medios vinculados de nuevo",
+  "Relinked {count}; {left} still missing": "{count} vinculados; aún faltan {left}",
+  "Saved with {count} media files": "Guardado con {count} archivos de medios",
+  "Saved with {count} media files; {missing} could not be found": "Guardado con {count} archivos de medios; no se encontraron {missing}",
+  "{count} media files are missing. File → Relink missing media… finds them.": "Faltan {count} archivos de medios. Archivo → Volver a vincular medios que faltan… los encuentra.",
 };

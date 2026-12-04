@@ -866,4 +866,13 @@ export const nl: Record<string, string> = {
   "Take out of folder": "Uit de map halen",
   "Ungroup": "Groepering opheffen",
   "{count} tracks": "{count} sporen",
+  "Collect & save with media…": "Verzamelen en opslaan met media…",
+  "Opened “{name}” with {count} media files": "“{name}” geopend met {count} mediabestanden",
+  "Relink missing media ({count})…": "Ontbrekende media opnieuw koppelen ({count})…",
+  "Relink missing media…": "Ontbrekende media opnieuw koppelen…",
+  "Relinked {count} media files": "{count} mediabestanden opnieuw gekoppeld",
+  "Relinked {count}; {left} still missing": "{count} gekoppeld; {left} ontbreken nog",
+  "Saved with {count} media files": "Opgeslagen met {count} mediabestanden",
+  "Saved with {count} media files; {missing} could not be found": "Opgeslagen met {count} mediabestanden; {missing} niet gevonden",
+  "{count} media files are missing. File → Relink missing media… finds them.": "{count} mediabestanden ontbreken. Bestand → Ontbrekende media opnieuw koppelen… vindt ze.",
 };

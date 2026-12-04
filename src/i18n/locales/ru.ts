@@ -863,4 +863,13 @@ export const ru: Record<string, string> = {
   "Take out of folder": "Убрать из папки",
   "Ungroup": "Разгруппировать",
   "{count} tracks": "Дорожек: {count}",
+  "Collect & save with media…": "Собрать и сохранить с медиа…",
+  "Opened “{name}” with {count} media files": "Открыт «{name}», медиафайлов: {count}",
+  "Relink missing media ({count})…": "Связать недостающие медиа ({count})…",
+  "Relink missing media…": "Связать недостающие медиа…",
+  "Relinked {count} media files": "Связано медиафайлов: {count}",
+  "Relinked {count}; {left} still missing": "Связано: {count}; всё ещё нет: {left}",
+  "Saved with {count} media files": "Сохранено, медиафайлов: {count}",
+  "Saved with {count} media files; {missing} could not be found": "Сохранено, медиафайлов: {count}; не найдено: {missing}",
+  "{count} media files are missing. File → Relink missing media… finds them.": "Не хватает медиафайлов: {count}. Файл → Связать недостающие медиа… найдёт их.",
 };
