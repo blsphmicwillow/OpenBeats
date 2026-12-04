@@ -439,7 +439,7 @@ jobs:
 
       - name: Model and playback parity tests
         working-directory: src-tauri/crates/openbeats-app
-        run: cargo test --locked --no-default-features
+        run: cargo test --locked --no-default-features --no-fail-fast
 
       - name: Window code compiles
         working-directory: src-tauri/crates/openbeats-app

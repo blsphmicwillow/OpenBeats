@@ -45,11 +45,14 @@ pub fn scan(roots: &[PathBuf]) -> Vec<Entry> {
                 if kind.is_dir() {
                     stack.push(path);
                 } else if is_audio(&path) && out.len() < LIMIT {
+                    // Always `/`-separated, so folders read the same everywhere.
                     let rel = dir
                         .strip_prefix(root)
                         .unwrap_or(&dir)
-                        .to_string_lossy()
-                        .into_owned();
+                        .components()
+                        .map(|c| c.as_os_str().to_string_lossy())
+                        .collect::<Vec<_>>()
+                        .join("/");
                     let folder = if rel.is_empty() {
                         label.clone()
                     } else {
