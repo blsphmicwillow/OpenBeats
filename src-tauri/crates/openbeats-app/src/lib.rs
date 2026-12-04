@@ -9,6 +9,7 @@ pub mod automation;
 pub mod browser;
 pub mod bundle;
 pub mod changelog;
+pub mod clap;
 pub mod clip_dsp;
 pub mod edit;
 pub mod effects;

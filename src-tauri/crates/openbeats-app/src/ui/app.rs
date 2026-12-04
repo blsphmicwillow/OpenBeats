@@ -87,6 +87,8 @@ pub enum ValueTarget {
     SidechainAmount(u32),
     /// Channel id and one of tone, attack, decay, release, root, stepLen.
     ChannelParam(String, &'static str),
+    /// Strip id, CLAP plugin id, parameter id.
+    ClapParam(u32, String, u32),
     /// A tool setting that is not part of the project (no undo step).
     Ui(&'static str),
 }
@@ -208,6 +210,7 @@ pub enum Drag {
 pub enum TextTarget {
     Marker(String),
     BrowserSearch,
+    PluginSearch,
     ChannelName(String),
     TrackName(usize),
     ThemeHex(usize),
@@ -251,6 +254,9 @@ pub struct Studio {
     pub show_settings: bool,
     /// The F1 manual (`HelpDialog.tsx`).
     pub show_help: bool,
+    pub clap_editor: Option<super::plugins::ClapEditor>,
+    pub plugin_lib: Option<super::plugins::PluginLib>,
+    pub plugin_catalog: Option<openbeats_app::clap::Catalog>,
     pub export_draft: Option<super::export_dialog::ExportDraft>,
     pub export_q_bounds: Rc<Cell<Bounds<Pixels>>>,
     /// Computer keys held down as notes: key → pitch.
@@ -399,6 +405,9 @@ impl Studio {
             show_analyzer: false,
             show_settings: false,
             show_help: false,
+            clap_editor: None,
+            plugin_lib: None,
+            plugin_catalog: None,
             export_draft: None,
             export_q_bounds: Rc::new(Cell::new(Bounds::default())),
             held_keys: Default::default(),
@@ -919,7 +928,7 @@ impl Studio {
     }
 
     fn write(&mut self, path: &PathBuf) {
-        let text = ProjectFile::new(self.project.clone()).to_text();
+        let text = ProjectFile::new(self.project_for_save()).to_text();
         match std::fs::write(path, text) {
             Ok(()) => {
                 self.status = format!("{} {}", self.tr("Saved"), path.display()).into();
@@ -1050,6 +1059,11 @@ impl Studio {
                 .and_then(|s| s.effects.iter().find(|e| &e.id == fx))
                 .and_then(|e| e.params.get(key).copied())
                 .unwrap_or(0.0),
+            ValueTarget::ClapParam(strip, plugin, id) => p
+                .strip_plugin(*strip)
+                .and_then(|v| openbeats_app::clap::saved_value(v, *id))
+                .or_else(|| self.clap_param(*strip, plugin, *id).map(|c| c.value))
+                .unwrap_or(0.0),
             ValueTarget::Send(strip, i) => p
                 .strips
                 .iter()
@@ -1080,6 +1094,17 @@ impl Studio {
             return;
         }
         let key = format!("{target:?}");
+        let v = match &target {
+            ValueTarget::ClapParam(strip, plugin, id) => {
+                let v = match self.clap_param(*strip, plugin, *id) {
+                    Some(c) if c.stepped => v.round(),
+                    _ => v,
+                };
+                self.push_clap_param(*strip, plugin, *id, v);
+                v
+            }
+            _ => v,
+        };
         self.edit(Some(&key), cx, move |p| match target {
             ValueTarget::ChannelGain(id) => {
                 if let Some(c) = p.channel_mut(&id) {
@@ -1107,6 +1132,9 @@ impl Studio {
             ValueTarget::Swing => p.swing = v,
             ValueTarget::EffectParam(strip, fx, key) => p.set_effect_param(strip, &fx, &key, v),
             ValueTarget::Send(strip, i) => p.set_send(strip, i, v),
+            ValueTarget::ClapParam(strip, plugin, id) => {
+                p.set_plugin_parameter(strip, &plugin, id, v)
+            }
             ValueTarget::SidechainAmount(strip) => {
                 let from = p
                     .strips
@@ -1544,6 +1572,17 @@ impl Studio {
         if self.palette_key(ev.keystroke.key.as_str(), w, cx)
             || (self.text_edit.is_none() && self.tour_key(ev.keystroke.key.as_str(), cx))
             || self.note_key_down(ev, cx)
+            || (self.clap_editor.is_some() && ev.keystroke.key == "escape" && {
+                self.clap_editor = None;
+                true
+            })
+            || (self.plugin_lib.is_some()
+                && self.text_edit.is_none()
+                && ev.keystroke.key == "escape"
+                && {
+                    self.plugin_lib = None;
+                    true
+                })
             || (self.export_draft.is_some() && ev.keystroke.key == "escape" && {
                 self.export_draft = None;
                 true
@@ -1588,6 +1627,11 @@ impl Studio {
         match done.target {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
+            TextTarget::PluginSearch => {
+                if let Some(lib) = self.plugin_lib.as_mut() {
+                    lib.query = done.text
+                }
+            }
             TextTarget::Palette => {}
             TextTarget::TrackFolderName(id) => {
                 let name = done.text.trim().to_string();

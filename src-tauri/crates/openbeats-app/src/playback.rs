@@ -469,6 +469,7 @@ pub fn song_playback(project: &Project, start_step: u32) -> Result<PlaybackProje
         PlaybackProject::from_json(&song_snapshot_json(project, start_step).to_string())?;
     crate::media::attach(&mut snapshot)?;
     attach_samples(project, &mut snapshot.channels);
+    snapshot.plugin_helper = crate::clap::helper_path();
     Ok(snapshot)
 }
 
@@ -514,5 +515,6 @@ pub fn pattern_playback(project: &Project, start_step: u32) -> Result<PlaybackPr
     let mut snapshot =
         PlaybackProject::from_json(&pattern_snapshot_json(project, start_step).to_string())?;
     attach_samples(project, &mut snapshot.channels);
+    snapshot.plugin_helper = crate::clap::helper_path();
     Ok(snapshot)
 }

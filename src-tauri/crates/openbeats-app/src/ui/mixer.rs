@@ -637,7 +637,7 @@ impl Studio {
 
     /// One labelled 30px knob with its value under it (`Knob size={30}`).
     #[allow(clippy::too_many_arguments)]
-    fn small_knob(
+    pub(crate) fn small_knob(
         &self,
         key: String,
         label: SharedString,
@@ -1067,16 +1067,22 @@ impl Studio {
                     .child(div().flex_1())
                     .child(self.freeze_controls(sid, cx)),
             )
-            .child(div().flex().flex_wrap().gap(px(8.)).children(cards).when(
-                strip.effects.is_empty(),
-                |d| {
-                    d.child(
-                        div().text_size(px(9.5)).text_color(rgb(tok::DIM())).child(
-                            self.tr("No effects on this insert yet. Add one with + Effect."),
-                        ),
-                    )
-                },
-            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(8.))
+                    .children(self.clap_card(sid, cx))
+                    .children(cards)
+                    .when(
+                        strip.effects.is_empty() && !strip.clap_plugin.is_object(),
+                        |d| {
+                            d.child(div().text_size(px(9.5)).text_color(rgb(tok::DIM())).child(
+                                self.tr("No effects on this insert yet. Add one with + Effect."),
+                            ))
+                        },
+                    ),
+            )
             .into_any_element()
     }
 }

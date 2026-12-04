@@ -16,6 +16,7 @@ type MouseHandler = Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::Ap
 #[derive(Clone, Copy, PartialEq, Debug)]
 
 pub enum Menu {
+    PluginCategory,
     ExportRate,
     ExportMaster,
     AudioOut,
@@ -149,6 +150,7 @@ impl Studio {
                 ("Session", None, View(Tab::Session)),
                 ("History", None, View(Tab::History)),
                 ("Toggle sample browser", Some("F10"), ToggleBrowser),
+                ("Plugin library…", None, Plugins),
                 ("Master analyzer", None, ToggleAnalyzer),
                 ("Mixer in its own window", None, Detach(Tab::Mixer)),
                 ("Piano roll in its own window", None, Detach(Tab::PianoRoll)),
@@ -197,6 +199,7 @@ impl Studio {
             Settings => self.show_settings = true,
             Tutorial => self.start_tour(cx),
             Manual => self.show_help = true,
+            Plugins => self.open_plugins(cx),
             Palette => self.toggle_palette(cx),
             NewPattern => self.edit(None, cx, |p| {
                 p.add_pattern();
@@ -756,6 +759,13 @@ impl Studio {
                         })),
                     )
                     .child(
+                        style::tbtn("plugins")
+                            .gap(px(5.))
+                            .child(style::icon("sliders", 13., tok::TEXT()))
+                            .when(vw >= 1600., |d| d.child(self.tr("Plugins")))
+                            .on_click(cx.listener(|this, _, _, cx| this.open_plugins(cx))),
+                    )
+                    .child(
                         style::tbtn("settings")
                             .relative()
                             .children(self.tour_probe(Spot::Settings))
@@ -1090,12 +1100,19 @@ impl Studio {
             .when(self.export_draft.is_some(), |d| {
                 d.child(self.render_export(cx))
             })
+            .when(self.plugin_lib.is_some(), |d| {
+                d.child(self.render_plugins(cx))
+            })
+            .when(self.clap_editor.is_some(), |d| {
+                d.child(self.render_clap_editor(cx))
+            })
     }
 }
 
 /// What a menu entry does.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum MenuAction {
+    Plugins,
     New,
     Open,
     Save,
