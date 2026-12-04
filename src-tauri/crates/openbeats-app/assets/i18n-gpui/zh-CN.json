@@ -178,5 +178,7 @@
   "Metronome on/off": "节拍器开/关",
   "Toggle browser": "显示/隐藏浏览器",
   "Play notes": "演奏音符",
-  "Add marker at playhead": "在播放头处添加标记"
+  "Add marker at playhead": "在播放头处添加标记",
+  "Nothing has been recorded yet — press play first.": "尚未录到任何内容——请先播放。",
+  "Saved {seconds} s to {path}": "已将 {seconds} 秒保存到 {path}"
 }

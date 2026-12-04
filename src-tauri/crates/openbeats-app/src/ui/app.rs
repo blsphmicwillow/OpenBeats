@@ -158,6 +158,8 @@ pub enum Drag {
     AutoPoint {
         id: String,
     },
+    /// The cue level slider in Settings ▸ Audio.
+    CueGain,
     /// Playlist audio clips, in steps (stored as ticks).
     AudioMove {
         id: String,
@@ -317,13 +319,17 @@ pub struct Studio {
     pub midi_learn: Option<openbeats_app::midi::Target>,
     /// Port and output device names, listed on demand in Settings.
     pub midi_ports: Vec<String>,
-    pub audio_devices: Vec<String>,
+    pub audio_devices: openbeats_audio::devices::AudioDevices,
+    /// Unsaved picks in Settings ▸ Audio: (output, input); Some(None) = default.
+    pub audio_draft: (Option<Option<String>>, Option<Option<String>>),
+    pub audio_note: Option<SharedString>,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
     /// Mixer automation lane: its target, selected point and bounds.
     pub auto_target: &'static str,
     pub auto_selected: Option<String>,
     pub auto_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub cue_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves:
         std::cell::RefCell<std::collections::HashMap<String, Rc<openbeats_app::media::Overview>>>,
     pub analyzer: super::analyzer::AnalyzerState,
@@ -437,11 +443,14 @@ impl Studio {
             step_at: Instant::now(),
             midi_learn: None,
             midi_ports: Vec::new(),
-            audio_devices: Vec::new(),
+            audio_devices: Default::default(),
+            audio_draft: (None, None),
+            audio_note: None,
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             auto_target: "volume",
             auto_selected: None,
             auto_bounds: Rc::new(Cell::new(Bounds::default())),
+            cue_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
             detached: Vec::new(),
             analyzer: Default::default(),
@@ -552,7 +561,18 @@ impl Studio {
 
     pub fn engine(&mut self) -> Result<&NativeEngine, String> {
         if self.engine.is_none() {
-            self.engine = Some(NativeEngine::start()?);
+            let (device, low) = (
+                self.settings.audio_output.clone(),
+                self.settings.low_latency,
+            );
+            // A saved device that is gone falls back to the system default.
+            let engine = match NativeEngine::start_with(device.clone(), low) {
+                Ok(e) => e,
+                Err(_) if device.is_some() => NativeEngine::start_with(None, low)?,
+                Err(e) => return Err(e),
+            };
+            engine.set_cue_gain(self.settings.cue_gain);
+            self.engine = Some(engine);
         }
         Ok(self.engine.as_ref().unwrap())
     }
@@ -1259,6 +1279,7 @@ impl Studio {
                 }
             }
             Drag::AutoPoint { id } => self.auto_drag(&id, x, y, cx),
+            Drag::CueGain => self.cue_drag(x, cx),
             Drag::StepVelocity { channel, last } => {
                 if let Some((step, vel)) = self.graph_point(x, y) {
                     // Fill every step between the last point and this one.
@@ -1387,7 +1408,10 @@ impl Studio {
     }
 
     pub(crate) fn drag_end(&mut self, cx: &mut Context<Self>) {
-        if self.drag.take().is_some() {
+        if let Some(drag) = self.drag.take() {
+            if matches!(drag, Drag::CueGain) {
+                self.save_settings();
+            }
             cx.notify();
         }
     }

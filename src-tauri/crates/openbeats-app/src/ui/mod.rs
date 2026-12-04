@@ -1,6 +1,7 @@
 pub mod analyzer;
 pub mod app;
 pub mod audio_input;
+pub mod audio_settings;
 pub mod automation;
 pub mod browser;
 pub mod clip_tools;

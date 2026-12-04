@@ -16,6 +16,8 @@ type MouseHandler = Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::Ap
 #[derive(Clone, Copy, PartialEq, Debug)]
 
 pub enum Menu {
+    AudioOut,
+    AudioIn,
     File,
     Edit,
     View,

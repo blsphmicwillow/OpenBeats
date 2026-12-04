@@ -567,7 +567,7 @@ impl Studio {
             0 => self.appearance(cx),
             1 => self.workflow(cx),
             2 => self.keyboard(),
-            3 => div().child(self.render_settings(cx)).into_any_element(),
+            3 => self.audio_tab(cx),
             _ => self.open_source(cx),
         };
         div()

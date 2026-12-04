@@ -178,5 +178,7 @@
   "Metronome on/off": "メトロノーム オン/オフ",
   "Toggle browser": "ブラウザーの表示切替",
   "Play notes": "ノートを演奏",
-  "Add marker at playhead": "再生位置にマーカーを追加"
+  "Add marker at playhead": "再生位置にマーカーを追加",
+  "Nothing has been recorded yet — press play first.": "まだ何も記録されていません。先に再生してください。",
+  "Saved {seconds} s to {path}": "{seconds} 秒を {path} に保存しました"
 }

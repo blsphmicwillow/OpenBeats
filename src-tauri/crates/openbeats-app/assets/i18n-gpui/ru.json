@@ -178,5 +178,7 @@
   "Metronome on/off": "Метроном вкл/выкл",
   "Toggle browser": "Показать/скрыть браузер",
   "Play notes": "Играть ноты",
-  "Add marker at playhead": "Добавить маркер у курсора"
+  "Add marker at playhead": "Добавить маркер у курсора",
+  "Nothing has been recorded yet — press play first.": "Пока ничего не записано — сначала нажмите воспроизведение.",
+  "Saved {seconds} s to {path}": "Сохранено {seconds} с в {path}"
 }

@@ -178,5 +178,7 @@
   "Metronome on/off": "Metronomo on/off",
   "Toggle browser": "Mostra/nascondi browser",
   "Play notes": "Suona note",
-  "Add marker at playhead": "Aggiungi marcatore alla testina"
+  "Add marker at playhead": "Aggiungi marcatore alla testina",
+  "Nothing has been recorded yet — press play first.": "Non è stato ancora registrato nulla: premi prima play.",
+  "Saved {seconds} s to {path}": "Salvati {seconds} s in {path}"
 }

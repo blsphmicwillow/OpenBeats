@@ -178,5 +178,7 @@
   "Metronome on/off": "Metronom aç/kapat",
   "Toggle browser": "Tarayıcıyı aç/kapat",
   "Play notes": "Nota çal",
-  "Add marker at playhead": "Çalma kafasına işaret ekle"
+  "Add marker at playhead": "Çalma kafasına işaret ekle",
+  "Nothing has been recorded yet — press play first.": "Henüz hiçbir şey kaydedilmedi — önce oynatın.",
+  "Saved {seconds} s to {path}": "{seconds} sn {path} konumuna kaydedildi"
 }

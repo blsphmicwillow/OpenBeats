@@ -7,9 +7,15 @@ use openbeats_app::media::{self, TICKS_PER_STEP};
 use openbeats_audio::io::InputCapture;
 
 impl Studio {
-    fn input(&mut self) -> Result<&InputCapture, String> {
+    pub(crate) fn input(&mut self) -> Result<&InputCapture, String> {
         if self.input.is_none() {
-            self.input = Some(InputCapture::start(None)?);
+            let device = self.settings.audio_input.clone();
+            let input = match InputCapture::start(device.as_deref()) {
+                Ok(i) => i,
+                Err(_) if device.is_some() => InputCapture::start(None)?,
+                Err(e) => return Err(e),
+            };
+            self.input = Some(input);
         }
         Ok(self.input.as_ref().expect("opened above"))
     }

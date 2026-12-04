@@ -178,5 +178,7 @@
   "Metronome on/off": "Metrónomo sí/no",
   "Toggle browser": "Mostrar/ocultar navegador",
   "Play notes": "Tocar notas",
-  "Add marker at playhead": "Añadir marcador en el cabezal"
+  "Add marker at playhead": "Añadir marcador en el cabezal",
+  "Nothing has been recorded yet — press play first.": "Aún no se ha grabado nada: pulsa reproducir primero.",
+  "Saved {seconds} s to {path}": "Guardados {seconds} s en {path}"
 }

@@ -23,6 +23,18 @@ pub struct Settings {
     pub autosave_minutes: u32,
     /// The guided tour was finished or skipped; it no longer starts itself.
     pub tutorial_done: bool,
+    /// Output device id (`devices::device_id`); None is the system default.
+    pub audio_output: Option<String>,
+    /// Its friendly name, shown while the device is unplugged.
+    pub audio_output_label: Option<String>,
+    /// Input device id for monitoring and audio recording.
+    pub audio_input: Option<String>,
+    /// Rebuild the stream with the device's smallest buffer.
+    pub low_latency: bool,
+    /// Level of the cue bus on outputs 3/4.
+    pub cue_gain: f32,
+    /// Show host-qualified device ids instead of friendly names.
+    pub audio_dev_mode: bool,
 }
 
 impl Default for Settings {
@@ -36,6 +48,12 @@ impl Default for Settings {
             knob_mode: "vertical".into(),
             autosave_minutes: 2,
             tutorial_done: false,
+            audio_output: None,
+            audio_output_label: None,
+            audio_input: None,
+            low_latency: false,
+            cue_gain: 1.0,
+            audio_dev_mode: false,
         }
     }
 }

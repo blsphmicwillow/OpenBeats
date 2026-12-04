@@ -31,9 +31,6 @@ pub mod theme {
     pub fn ACCENT() -> u32 {
         tok::ACCENT()
     }
-    pub fn STEP_OFF() -> u32 {
-        tok::PANEL2()
-    }
     pub fn PLAYHEAD() -> u32 {
         tok::PLAYHEAD()
     }

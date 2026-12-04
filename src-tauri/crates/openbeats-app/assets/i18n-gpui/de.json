@@ -178,5 +178,7 @@
   "Metronome on/off": "Metronom an/aus",
   "Toggle browser": "Browser ein/aus",
   "Play notes": "Noten spielen",
-  "Add marker at playhead": "Marker am Abspielkopf setzen"
+  "Add marker at playhead": "Marker am Abspielkopf setzen",
+  "Nothing has been recorded yet — press play first.": "Noch nichts aufgenommen – starte zuerst die Wiedergabe.",
+  "Saved {seconds} s to {path}": "{seconds} s gespeichert unter {path}"
 }

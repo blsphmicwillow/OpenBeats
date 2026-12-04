@@ -178,5 +178,7 @@
   "Metronome on/off": "Metronoom aan/uit",
   "Toggle browser": "Browser tonen/verbergen",
   "Play notes": "Noten spelen",
-  "Add marker at playhead": "Marker op afspeelkop toevoegen"
+  "Add marker at playhead": "Marker op afspeelkop toevoegen",
+  "Nothing has been recorded yet — press play first.": "Er is nog niets opgenomen — druk eerst op afspelen.",
+  "Saved {seconds} s to {path}": "{seconds} s opgeslagen in {path}"
 }
