@@ -76,8 +76,8 @@ Current status, next steps and known gaps: [GPUI_HANDOFF.md](GPUI_HANDOFF.md).
 | Settings, themes, keymap, audio devices | `SettingsDialog.tsx` | Done |
 | Languages (13 locales) | `src/i18n` | Done |
 | Tutorial, changelog tab, help menu, F1 manual, Suggestions & Fixes | `Tutorial.tsx`, `HelpDialog.tsx` | Done |
-| Update strip (notify-only) and PipeWire bridge warning | `UpdateBanner.tsx`, `BridgeBanner.tsx` | Done; signed in-place updates blocked (below) |
+| Update strip and PipeWire bridge warning | `UpdateBanner.tsx`, `BridgeBanner.tsx` | Done |
 | Crash recovery, autosave | `recovery.rs`, `store.ts` | Done |
-| Updater (same signed feed) | `src-tauri/src/updater` | Blocked until GPUI packages are in the feed |
+| Updater (same signing key, own feed) | `src-tauri/src/updater` | Done: `updater.rs`, `latest-gpui.json` |
 | macOS and Windows CI | `.github/workflows/pr.yml` | Jobs added (`gpui-desktop`), not yet run |
 | Remove Tauri, React and the web build | | Not started |

@@ -177,7 +177,7 @@ These match the web look unless a note says otherwise.
 - **Strip pan and pan automation** in the engine (`MixerStrip::pan`,
   `pan_lane`, Web Audio stereo-panner law).
 - **Projects hub** (Ctrl+Shift+O), workspace layouts, Reset all, Discord,
-  Check for updates with the notify-only **update strip**, the Linux
+  Check for updates with the **update strip**, the Linux
   **PipeWire bridge** strip.
 - **Import / export song** (MIDI, Ableton Live Set, REAPER) and the **pack
   import report**.
@@ -196,15 +196,18 @@ These match the web look unless a note says otherwise.
 The splash screen was removed from the web app as well; the GPUI window opens
 fast enough not to need one.
 
+**Updater (done).** `release.yml` builds the GPUI app on every platform,
+gzips the executable as `synthra-gpui-<os>-<arch>.gz` and signs it with the
+same CI secret as the Tauri packages (`tauri signer sign`). The `update-feed`
+job publishes `latest-gpui.json` to the `updates` release when all four are
+there. The app (`src/updater.rs`) checks the signature with the public key
+only, swaps its executable (the old one is kept as `*.old` until the next
+launch) and restarts. The first GPUI install comes from the release assets;
+macOS builds are a bare executable until the app is bundled.
 
-1. **Signed updater.** Blocked: the signed feed (`latest.json`, Tauri `updater`
-   plugin) only carries Tauri bundles, so a GPUI updater installing from it
-   would swap the GPUI app for the Tauri one. First publish GPUI packages in
-   `release.yml` and their own feed entries; then verify with the *public* key
-   from `tauri.conf.json` only. Never touch the private key.
-2. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
+1. **CI:** the `gpui-desktop` job (macOS 14, Windows 2022) was added to
    `pr.yml` but has not run yet; CI runs only on pull requests.
-3. **Cut over:** remove Tauri, React and the web build in a final PR.
+2. **Cut over:** remove Tauri, React and the web build in a final PR.
 
 ### Not verified here
 

@@ -38,6 +38,8 @@ gpui = { version = "0.2.2", optional = true }
 env_logger = { version = "0.11", optional = true }
 # MIDI keyboard input (the Tauri shell uses the same crate).
 midir = { version = "0.10", optional = true }
+minisign-verify = "0.2"
+base64 = "0.22"
 
 # Its own workspace while the Tauri app still ships (see docs/GPUI_PORT.md).
 [workspace]

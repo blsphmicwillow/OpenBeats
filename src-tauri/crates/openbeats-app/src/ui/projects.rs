@@ -431,12 +431,25 @@ impl Studio {
             return;
         }
         self.update_checking = true;
-        let task = cx
-            .background_executor()
-            .spawn(async { library::check_for_update(env!("CARGO_PKG_VERSION")) });
+        let task = cx.background_executor().spawn(async {
+            use openbeats_app::updater;
+            let current = env!("CARGO_PKG_VERSION");
+            let offer = updater::platform_key().and_then(|platform| {
+                let (code, body) = openbeats_app::clap::fetch(updater::FEED_URL).ok()?;
+                (code == 200).then_some(())?;
+                updater::parse_feed(&body, current, updater::app_build(), platform)
+            });
+            (library::check_for_update(current), offer)
+        });
         cx.spawn(async move |this, cx| {
-            let found = task.await;
+            let (release, offer) = task.await;
+            // A signed in-place build wins; otherwise the release page.
+            let found = offer
+                .as_ref()
+                .map(|o| (format!("{} (build {})", o.version, o.build), o.url.clone()))
+                .or(release);
             let _ = this.update(cx, |s, cx| {
+                s.offer = offer;
                 s.update_checking = false;
                 match &found {
                     Some((version, _)) => {

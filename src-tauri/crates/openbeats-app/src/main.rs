@@ -9,6 +9,7 @@ use ui::app::*;
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+    openbeats_app::updater::clean_up();
     Application::new()
         .with_assets(ui::style::Assets)
         .run(|cx: &mut App| {

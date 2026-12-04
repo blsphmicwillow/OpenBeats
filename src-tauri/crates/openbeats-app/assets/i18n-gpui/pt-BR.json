@@ -285,5 +285,6 @@
   "Add some notes before exporting MIDI": "Adicione notas antes de exportar MIDI",
   "Add some notes before exporting a REAPER project": "Adicione notas antes de exportar um projeto do REAPER",
   "Imported {count} tracks from {source}": "{count} faixas importadas de {source}",
-  "Volume and pan lanes play in the native engine and in exports.": "As faixas de volume e pan tocam no motor nativo e nas exportações."
+  "Volume and pan lanes play in the native engine and in exports.": "As faixas de volume e pan tocam no motor nativo e nas exportações.",
+  "Restart": "Reiniciar"
 }

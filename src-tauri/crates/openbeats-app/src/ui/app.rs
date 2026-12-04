@@ -280,6 +280,9 @@ pub struct Studio {
     pub active_layout: Option<String>,
     /// A release check is running.
     pub update_checking: bool,
+    /// A signed GPUI build this machine can install in place.
+    pub offer: Option<openbeats_app::updater::Offer>,
+    pub install: super::banners::Install,
     pub plugin_catalog: Option<openbeats_app::clap::Catalog>,
     pub export_draft: Option<super::export_dialog::ExportDraft>,
     pub export_q_bounds: Rc<Cell<Bounds<Pixels>>>,
@@ -441,6 +444,8 @@ impl Studio {
             pack_report: None,
             active_layout: None,
             update_checking: false,
+            offer: None,
+            install: super::banners::Install::Idle,
             clap_editor: None,
             plugin_lib: None,
             plugin_catalog: None,
@@ -1896,7 +1901,7 @@ impl Studio {
     }
 
     /// `Some(Some(text))` to write, `Some(None)` to clear, `None` for nothing.
-    fn recovery_job(&mut self) -> Option<Option<String>> {
+    pub(crate) fn recovery_job(&mut self) -> Option<Option<String>> {
         if self.recovery_offer.is_some() {
             return None;
         }

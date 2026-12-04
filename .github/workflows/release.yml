@@ -77,7 +77,9 @@ jobs:
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            src-tauri/crates/openbeats-app
 
       # Tauri v2 needs WebKitGTK 4.1, GTK 3 and the audio build headers.
       # These packages are intentionally Ubuntu-only.
@@ -399,6 +401,59 @@ jobs:
           path: updater/*
           if-no-files-found: error
 
+      # The GPUI app (docs/GPUI_PORT.md): one gzip-compressed executable per
+      # platform, signed like the Tauri packages, for its own in-place updater
+      # (latest-gpui.json). Best effort while the Tauri app still ships: a
+      # failure here never costs the Tauri installers or their feed.
+      - name: GPUI window dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        continue-on-error: true
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -o Acquire::Retries=3 \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev \
+            libfreetype6-dev libfontconfig1-dev libvulkan-dev
+
+      - name: Build and package the GPUI app
+        id: gpui
+        continue-on-error: true
+        shell: bash
+        env:
+          OPENBEATS_BUILD: ${{ github.run_number }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          target="${{ matrix.target }}"
+          case "${{ runner.os }}-${target:-native}" in
+            Linux-native) key=linux-x86_64 ;;
+            Windows-native) key=windows-x86_64 ;;
+            macOS-native) key=darwin-aarch64 ;;
+            macOS-x86_64-apple-darwin) key=darwin-x86_64 ;;
+            *) echo "::error::No GPUI feed key for this build"; exit 1 ;;
+          esac
+          cd src-tauri/crates/openbeats-app
+          target_args=()
+          if [ -n "$target" ]; then target_args=(--target "$target"); fi
+          cargo build --release --locked "${target_args[@]}"
+          exe="target/${target:+$target/}release/openbeats-gpui"
+          [ "${{ runner.os }}" = Windows ] && exe="$exe.exe"
+          mkdir -p "$GITHUB_WORKSPACE/gpui"
+          pkg="$GITHUB_WORKSPACE/gpui/synthra-gpui-$key.gz"
+          gzip -9 -c "$exe" > "$pkg"
+          if [ "${UPDATER_SIGNED:-0}" = 1 ]; then
+            (cd "$GITHUB_WORKSPACE" && npm run -s tauri -- signer sign "$pkg")
+            test -s "$pkg.sig"
+          fi
+          ls -l "$GITHUB_WORKSPACE/gpui"
+
+      - name: Upload the GPUI app
+        if: steps.gpui.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpui-${{ matrix.artifact }}
+          path: gpui/*
+          if-no-files-found: error
+
       # Everything above ships regardless of what happens below: a failed strip
       # must not cost testers their installers.
       - name: Strip bundled libva from the AppImage (best effort)
@@ -556,6 +611,27 @@ jobs:
           path: updater
           merge-multiple: true
 
+      - name: Download GPUI packages
+        if: steps.gate.outputs.publish == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: gpui-*
+          path: gpui
+          merge-multiple: true
+
+      # All four platforms or none, like latest.json; never blocks the Tauri feed.
+      - name: Build latest-gpui.json
+        id: gpuifeed
+        if: steps.gate.outputs.publish == 'true'
+        continue-on-error: true
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          node scripts/updateFeed.mjs --gpui --dir gpui --version "$version" \
+            --build "${{ github.run_number }}" --out feed-gpui \
+            --notes "Synthra $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
+          cat feed-gpui/latest-gpui.json
+
       - name: Build latest.json
         if: steps.gate.outputs.publish == 'true'
         run: |
@@ -580,7 +656,13 @@ jobs:
           fi
           gh release upload updates feed/b*-* --clobber
           gh release upload updates feed/latest.json --clobber
-          keep="$(cd feed && ls)"
+          if [ "${{ steps.gpuifeed.outcome }}" = success ]; then
+            gh release upload updates feed-gpui/b*-* --clobber
+            gh release upload updates feed-gpui/latest-gpui.json --clobber
+          else
+            echo "::warning title=GPUI feed skipped::Not every platform produced a signed GPUI package."
+          fi
+          keep="$(cd feed && ls; [ -d ../feed-gpui ] && cd ../feed-gpui && ls || true)"
           current="${{ github.run_number }}"
           oldest=$((current - 2))
           gh release view updates --json assets --jq '.assets[].name' | while read -r asset; do

@@ -285,5 +285,6 @@
   "Add some notes before exporting MIDI": "MIDI를 내보내기 전에 노트를 추가하세요",
   "Add some notes before exporting a REAPER project": "REAPER 프로젝트를 내보내기 전에 노트를 추가하세요",
   "Imported {count} tracks from {source}": "{source}에서 트랙 {count}개를 가져왔습니다",
-  "Volume and pan lanes play in the native engine and in exports.": "볼륨 및 팬 레인은 기본 엔진과 내보내기에서 재생됩니다."
+  "Volume and pan lanes play in the native engine and in exports.": "볼륨 및 팬 레인은 기본 엔진과 내보내기에서 재생됩니다.",
+  "Restart": "다시 시작"
 }

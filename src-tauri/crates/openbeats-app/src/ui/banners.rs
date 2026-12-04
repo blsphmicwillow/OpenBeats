@@ -1,13 +1,70 @@
 //! The strips under the top bar: a newer release (`ReleaseUpdateBanner` in
 //! `UpdateBanner.tsx`) and the Linux "Audio cannot reach PipeWire" warning
-//! (`BridgeBanner.tsx`). Signed in-place updates are not part of this app;
-//! "Update" opens the release page.
+//! (`BridgeBanner.tsx`). "Update" installs a signed build in place when the
+//! GPUI feed has one for this machine (see `updater.rs`), and otherwise opens
+//! the release page.
 
 use super::app::{Studio, Tab};
 use super::style::{self, tok};
 use gpui::{div, prelude::*, px, rgb, AnyElement, Context};
 
+/// Progress of an in-place update.
+#[derive(Clone, PartialEq)]
+pub enum Install {
+    Idle,
+    Downloading,
+    /// Installed; restart to run it.
+    Ready,
+}
+
 impl Studio {
+    /// Downloads, checks and installs the offered build.
+    fn start_install(&mut self, cx: &mut Context<Self>) {
+        let Some(offer) = self.offer.clone() else {
+            return;
+        };
+        if self.install != Install::Idle {
+            return;
+        }
+        self.install = Install::Downloading;
+        let task = cx.background_executor().spawn(async move {
+            let exe = openbeats_app::updater::download(&offer)?;
+            openbeats_app::updater::install(&exe)
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |s, cx| {
+                match result {
+                    Ok(()) => s.install = Install::Ready,
+                    Err(e) => {
+                        s.install = Install::Idle;
+                        s.status = e.into();
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Snapshots unsaved work (the new build offers to restore it), starts
+    /// the new build and quits this one.
+    fn restart_into_update(&mut self, cx: &mut Context<Self>) {
+        if let (Some(path), Some(Some(text))) =
+            (openbeats_app::recovery::default_path(), self.recovery_job())
+        {
+            let _ = openbeats_app::recovery::write(&path, &text);
+        }
+        match openbeats_app::updater::relaunch() {
+            Ok(()) => cx.quit(),
+            Err(e) => {
+                self.status = e.into();
+                cx.notify();
+            }
+        }
+    }
+
     /// Launch checks: a silent release check and, on Linux, the ALSA bridge.
     pub fn launch_checks(&mut self, cx: &mut Context<Self>) {
         self.check_updates(true, cx);
@@ -84,13 +141,29 @@ impl Studio {
                             }),
                         ),
                     )
-                    .child(
-                        style::btn_primary("ub-update", self.tr("Update"))
+                    .child({
+                        let label = match self.install {
+                            Install::Idle => self.tr("Update"),
+                            Install::Downloading => self.tr("Downloading…"),
+                            Install::Ready => self.tr("Restart"),
+                        };
+                        let b = style::btn_primary("ub-update", label)
                             .text_size(px(10.))
                             .px(px(7.))
-                            .py(px(3.))
-                            .on_click(cx.listener(move |_, _, _, cx| cx.open_url(&url))),
-                    )
+                            .py(px(3.));
+                        match self.install {
+                            Install::Downloading => b.opacity(0.55),
+                            Install::Ready => {
+                                b.on_click(cx.listener(|s, _, _, cx| s.restart_into_update(cx)))
+                            }
+                            Install::Idle if self.offer.is_some() => {
+                                b.on_click(cx.listener(|s, _, _, cx| s.start_install(cx)))
+                            }
+                            Install::Idle => {
+                                b.on_click(cx.listener(move |_, _, _, cx| cx.open_url(&url)))
+                            }
+                        }
+                    })
                     .child(
                         style::tbtn_flat("ub-dismiss")
                             .child("×")

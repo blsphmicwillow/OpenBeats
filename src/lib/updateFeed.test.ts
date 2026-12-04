@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // The feed builder is a CI script; its pure part is tested here with the app's tests.
-import { REQUIRED_TARGETS, buildFeed, feedAssetName } from '../../scripts/updateFeed.mjs';
+import { GPUI_TARGETS, REQUIRED_TARGETS, buildFeed, feedAssetName } from '../../scripts/updateFeed.mjs';
 
 const BASE = 'https://github.com/blsphmicwillow/OpenBeats/releases/download/updates';
 
@@ -72,5 +72,19 @@ describe('update feed', () => {
 
   it('refuses build 0', () => {
     expect(() => buildFeed(input({ build: 0 }))).toThrow(/build/);
+  });
+
+  it('builds the GPUI feed from its own four packages', () => {
+    const gpui = GPUI_TARGETS.map((target: string) => ({
+      target,
+      file: `synthra-gpui-${target}.gz`,
+      signature: `sig-${target}`,
+    }));
+    const feed = buildFeed({ version: '1.1.2', build: 9, packages: gpui, targets: GPUI_TARGETS, fallbacks: {} });
+    expect(Object.keys(feed.platforms).sort()).toEqual([...GPUI_TARGETS].sort());
+    expect(feed.platforms['linux-x86_64'].url).toMatch(/\/b9-synthra-gpui-linux-x86_64\.gz$/);
+    expect(() =>
+      buildFeed({ version: '1.1.2', build: 9, packages: gpui.slice(1), targets: GPUI_TARGETS, fallbacks: {} }),
+    ).toThrow(/missing/);
   });
 });

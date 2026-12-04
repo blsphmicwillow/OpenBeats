@@ -40,3 +40,4 @@ pub mod stems;
 pub mod step_logic;
 pub mod themes;
 pub mod track_folders;
+pub mod updater;

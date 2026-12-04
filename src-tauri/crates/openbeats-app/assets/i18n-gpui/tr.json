@@ -285,5 +285,6 @@
   "Add some notes before exporting MIDI": "MIDI dışa aktarmadan önce nota ekleyin",
   "Add some notes before exporting a REAPER project": "REAPER projesi dışa aktarmadan önce nota ekleyin",
   "Imported {count} tracks from {source}": "{source} kaynağından {count} parça içe aktarıldı",
-  "Volume and pan lanes play in the native engine and in exports.": "Ses ve pan şeritleri yerel motorda ve dışa aktarımlarda çalınır."
+  "Volume and pan lanes play in the native engine and in exports.": "Ses ve pan şeritleri yerel motorda ve dışa aktarımlarda çalınır.",
+  "Restart": "Yeniden başlat"
 }
