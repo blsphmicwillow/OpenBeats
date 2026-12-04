@@ -150,5 +150,10 @@
   "View": "视图",
   "Autosaved": "已自动保存：",
   "Releases": "发布",
-  "current": "当前"
+  "current": "当前",
+  "Bring to front": "置于前端",
+  "Dock back": "停靠回主窗口",
+  "{view} is open in its own window": "{view} 已在独立窗口中打开",
+  "Mixer in its own window": "在独立窗口中打开混音器",
+  "Piano roll in its own window": "在独立窗口中打开钢琴卷帘"
 }

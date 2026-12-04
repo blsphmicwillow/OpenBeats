@@ -3,6 +3,7 @@ pub mod app;
 pub mod audio_input;
 pub mod browser;
 pub mod clip_tools;
+pub mod detach;
 pub mod history;
 pub mod midi_input;
 pub mod mixer;

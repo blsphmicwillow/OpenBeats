@@ -150,5 +150,10 @@
   "View": "보기",
   "Autosaved": "자동 저장됨:",
   "Releases": "릴리스",
-  "current": "현재"
+  "current": "현재",
+  "Bring to front": "앞으로 가져오기",
+  "Dock back": "다시 도킹",
+  "{view} is open in its own window": "{view}이(가) 별도 창에서 열려 있습니다",
+  "Mixer in its own window": "믹서를 별도 창으로",
+  "Piano roll in its own window": "피아노 롤을 별도 창으로"
 }

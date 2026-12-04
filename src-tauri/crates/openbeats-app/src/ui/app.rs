@@ -4,8 +4,8 @@
 
 use super::widgets::theme;
 use gpui::{
-    actions, canvas, div, prelude::*, px, rgb, Bounds, Context, DispatchPhase, FocusHandle,
-    MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, SharedString, Window,
+    actions, div, prelude::*, px, rgb, Bounds, Context, FocusHandle, PathPromptOptions, Pixels,
+    Point, SharedString, Window,
 };
 use openbeats_app::history::History;
 use openbeats_app::i18n;
@@ -54,7 +54,7 @@ actions!(
 
 pub const DEMO: &str = include_str!("../../tests/fixtures/demo.obeats");
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Tab {
     PianoRoll,
     Playlist,
@@ -235,6 +235,8 @@ pub struct Studio {
     pub shift_held: bool,
     last_autosave: Instant,
     pub open_menu: Option<super::shell::Menu>,
+    /// Views shown in windows of their own.
+    pub detached: Vec<super::detach::DetachedWindow>,
     pub drag: Option<Drag>,
     pub preset_menu: bool,
     /// Piano roll: highest visible pitch and the length new notes get.
@@ -390,6 +392,7 @@ impl Studio {
             audio_devices: Vec::new(),
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
+            detached: Vec::new(),
             analyzer: Default::default(),
             selected_marker: None,
             text_edit: None,
@@ -973,7 +976,7 @@ impl Studio {
         }
     }
 
-    fn drag_move(&mut self, pos: Point<Pixels>, cx: &mut Context<Self>) {
+    pub(crate) fn drag_move(&mut self, pos: Point<Pixels>, cx: &mut Context<Self>) {
         let Some(drag) = self.drag.clone() else {
             return;
         };
@@ -1201,7 +1204,7 @@ impl Studio {
         }
     }
 
-    fn drag_end(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn drag_end(&mut self, cx: &mut Context<Self>) {
         if self.drag.take().is_some() {
             cx.notify();
         }
@@ -1246,6 +1249,9 @@ impl Render for Studio {
             if self.dirty { "• " } else { "" }
         ));
         let body = match self.tab {
+            t @ (Tab::Mixer | Tab::PianoRoll) if self.is_detached(t) => {
+                self.render_detached_placeholder(t, cx).into_any_element()
+            }
             Tab::Changelog => self.render_changelog(cx).into_any_element(),
             Tab::PianoRoll => self.render_piano_roll(cx).into_any_element(),
             Tab::Playlist => self.render_playlist(cx).into_any_element(),
@@ -1311,31 +1317,7 @@ impl Render for Studio {
             .text_size(px(12.))
             .font_family(super::style::ui_font(false))
             // Window-wide listeners so drags keep tracking outside the editor.
-            .child(
-                canvas(
-                    |_, _, _| {},
-                    move |_, _, window, _| {
-                        let w = weak.clone();
-                        window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
-                            if phase == DispatchPhase::Bubble {
-                                w.update(cx, |s, cx| {
-                                    s.shift_held = ev.modifiers.shift;
-                                    s.drag_move(ev.position, cx)
-                                })
-                                .ok();
-                            }
-                        });
-                        let w = weak.clone();
-                        window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
-                            if phase == DispatchPhase::Bubble {
-                                w.update(cx, |s, cx| s.drag_end(cx)).ok();
-                            }
-                        });
-                    },
-                )
-                .absolute()
-                .size_0(),
-            )
+            .child(super::detach::drag_tracker(weak))
             .children(self.recovery_banner(cx))
             .child(self.render_shell(body, cx).into_any_element())
     }

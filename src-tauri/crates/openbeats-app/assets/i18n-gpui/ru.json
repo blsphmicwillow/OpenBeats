@@ -150,5 +150,10 @@
   "View": "Вид",
   "Autosaved": "Автосохранено:",
   "Releases": "Релизы",
-  "current": "текущая"
+  "current": "текущая",
+  "Bring to front": "На передний план",
+  "Dock back": "Вернуть в окно",
+  "{view} is open in its own window": "{view} открыт в отдельном окне",
+  "Mixer in its own window": "Микшер в отдельном окне",
+  "Piano roll in its own window": "Пианоролл в отдельном окне"
 }

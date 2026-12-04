@@ -150,5 +150,10 @@
   "View": "Beeld",
   "Autosaved": "Automatisch opgeslagen:",
   "Releases": "Releases",
-  "current": "huidig"
+  "current": "huidig",
+  "Bring to front": "Naar voren halen",
+  "Dock back": "Terugzetten",
+  "{view} is open in its own window": "{view} staat open in een eigen venster",
+  "Mixer in its own window": "Mixer in eigen venster",
+  "Piano roll in its own window": "Pianorol in eigen venster"
 }

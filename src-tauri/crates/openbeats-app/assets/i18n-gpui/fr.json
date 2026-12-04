@@ -150,5 +150,10 @@
   "View": "Affichage",
   "Autosaved": "Enregistré automatiquement :",
   "Releases": "Versions",
-  "current": "actuelle"
+  "current": "actuelle",
+  "Bring to front": "Mettre au premier plan",
+  "Dock back": "Réancrer",
+  "{view} is open in its own window": "{view} est ouvert dans sa propre fenêtre",
+  "Mixer in its own window": "Mixeur dans sa propre fenêtre",
+  "Piano roll in its own window": "Piano roll dans sa propre fenêtre"
 }

@@ -150,5 +150,10 @@
   "View": "表示",
   "Autosaved": "自動保存しました:",
   "Releases": "リリース",
-  "current": "現在"
+  "current": "現在",
+  "Bring to front": "前面に表示",
+  "Dock back": "ドックに戻す",
+  "{view} is open in its own window": "{view} は別ウィンドウで開いています",
+  "Mixer in its own window": "ミキサーを別ウィンドウで",
+  "Piano roll in its own window": "ピアノロールを別ウィンドウで"
 }

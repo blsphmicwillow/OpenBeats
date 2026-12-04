@@ -150,5 +150,10 @@
   "View": "Vista",
   "Autosaved": "Salvataggio automatico:",
   "Releases": "Versioni",
-  "current": "attuale"
+  "current": "attuale",
+  "Bring to front": "Porta in primo piano",
+  "Dock back": "Riaggancia",
+  "{view} is open in its own window": "{view} è aperto in una finestra separata",
+  "Mixer in its own window": "Mixer in una finestra separata",
+  "Piano roll in its own window": "Piano roll in una finestra separata"
 }

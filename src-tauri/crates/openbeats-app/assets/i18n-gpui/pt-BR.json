@@ -150,5 +150,10 @@
   "View": "Exibir",
   "Autosaved": "Salvo automaticamente:",
   "Releases": "Versões",
-  "current": "atual"
+  "current": "atual",
+  "Bring to front": "Trazer para a frente",
+  "Dock back": "Reencaixar",
+  "{view} is open in its own window": "{view} está aberto em uma janela própria",
+  "Mixer in its own window": "Mixer em janela própria",
+  "Piano roll in its own window": "Piano roll em janela própria"
 }
