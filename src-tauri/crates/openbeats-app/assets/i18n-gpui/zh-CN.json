@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "正在将“{name}”分离为分轨…",
   "Folder {n}": "文件夹 {n}",
   "This folder has no strips that can be frozen": "此文件夹中没有可冻结的通道",
-  "Transport": "走带控制"
+  "Transport": "走带控制",
+  "Clear lane": "清空轨道",
+  "Click the lane to add a point": "点击轨道添加一个点",
+  "Native engine": "原生引擎",
+  "Saved, not played yet": "已保存，暂不播放",
+  "hold": "保持",
+  "linear": "线性",
+  "pan": "声像",
+  "replaces lane · tempo-synced": "替换轨道 · 随速度同步",
+  "select a point to edit its outgoing segment": "选择一个点以编辑其后的线段",
+  "smooth": "平滑",
+  "volume": "音量",
+  "point {from} → {to}": "点 {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} 个点 · {range} · {curve} 线段",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量变化会在原生引擎和导出中播放。声像轨道会随工程保存，但暂不播放。"
 }

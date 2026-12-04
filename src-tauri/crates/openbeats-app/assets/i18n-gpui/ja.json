@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "「{name}」をステムに分離中…",
   "Folder {n}": "フォルダー {n}",
   "This folder has no strips that can be frozen": "このフォルダーにはフリーズできるストリップがありません",
-  "Transport": "トランスポート"
+  "Transport": "トランスポート",
+  "Clear lane": "レーンを消去",
+  "Click the lane to add a point": "レーンをクリックしてポイントを追加",
+  "Native engine": "ネイティブエンジン",
+  "Saved, not played yet": "保存のみ、まだ再生されません",
+  "hold": "ホールド",
+  "linear": "リニア",
+  "pan": "パン",
+  "replaces lane · tempo-synced": "レーンを置き換え・テンポ同期",
+  "select a point to edit its outgoing segment": "ポイントを選んで次の区間を編集",
+  "smooth": "スムーズ",
+  "volume": "音量",
+  "point {from} → {to}": "ポイント {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} ポイント · {range} · {curve} 区間",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量の変化はネイティブエンジンと書き出しで再生されます。パンのレーンはプロジェクトに保存されますが、まだ再生されません。"
 }

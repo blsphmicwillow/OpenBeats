@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "“{name}” stem’lere ayrılıyor…",
   "Folder {n}": "Klasör {n}",
   "This folder has no strips that can be frozen": "Bu klasörde dondurulabilecek kanal yok",
-  "Transport": "Transport"
+  "Transport": "Transport",
+  "Clear lane": "Şeridi temizle",
+  "Click the lane to add a point": "Nokta eklemek için şeride tıklayın",
+  "Native engine": "Yerel motor",
+  "Saved, not played yet": "Kaydedilir, henüz çalınmaz",
+  "hold": "tut",
+  "linear": "doğrusal",
+  "pan": "pan",
+  "replaces lane · tempo-synced": "şeridi değiştirir · tempoya senkron",
+  "select a point to edit its outgoing segment": "çıkan bölümünü düzenlemek için bir nokta seçin",
+  "smooth": "yumuşak",
+  "volume": "ses",
+  "point {from} → {to}": "nokta {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} nokta · {range} · {curve} bölüm",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Ses rampaları yerel motorda ve dışa aktarımlarda çalar. Pan şeritleri projeyle kaydedilir ama henüz çalınmaz."
 }

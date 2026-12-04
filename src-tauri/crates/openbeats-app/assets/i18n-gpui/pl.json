@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "Rozdzielanie „{name}” na stemy…",
   "Folder {n}": "Folder {n}",
   "This folder has no strips that can be frozen": "Ten folder nie ma ścieżek, które można zamrozić",
-  "Transport": "Transport"
+  "Transport": "Transport",
+  "Clear lane": "Wyczyść tor",
+  "Click the lane to add a point": "Kliknij tor, aby dodać punkt",
+  "Native engine": "Silnik natywny",
+  "Saved, not played yet": "Zapisane, jeszcze nie odtwarzane",
+  "hold": "przytrzymaj",
+  "linear": "liniowy",
+  "pan": "panorama",
+  "replaces lane · tempo-synced": "zastępuje tor · zsynchronizowane z tempem",
+  "select a point to edit its outgoing segment": "wybierz punkt, aby edytować jego segment wyjściowy",
+  "smooth": "płynny",
+  "volume": "głośność",
+  "point {from} → {to}": "punkt {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} pkt · {range} · segment {curve}",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Zmiany głośności grają w silniku natywnym i w eksportach. Tory panoramy są zapisywane z projektem, ale jeszcze nie odtwarzane."
 }

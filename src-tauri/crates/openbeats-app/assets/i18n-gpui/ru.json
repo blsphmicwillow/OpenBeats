@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "Разделение «{name}» на стемы…",
   "Folder {n}": "Папка {n}",
   "This folder has no strips that can be frozen": "В этой папке нет каналов, которые можно заморозить",
-  "Transport": "Транспорт"
+  "Transport": "Транспорт",
+  "Clear lane": "Очистить дорожку",
+  "Click the lane to add a point": "Щёлкните по дорожке, чтобы добавить точку",
+  "Native engine": "Нативный движок",
+  "Saved, not played yet": "Сохраняется, но пока не воспроизводится",
+  "hold": "удержание",
+  "linear": "линейно",
+  "pan": "панорама",
+  "replaces lane · tempo-synced": "заменяет дорожку · по темпу",
+  "select a point to edit its outgoing segment": "выберите точку, чтобы изменить следующий за ней отрезок",
+  "smooth": "плавно",
+  "volume": "громкость",
+  "point {from} → {to}": "точка {from} → {to}",
+  "{count} points · {range} · {curve} segment": "точек: {count} · {range} · отрезок {curve}",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Изменения громкости звучат в нативном движке и при экспорте. Дорожки панорамы сохраняются в проекте, но пока не воспроизводятся."
 }

@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "Separando «{name}» en stems…",
   "Folder {n}": "Carpeta {n}",
   "This folder has no strips that can be frozen": "Esta carpeta no tiene canales que se puedan congelar",
-  "Transport": "Transporte"
+  "Transport": "Transporte",
+  "Clear lane": "Vaciar carril",
+  "Click the lane to add a point": "Haz clic en el carril para añadir un punto",
+  "Native engine": "Motor nativo",
+  "Saved, not played yet": "Guardado, aún no se reproduce",
+  "hold": "mantener",
+  "linear": "lineal",
+  "pan": "paneo",
+  "replaces lane · tempo-synced": "reemplaza el carril · sincronizado al tempo",
+  "select a point to edit its outgoing segment": "selecciona un punto para editar su segmento saliente",
+  "smooth": "suave",
+  "volume": "volumen",
+  "point {from} → {to}": "punto {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} puntos · {range} · segmento {curve}",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Las rampas de volumen suenan en el motor nativo y en las exportaciones. Los carriles de paneo se guardan con el proyecto, pero aún no se reproducen."
 }

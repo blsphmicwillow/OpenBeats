@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "“{name}”을(를) 스템으로 분리하는 중…",
   "Folder {n}": "폴더 {n}",
   "This folder has no strips that can be frozen": "이 폴더에는 프리즈할 수 있는 스트립이 없습니다",
-  "Transport": "트랜스포트"
+  "Transport": "트랜스포트",
+  "Clear lane": "레인 지우기",
+  "Click the lane to add a point": "레인을 클릭해 포인트 추가",
+  "Native engine": "네이티브 엔진",
+  "Saved, not played yet": "저장됨, 아직 재생되지 않음",
+  "hold": "유지",
+  "linear": "선형",
+  "pan": "팬",
+  "replaces lane · tempo-synced": "레인 대체 · 템포 동기",
+  "select a point to edit its outgoing segment": "포인트를 선택해 다음 구간을 편집",
+  "smooth": "부드럽게",
+  "volume": "볼륨",
+  "point {from} → {to}": "포인트 {from} → {to}",
+  "{count} points · {range} · {curve} segment": "포인트 {count}개 · {range} · {curve} 구간",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "볼륨 변화는 네이티브 엔진과 내보내기에서 재생됩니다. 팬 레인은 프로젝트에 저장되지만 아직 재생되지 않습니다."
 }

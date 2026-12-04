@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "„{name}“ wird in Stems zerlegt…",
   "Folder {n}": "Ordner {n}",
   "This folder has no strips that can be frozen": "Dieser Ordner hat keine Spuren, die sich einfrieren lassen",
-  "Transport": "Transport"
+  "Transport": "Transport",
+  "Clear lane": "Spur leeren",
+  "Click the lane to add a point": "Klicke in die Spur, um einen Punkt zu setzen",
+  "Native engine": "Native Engine",
+  "Saved, not played yet": "Gespeichert, noch nicht abgespielt",
+  "hold": "halten",
+  "linear": "linear",
+  "pan": "Panorama",
+  "replaces lane · tempo-synced": "ersetzt die Spur · tempo-synchron",
+  "select a point to edit its outgoing segment": "wähle einen Punkt, um sein ausgehendes Segment zu bearbeiten",
+  "smooth": "weich",
+  "volume": "Lautstärke",
+  "point {from} → {to}": "Punkt {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} Punkte · {range} · Segment {curve}",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Lautstärkeverläufe spielen in der nativen Engine und in Exporten. Pan-Spuren werden mit dem Projekt gespeichert, aber noch nicht abgespielt."
 }

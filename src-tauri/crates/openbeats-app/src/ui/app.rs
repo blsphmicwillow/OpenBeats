@@ -148,6 +148,10 @@ pub enum Drag {
         channel: String,
         last: (u32, f64),
     },
+    /// A point on the mixer automation lane.
+    AutoPoint {
+        id: String,
+    },
     /// Playlist audio clips, in steps (stored as ticks).
     AudioMove {
         id: String,
@@ -306,6 +310,10 @@ pub struct Studio {
     pub audio_devices: Vec<String>,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
+    /// Mixer automation lane: its target, selected point and bounds.
+    pub auto_target: &'static str,
+    pub auto_selected: Option<String>,
+    pub auto_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub waves:
         std::cell::RefCell<std::collections::HashMap<String, Rc<openbeats_app::media::Overview>>>,
     pub analyzer: super::analyzer::AnalyzerState,
@@ -419,6 +427,9 @@ impl Studio {
             midi_ports: Vec::new(),
             audio_devices: Vec::new(),
             graph_bounds: Rc::new(Cell::new(Bounds::default())),
+            auto_target: "volume",
+            auto_selected: None,
+            auto_bounds: Rc::new(Cell::new(Bounds::default())),
             waves: Default::default(),
             detached: Vec::new(),
             analyzer: Default::default(),
@@ -1235,6 +1246,7 @@ impl Studio {
                     self.edit(Some(&key), cx, |p| p.move_clip(&id, start, track));
                 }
             }
+            Drag::AutoPoint { id } => self.auto_drag(&id, x, y, cx),
             Drag::StepVelocity { channel, last } => {
                 if let Some((step, vel)) = self.graph_point(x, y) {
                     // Fill every step between the last point and this one.

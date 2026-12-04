@@ -159,5 +159,19 @@
   "Separating “{name}” into stems…": "“{name}” wordt in stems gesplitst…",
   "Folder {n}": "Map {n}",
   "This folder has no strips that can be frozen": "Deze map heeft geen strips die bevroren kunnen worden",
-  "Transport": "Transport"
+  "Transport": "Transport",
+  "Clear lane": "Baan wissen",
+  "Click the lane to add a point": "Klik op de baan om een punt toe te voegen",
+  "Native engine": "Native engine",
+  "Saved, not played yet": "Opgeslagen, nog niet afgespeeld",
+  "hold": "vasthouden",
+  "linear": "lineair",
+  "pan": "pan",
+  "replaces lane · tempo-synced": "vervangt de baan · tempo-gesynchroniseerd",
+  "select a point to edit its outgoing segment": "kies een punt om het uitgaande segment te bewerken",
+  "smooth": "vloeiend",
+  "volume": "volume",
+  "point {from} → {to}": "punt {from} → {to}",
+  "{count} points · {range} · {curve} segment": "{count} punten · {range} · segment {curve}",
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Volumeverlopen spelen in de native engine en in exports. Panbanen worden met het project opgeslagen maar nog niet afgespeeld."
 }

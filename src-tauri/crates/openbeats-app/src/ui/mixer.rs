@@ -632,6 +632,7 @@ impl Studio {
                     ),
             )
             .child(self.render_strip_detail(cx))
+            .child(self.render_automation(cx))
     }
 
     /// One labelled 30px knob with its value under it (`Knob size={30}`).
