@@ -29,7 +29,7 @@ sha2 = "0.10"
 # Sample packs imported as .zip files.
 # Ableton Live Sets are gzip-compressed XML.
 flate2 = "1"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 # Local time for snapshot labels.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde = { version = "1", features = ["derive"] }
