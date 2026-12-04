@@ -264,7 +264,7 @@ pub struct Studio {
     pub note_clip: Vec<NoteShape>,
     pub scale: usize,
     pub scale_root: i32,
-    /// Waveform peaks per media hash, filled on first draw.
+    /// Waveform overviews per media hash, built on first draw.
     /// Mixer strip shown in the detail panel.
     pub selected_strip: u32,
     /// History tab: snapshots and the one being compared.
@@ -287,7 +287,8 @@ pub struct Studio {
     pub audio_devices: Vec<String>,
     /// Step graph area in the channel detail, for mapping the mouse.
     pub graph_bounds: Rc<Cell<Bounds<Pixels>>>,
-    pub waves: std::cell::RefCell<std::collections::HashMap<String, Rc<Vec<f32>>>>,
+    pub waves:
+        std::cell::RefCell<std::collections::HashMap<String, Rc<openbeats_app::media::Overview>>>,
     pub analyzer: super::analyzer::AnalyzerState,
     pub selected_marker: Option<String>,
     pub text_edit: Option<TextEdit>,

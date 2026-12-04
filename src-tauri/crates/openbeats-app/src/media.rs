@@ -215,28 +215,6 @@ pub fn attach(project: &mut PlaybackProject) -> Result<(), String> {
     Ok(())
 }
 
-/// Peak envelope for drawing a clip: `buckets` maxima of |sample| across channels.
-pub fn peaks(d: &Decoded, buckets: usize) -> Vec<f32> {
-    let ch = d.channels.max(1) as usize;
-    let frames = d.samples.len() / ch;
-    if frames == 0 || buckets == 0 {
-        return vec![0.0; buckets];
-    }
-    (0..buckets)
-        .map(|b| {
-            let (from, to) = (
-                b * frames / buckets,
-                ((b + 1) * frames / buckets)
-                    .max(b * frames / buckets + 1)
-                    .min(frames),
-            );
-            d.samples[from * ch..to * ch]
-                .iter()
-                .fold(0.0f32, |p, s| p.max(s.abs()))
-        })
-        .collect()
-}
-
 /// Decoded audio for a `sample` channel, from its stored `media_ref`.
 pub fn sample_data(media_ref: &Value) -> Option<Arc<openbeats_audio::synth::SampleData>> {
     let hash = media_ref["hash"].as_str()?;
@@ -265,4 +243,77 @@ pub fn import_take(
     }
     let bytes = openbeats_audio::export::wav_bytes(samples, sample_rate, channels.max(1), 24);
     import_bytes(&format!("{name}.wav"), bytes)
+}
+
+/// Frames per bucket at the finest overview level.
+const OVERVIEW_BASE: usize = 64;
+
+/// A waveform overview: peak levels at doubling bucket sizes, so a clip draws
+/// from the level that matches its zoom instead of re-scanning the samples.
+#[derive(Debug, Clone)]
+pub struct Overview {
+    /// `levels[k]` holds one peak per `OVERVIEW_BASE << k` frames.
+    pub levels: Vec<Vec<f32>>,
+    pub sample_rate: u32,
+    pub frames: usize,
+}
+
+impl Overview {
+    pub fn build(samples: &[f32], channels: u16, sample_rate: u32) -> Self {
+        let ch = channels.max(1) as usize;
+        let frames = samples.len() / ch;
+        let base: Vec<f32> = samples
+            .chunks(OVERVIEW_BASE * ch)
+            .map(|c| c.iter().fold(0.0f32, |p, s| p.max(s.abs())))
+            .collect();
+        let mut levels = vec![base];
+        while levels.last().is_some_and(|l| l.len() > 1) {
+            let next = levels
+                .last()
+                .unwrap()
+                .chunks(2)
+                .map(|p| p.iter().copied().fold(0.0, f32::max))
+                .collect();
+            levels.push(next);
+        }
+        Self {
+            levels,
+            sample_rate: sample_rate.max(1),
+            frames,
+        }
+    }
+
+    pub fn duration(&self) -> f64 {
+        self.frames as f64 / self.sample_rate as f64
+    }
+
+    /// Loudest |sample| between two source times in seconds (clamped to the file).
+    pub fn peak(&self, from: f64, to: f64) -> f32 {
+        let (a, b) = (from.min(to), from.max(to));
+        let fa = (a * self.sample_rate as f64).max(0.0) as usize;
+        let fb = ((b * self.sample_rate as f64).ceil() as usize).min(self.frames);
+        if fb <= fa {
+            return 0.0;
+        }
+        // The coarsest level with at least 16 buckets across the span, so the
+        // edge buckets reach at most a sixteenth past it.
+        let span = fb - fa;
+        let mut k = 0;
+        while k + 1 < self.levels.len() && (OVERVIEW_BASE << (k + 1)) * 16 <= span {
+            k += 1;
+        }
+        let size = OVERVIEW_BASE << k;
+        let level = &self.levels[k];
+        let (i, j) = (fa / size, fb.div_ceil(size).min(level.len()));
+        level[i..j.max(i + 1).min(level.len())]
+            .iter()
+            .copied()
+            .fold(0.0, f32::max)
+    }
+}
+
+/// The overview for cached media, built from the decoded PCM.
+pub fn overview(hash: &str, ext: &str) -> Option<Overview> {
+    let d = decoded(hash, ext).ok()?;
+    Some(Overview::build(&d.samples, d.channels, d.sample_rate))
 }

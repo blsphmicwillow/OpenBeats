@@ -45,8 +45,47 @@ struct ClipBox {
     selected: bool,
     /// (start, len, pitch) of up to 120 notes, for the dash preview.
     notes: Vec<(f32, f32, f32)>,
-    /// Waveform peaks for audio clips.
-    wave: Option<Rc<Vec<f32>>>,
+    /// Audio clips: the overview and how clip time maps to source time.
+    wave: Option<ClipWave>,
+}
+
+/// What an audio clip draws: its source overview, read from `offset`
+/// seconds at `sec_per_step`, looping or reversed like playback.
+#[derive(Clone)]
+struct ClipWave {
+    overview: Rc<media::Overview>,
+    offset: f64,
+    sec_per_step: f64,
+    looped: bool,
+    reversed: bool,
+}
+
+impl ClipWave {
+    /// Peak for the clip-relative span `[a, b)` in steps, of a clip `len` steps long.
+    fn peak(&self, a: f64, b: f64, len: f64) -> f32 {
+        let o = &self.overview;
+        let dur = o.duration();
+        let map = |t: f64| {
+            if self.reversed {
+                (self.offset + len * self.sec_per_step).min(dur) - t * self.sec_per_step
+            } else {
+                self.offset + t * self.sec_per_step
+            }
+        };
+        let (mut x, mut y) = (map(a), map(b));
+        if x > y {
+            std::mem::swap(&mut x, &mut y);
+        }
+        if self.looped && dur > 0.0 {
+            let base = x.div_euclid(dur) * dur;
+            let (x, y) = (x - base, y - base);
+            if y > dur {
+                return o.peak(x, dur).max(o.peak(0.0, (y - dur).min(dur)));
+            }
+            return o.peak(x, y);
+        }
+        o.peak(x, y)
+    }
 }
 
 /// An audio clip's (id, start step, length in steps, track).
@@ -105,23 +144,33 @@ impl Studio {
             .map(|(id, s, l, _)| (id, s, l))
     }
 
-    /// Waveform for a media hash, decoded once and kept for later frames.
-    fn wave(&self, media_ref: &serde_json::Value) -> Option<Rc<Vec<f32>>> {
+    /// Waveform for an audio clip; the overview is built once per media hash.
+    fn wave(&self, clip: &serde_json::Value) -> Option<ClipWave> {
+        let media_ref = &clip["media_ref"];
         let hash = media_ref["hash"].as_str()?;
-        if let Some(w) = self.waves.borrow().get(hash) {
-            return Some(w.clone());
-        }
-        let ext = media::extension(
-            media_ref["name"].as_str().unwrap_or(""),
-            media_ref["mime"].as_str().unwrap_or(""),
-        )
-        .ok()?;
-        let peaks = media::decoded(hash, &ext)
-            .map(|d| media::peaks(&d, 1024))
-            .unwrap_or_default();
-        let w = Rc::new(peaks);
-        self.waves.borrow_mut().insert(hash.to_string(), w.clone());
-        Some(w)
+        let cached = self.waves.borrow().get(hash).cloned();
+        let overview = match cached {
+            Some(o) => o,
+            None => {
+                let ext = media::extension(
+                    media_ref["name"].as_str().unwrap_or(""),
+                    media_ref["mime"].as_str().unwrap_or(""),
+                )
+                .ok()?;
+                let o = Rc::new(media::overview(hash, &ext)?);
+                self.waves.borrow_mut().insert(hash.to_string(), o.clone());
+                o
+            }
+        };
+        let sec_per_step = 15.0 / self.project.bpm.max(1.0);
+        Some(ClipWave {
+            overview,
+            offset: clip["source_offset_ticks"].as_f64().unwrap_or(0.0) / TICKS_PER_STEP
+                * sec_per_step,
+            sec_per_step,
+            looped: clip["loop_mode"].as_str() == Some("loop"),
+            reversed: clip["reversed"].as_bool().unwrap_or(false),
+        })
     }
 
     /// Asks for audio files and places each on a new track at the playhead.
@@ -851,7 +900,7 @@ impl Studio {
                     name: c["name"].as_str().unwrap_or("audio").to_string(),
                     selected: self.selected_audio.as_deref() == Some(id.as_str()),
                     notes: Vec::new(),
-                    wave: self.wave(&c["media_ref"]),
+                    wave: self.wave(c),
                 }
             }))
             .collect();
@@ -1351,9 +1400,10 @@ fn paint_clip(
                 let mid = ny + nh / 2.0;
                 let half = nh / 2.0;
                 let cols = w.max(1.0) as usize;
+                let per_px = c.len / w.max(1.0) as f64;
                 for i in (0..cols).step_by(2) {
-                    let idx = i * wave.len() / cols.max(1);
-                    let a = wave.get(idx).copied().unwrap_or(0.0).min(1.0) * half;
+                    let t = i as f64 * per_px;
+                    let a = wave.peak(t, t + 2.0 * per_px, c.len).min(1.0) * half;
                     window.paint_quad(fill(
                         rect(x + i as f32, mid - a, 1.0, (a * 2.0).max(1.0)),
                         dash,
