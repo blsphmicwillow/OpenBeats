@@ -173,5 +173,10 @@
   "volume": "громкость",
   "point {from} → {to}": "точка {from} → {to}",
   "{count} points · {range} · {curve} segment": "точек: {count} · {range} · отрезок {curve}",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Изменения громкости звучат в нативном движке и при экспорте. Дорожки панорамы сохраняются в проекте, но пока не воспроизводятся."
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Изменения громкости звучат в нативном движке и при экспорте. Дорожки панорамы сохраняются в проекте, но пока не воспроизводятся.",
+  "Arm recording": "Включить запись",
+  "Metronome on/off": "Метроном вкл/выкл",
+  "Toggle browser": "Показать/скрыть браузер",
+  "Play notes": "Играть ноты",
+  "Add marker at playhead": "Добавить маркер у курсора"
 }

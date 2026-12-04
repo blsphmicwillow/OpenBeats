@@ -173,5 +173,10 @@
   "volume": "볼륨",
   "point {from} → {to}": "포인트 {from} → {to}",
   "{count} points · {range} · {curve} segment": "포인트 {count}개 · {range} · {curve} 구간",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "볼륨 변화는 네이티브 엔진과 내보내기에서 재생됩니다. 팬 레인은 프로젝트에 저장되지만 아직 재생되지 않습니다."
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "볼륨 변화는 네이티브 엔진과 내보내기에서 재생됩니다. 팬 레인은 프로젝트에 저장되지만 아직 재생되지 않습니다.",
+  "Arm recording": "녹음 대기",
+  "Metronome on/off": "메트로놈 켜기/끄기",
+  "Toggle browser": "브라우저 표시 전환",
+  "Play notes": "노트 연주",
+  "Add marker at playhead": "재생 위치에 마커 추가"
 }

@@ -136,7 +136,7 @@ impl Studio {
                 ("Undo", Some("Ctrl+Z"), UndoIt),
                 ("Redo", Some("Ctrl+Shift+Z"), RedoIt),
                 ("Select all notes", Some("Ctrl+A"), SelectAll),
-                ("Add marker", Some("M"), Marker),
+                ("Add marker", Some("F6"), Marker),
             ],
             Menu::View => vec![
                 ("Playlist", Some("F5"), View(Tab::Playlist)),
@@ -152,6 +152,7 @@ impl Studio {
             Menu::Help => vec![
                 ("Command palette", Some("Ctrl+K"), Palette),
                 ("Settings", Some("F11"), Settings),
+                ("Manual & shortcuts", Some("F1"), Manual),
                 ("Tutorial", None, Tutorial),
             ],
             Menu::Pattern | Menu::RackPattern | Menu::AllPatterns => vec![
@@ -191,6 +192,7 @@ impl Studio {
             ToggleAnalyzer => self.show_analyzer = !self.show_analyzer,
             Settings => self.show_settings = true,
             Tutorial => self.start_tour(cx),
+            Manual => self.show_help = true,
             Palette => self.toggle_palette(cx),
             NewPattern => self.edit(None, cx, |p| {
                 p.add_pattern();
@@ -306,21 +308,7 @@ impl Studio {
             .unwrap_or_default();
         let pat_open = self.open_menu == Some(Menu::Pattern);
         let step_pattern = move |delta: i32| {
-            cx.listener(move |this: &mut Studio, _, _, cx| {
-                let n = this.project.patterns.len() as i32;
-                if n == 0 {
-                    return;
-                }
-                let i = this
-                    .project
-                    .patterns
-                    .iter()
-                    .position(|p| p.id == this.project.current_pattern)
-                    .unwrap_or(0) as i32;
-                let next = (i + delta).rem_euclid(n) as usize;
-                this.project.current_pattern = this.project.patterns[next].id.clone();
-                cx.notify();
-            })
+            cx.listener(move |this: &mut Studio, _, _, cx| this.step_pattern(delta, cx))
         };
         div()
             .id("topbar")
@@ -779,7 +767,7 @@ impl Studio {
                             .children(self.tour_probe(Spot::Help))
                             .child(style::icon("help", 13., tok::TEXT()))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                this.open_menu = Some(Menu::Help);
+                                this.show_help = true;
                                 cx.notify();
                             })),
                     ),
@@ -1094,6 +1082,7 @@ impl Studio {
                         .child(self.render_settings_dialog(cx)),
                 )
             })
+            .when(self.show_help, |d| d.child(self.render_help(cx)))
     }
 }
 
@@ -1118,6 +1107,7 @@ pub enum MenuAction {
     Settings,
     Palette,
     Tutorial,
+    Manual,
     NewPattern,
     ClonePattern,
     CaptureMidi,

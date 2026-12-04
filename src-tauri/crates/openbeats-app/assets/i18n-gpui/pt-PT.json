@@ -173,5 +173,10 @@
   "volume": "volume",
   "point {from} → {to}": "ponto {from} → {to}",
   "{count} points · {range} · {curve} segment": "{count} pontos · {range} · segmento {curve}",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "As rampas de volume tocam no motor nativo e nas exportações. As faixas de pan são guardadas com o projeto, mas ainda não são reproduzidas."
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "As rampas de volume tocam no motor nativo e nas exportações. As faixas de pan são guardadas com o projeto, mas ainda não são reproduzidas.",
+  "Arm recording": "Armar gravação",
+  "Metronome on/off": "Metrónomo liga/desliga",
+  "Toggle browser": "Mostrar/ocultar navegador",
+  "Play notes": "Tocar notas",
+  "Add marker at playhead": "Adicionar marcador no cursor"
 }

@@ -10,7 +10,7 @@ use openbeats_app::themes::{self, Palette, EDITABLE, THEMES};
 
 pub const SECTIONS: [&str; 5] = ["Appearance", "Workflow", "Keyboard", "Audio", "Open source"];
 
-const SHORTCUTS: [(&str, &str); 22] = [
+const SHORTCUTS: [(&str, &str); 27] = [
     ("Space", "Play / stop"),
     ("Ctrl+S", "Save project"),
     ("Ctrl+Shift+S", "Save project as"),
@@ -21,12 +21,17 @@ const SHORTCUTS: [(&str, &str); 22] = [
     ("Ctrl+K", "Command palette"),
     ("Ctrl+R", "Export audio"),
     ("F5", "Playlist"),
-    ("F6", "Channel rack"),
+    ("F6", "Add marker at playhead"),
     ("F7", "Piano roll"),
     ("F9", "Mixer"),
     ("F11", "Settings"),
     ("L", "Pattern / song mode"),
-    ("M", "Add marker"),
+    ("R", "Arm recording"),
+    ("C", "Metronome on/off"),
+    ("F10", "Toggle browser"),
+    ("PageDown / PageUp", "Next pattern"),
+    ("F1", "Manual & shortcuts"),
+    ("Z–M / Q–P", "Play notes"),
     ("Alt+← / Alt+→", "Previous / next marker"),
     ("↑ / ↓", "Tempo up / down"),
     ("Ctrl+A", "Select all notes"),

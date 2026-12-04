@@ -173,5 +173,10 @@
   "volume": "Lautstärke",
   "point {from} → {to}": "Punkt {from} → {to}",
   "{count} points · {range} · {curve} segment": "{count} Punkte · {range} · Segment {curve}",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Lautstärkeverläufe spielen in der nativen Engine und in Exporten. Pan-Spuren werden mit dem Projekt gespeichert, aber noch nicht abgespielt."
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Lautstärkeverläufe spielen in der nativen Engine und in Exporten. Pan-Spuren werden mit dem Projekt gespeichert, aber noch nicht abgespielt.",
+  "Arm recording": "Aufnahme aktivieren",
+  "Metronome on/off": "Metronom an/aus",
+  "Toggle browser": "Browser ein/aus",
+  "Play notes": "Noten spielen",
+  "Add marker at playhead": "Marker am Abspielkopf setzen"
 }

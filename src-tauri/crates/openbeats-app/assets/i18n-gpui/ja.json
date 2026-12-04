@@ -173,5 +173,10 @@
   "volume": "音量",
   "point {from} → {to}": "ポイント {from} → {to}",
   "{count} points · {range} · {curve} segment": "{count} ポイント · {range} · {curve} 区間",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量の変化はネイティブエンジンと書き出しで再生されます。パンのレーンはプロジェクトに保存されますが、まだ再生されません。"
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量の変化はネイティブエンジンと書き出しで再生されます。パンのレーンはプロジェクトに保存されますが、まだ再生されません。",
+  "Arm recording": "録音待機",
+  "Metronome on/off": "メトロノーム オン/オフ",
+  "Toggle browser": "ブラウザーの表示切替",
+  "Play notes": "ノートを演奏",
+  "Add marker at playhead": "再生位置にマーカーを追加"
 }

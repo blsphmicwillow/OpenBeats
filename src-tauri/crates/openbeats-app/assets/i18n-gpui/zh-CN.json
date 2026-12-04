@@ -173,5 +173,10 @@
   "volume": "音量",
   "point {from} → {to}": "点 {from} → {to}",
   "{count} points · {range} · {curve} segment": "{count} 个点 · {range} · {curve} 线段",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量变化会在原生引擎和导出中播放。声像轨道会随工程保存，但暂不播放。"
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "音量变化会在原生引擎和导出中播放。声像轨道会随工程保存，但暂不播放。",
+  "Arm recording": "录音待命",
+  "Metronome on/off": "节拍器开/关",
+  "Toggle browser": "显示/隐藏浏览器",
+  "Play notes": "演奏音符",
+  "Add marker at playhead": "在播放头处添加标记"
 }

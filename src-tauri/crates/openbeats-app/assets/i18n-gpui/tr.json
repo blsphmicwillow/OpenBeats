@@ -173,5 +173,10 @@
   "volume": "ses",
   "point {from} → {to}": "nokta {from} → {to}",
   "{count} points · {range} · {curve} segment": "{count} nokta · {range} · {curve} bölüm",
-  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Ses rampaları yerel motorda ve dışa aktarımlarda çalar. Pan şeritleri projeyle kaydedilir ama henüz çalınmaz."
+  "Volume ramps play in the native engine and in exports. Pan lanes are saved with the project but not played yet.": "Ses rampaları yerel motorda ve dışa aktarımlarda çalar. Pan şeritleri projeyle kaydedilir ama henüz çalınmaz.",
+  "Arm recording": "Kaydı hazırla",
+  "Metronome on/off": "Metronom aç/kapat",
+  "Toggle browser": "Tarayıcıyı aç/kapat",
+  "Play notes": "Nota çal",
+  "Add marker at playhead": "Çalma kafasına işaret ekle"
 }

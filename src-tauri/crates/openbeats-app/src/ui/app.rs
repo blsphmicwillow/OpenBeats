@@ -49,6 +49,12 @@ actions!(
         ClearSelection,
         OpenSettings,
         CommandPalette,
+        ToggleRecord,
+        ToggleMetronome,
+        ToggleBrowserPanel,
+        NextPattern,
+        PrevPattern,
+        ShowHelp,
     ]
 );
 
@@ -240,6 +246,10 @@ pub struct Studio {
     pub rack_settings_open: bool,
     pub show_analyzer: bool,
     pub show_settings: bool,
+    /// The F1 manual (`HelpDialog.tsx`).
+    pub show_help: bool,
+    /// Computer keys held down as notes: key → pitch.
+    pub held_keys: std::collections::HashMap<String, u8>,
     /// The guided tour's current step, while it runs.
     pub tour_step: Option<usize>,
     pub tour_probes: super::tour::Probes,
@@ -379,6 +389,8 @@ impl Studio {
             rack_settings_open: true,
             show_analyzer: false,
             show_settings: false,
+            show_help: false,
+            held_keys: Default::default(),
             tour_step,
             tour_probes: super::tour::probes(),
             viewport_w: 1440.,
@@ -1479,6 +1491,29 @@ impl Render for Studio {
                 cx.notify()
             }))
             .on_action(cx.listener(|this, _: &CommandPalette, _, cx| this.toggle_palette(cx)))
+            .capture_key_up(
+                cx.listener(|this, ev: &gpui::KeyUpEvent, _, cx| this.note_key_up(ev, cx)),
+            )
+            .on_action(cx.listener(|this, _: &ToggleRecord, _, cx| {
+                this.recording = !this.recording;
+                if !this.recording {
+                    this.finish_take(cx);
+                }
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &ToggleMetronome, _, cx| {
+                this.edit(None, cx, |p| p.metronome = !p.metronome)
+            }))
+            .on_action(cx.listener(|this, _: &ToggleBrowserPanel, _, cx| {
+                this.show_browser = !this.show_browser;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &NextPattern, _, cx| this.step_pattern(1, cx)))
+            .on_action(cx.listener(|this, _: &PrevPattern, _, cx| this.step_pattern(-1, cx)))
+            .on_action(cx.listener(|this, _: &ShowHelp, _, cx| {
+                this.show_help = !this.show_help;
+                cx.notify()
+            }))
             .relative()
             .flex()
             .flex_col()
@@ -1497,6 +1532,23 @@ impl Render for Studio {
 
 impl Studio {
     /// Starts a one-line text entry; keys go to it until Enter or Escape.
+    /// PageDown / PageUp: the next or previous pattern, wrapping.
+    pub fn step_pattern(&mut self, delta: i32, cx: &mut Context<Self>) {
+        let n = self.project.patterns.len() as i32;
+        if n == 0 {
+            return;
+        }
+        let i = self
+            .project
+            .patterns
+            .iter()
+            .position(|p| p.id == self.project.current_pattern)
+            .unwrap_or(0) as i32;
+        let next = (i + delta).rem_euclid(n) as usize;
+        self.project.current_pattern = self.project.patterns[next].id.clone();
+        cx.notify();
+    }
+
     pub fn begin_text(&mut self, target: TextTarget, text: String, cx: &mut Context<Self>) {
         self.text_edit = Some(TextEdit { target, text });
         cx.notify();
@@ -1505,6 +1557,12 @@ impl Studio {
     fn text_key(&mut self, ev: &gpui::KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.palette_key(ev.keystroke.key.as_str(), w, cx)
             || (self.text_edit.is_none() && self.tour_key(ev.keystroke.key.as_str(), cx))
+            || self.note_key_down(ev, cx)
+            || (self.show_help && ev.keystroke.key == "escape" && {
+                self.show_help = false;
+                cx.notify();
+                true
+            })
         {
             cx.stop_propagation();
             return;

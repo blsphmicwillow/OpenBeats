@@ -293,7 +293,7 @@ impl Studio {
         true
     }
 
-    fn tour_text(&self, text: &str, size_px: f32, color: u32) -> impl IntoElement {
+    pub(crate) fn tour_text(&self, text: &str, size_px: f32, color: u32) -> impl IntoElement {
         let mut plain = String::new();
         let mut marks = Vec::new();
         for (run, mark) in rich(text) {
