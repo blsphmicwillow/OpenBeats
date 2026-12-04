@@ -209,6 +209,10 @@ These match the web look unless a note says otherwise.
 The container has no audio device, so playback, meters, the CPU meter and the
 MIDI paths were never seen running. Everything visual listed above was checked
 in `gshot.sh` screenshots.
+Hum to MIDI's microphone capture was not run for the same reason, and no
+Suggestions report was sent (it posts to the real community inbox). A CLAP
+insert in an offline export was verified with Synthra Gain (`tests/clap.rs`,
+ignored by default).
 
 ## Landing plan
 
