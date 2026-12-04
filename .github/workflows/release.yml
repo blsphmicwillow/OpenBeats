@@ -58,7 +58,7 @@ jobs:
               target/x86_64-apple-darwin/release/bundle/macos/*.app.zip
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -590,7 +590,7 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Skip when signing is not set up
         id: gate
