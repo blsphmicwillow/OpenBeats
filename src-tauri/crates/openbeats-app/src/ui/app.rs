@@ -7,6 +7,8 @@ use gpui::{
     actions, div, prelude::*, px, rgb, Bounds, Context, FocusHandle, PathPromptOptions, Pixels,
     Point, SharedString, Window,
 };
+pub type WheelHandler = Box<dyn Fn(&gpui::ScrollWheelEvent, &mut Window, &mut gpui::App)>;
+
 use openbeats_app::history::History;
 use openbeats_app::i18n;
 use openbeats_app::model::{Project, ProjectFile};
@@ -1059,6 +1061,61 @@ impl Studio {
             min,
             max,
         });
+    }
+
+    /// Mouse wheel on a knob, fader or drag value (`onWheel` in Knob.tsx and
+    /// Fader.tsx): a notch moves it as far as a 4 px drag; Shift is finer.
+    pub fn wheel_value(
+        &mut self,
+        target: ValueTarget,
+        ev: &gpui::ScrollWheelEvent,
+        per_px: f64,
+        min: f64,
+        max: f64,
+        cx: &mut Context<Self>,
+    ) {
+        // GPUI reports a wheel notch as 3 lines; touchpads send pixels.
+        let pick = |x: f32, y: f32| if y != 0.0 { y } else { x };
+        let notches = match ev.delta {
+            gpui::ScrollDelta::Lines(l) => pick(l.x, l.y) as f64 / 3.0,
+            gpui::ScrollDelta::Pixels(p) => pick(f32::from(p.x), f32::from(p.y)) as f64 / 40.0,
+        };
+        if notches == 0.0 {
+            return;
+        }
+        cx.stop_propagation();
+        let step = if target == ValueTarget::Bpm {
+            1.0
+        } else {
+            per_px * 4.0
+        };
+        let fine = if ev.modifiers.shift { 0.25 } else { 1.0 };
+        let v = (self.value_of(&target) + notches * step * fine).clamp(min, max);
+        if (v - self.value_of(&target)).abs() < 1e-9 {
+            return;
+        }
+        let master = target == ValueTarget::MasterGain;
+        self.set_value(target, v, cx);
+        if master {
+            if let Some(e) = &self.engine {
+                e.set_master_gain(self.project.master_gain as f32);
+            }
+        }
+    }
+
+    /// `on_scroll_wheel` handler for [`Self::wheel_value`].
+    pub fn wheel(
+        target: ValueTarget,
+        per_px: f64,
+        min: f64,
+        max: f64,
+        cx: &Context<Self>,
+    ) -> WheelHandler {
+        Box::new(
+            cx.listener(move |this, ev: &gpui::ScrollWheelEvent, _, cx| {
+                this.wheel_value(target.clone(), ev, per_px, min, max, cx)
+            }),
+        )
     }
 
     pub fn value_of(&self, target: &ValueTarget) -> f64 {

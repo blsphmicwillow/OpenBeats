@@ -22,6 +22,7 @@ pub fn drag_value(
     (min, max): (f64, f64),
     cx: &Context<Studio>,
 ) -> impl IntoElement {
+    let target2 = target.clone();
     let active =
         matches!(&studio.drag, Some(super::app::Drag::Value { target: t, .. }) if *t == target);
     div()
@@ -45,6 +46,7 @@ pub fn drag_value(
                 this.start_value_drag(target.clone(), f32::from(ev.position.y), per_px, min, max)
             }),
         )
+        .on_scroll_wheel(Studio::wheel(target2, per_px, min, max, cx))
 }
 
 impl Studio {
@@ -1116,6 +1118,7 @@ impl Studio {
                 text.into(),
             )
             .when(waiting, |d| d.border_1().border_color(rgb(tok::ACCENT())).rounded(px(4.)))
+            .on_scroll_wheel(Self::wheel(target.clone(), per_px, min, max, cx))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, ev: &MouseDownEvent, _, _| {

@@ -304,6 +304,13 @@ impl Studio {
                                     div()
                                         .id(SharedString::from(format!("span-{id}")))
                                         .cursor(gpui::CursorStyle::ResizeUpDown)
+                                        .on_scroll_wheel(Self::wheel(
+                                            ValueTarget::StripPan(id),
+                                            0.01,
+                                            -1.0,
+                                            1.0,
+                                            cx,
+                                        ))
                                         .child(style::knob_face(
                                             22.,
                                             ((s.pan + 1.0) / 2.0) as f32,
@@ -431,6 +438,13 @@ impl Studio {
                                             .bg(rgb(color)),
                                     ),
                             )
+                            .on_scroll_wheel(Self::wheel(
+                                ValueTarget::StripGain(id),
+                                FADER_MAX / (fader_h - 12.0) as f64,
+                                0.0,
+                                FADER_MAX,
+                                cx,
+                            ))
                             .on_mouse_down(
                                 MouseButton::Left,
                                 cx.listener(move |this, ev: &MouseDownEvent, _, _| {
@@ -659,6 +673,13 @@ impl Studio {
             .gap(px(1.))
             .cursor(gpui::CursorStyle::ResizeUpDown)
             .child(style::knob_face(30., norm, color))
+            .on_scroll_wheel(Self::wheel(
+                target.clone(),
+                (max - min) / 200.0,
+                min,
+                max,
+                cx,
+            ))
             .child(
                 div()
                     .text_size(px(8.5))

@@ -3,6 +3,7 @@
 # Usage: scripts/gpui/gshot.sh <outdir> [step ...]
 #   x,y,name       left-click at x,y, wait 2 s, save <name>.png (name optional)
 #   x,y,name,N     click N times;  x,y,name,r  right-click
+#   x,y,name,u|d   wheel up/down 5 notches at x,y
 #   key,KEY,name   press a key (xdotool name, e.g. F9, Escape)
 # Env: BIN (app binary; default target/debug/openbeats-gpui under CARGO_TARGET_DIR),
 #      OB_HOME (fake $HOME so settings persist between runs).
@@ -23,6 +24,8 @@ for p in "$@"; do
   IFS=, read -r x y n c <<<"$p"
   if [ "$x" = key ]; then DISPLAY=:78 xdotool key "$y"
   elif [ "${c:-}" = r ]; then DISPLAY=:78 xdotool mousemove "$x" "$y" click 3
+  elif [ "${c:-}" = u ]; then DISPLAY=:78 xdotool mousemove "$x" "$y" click --repeat 5 --delay 80 4
+  elif [ "${c:-}" = d ]; then DISPLAY=:78 xdotool mousemove "$x" "$y" click --repeat 5 --delay 80 5
   else DISPLAY=:78 xdotool mousemove "$x" "$y" click --repeat "${c:-1}" --delay 80 1; fi
   sleep 2; [ -n "${n:-}" ] && DISPLAY=:78 import -window root "$OUT/$n.png"
 done

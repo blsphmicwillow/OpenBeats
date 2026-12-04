@@ -606,7 +606,14 @@ impl Studio {
                         .on_mouse_down(
                             MouseButton::Left,
                             Self::drag_value(ValueTarget::Bpm, 0.5, 40.0, 240.0, cx),
-                        ),
+                        )
+                        .on_scroll_wheel(Self::wheel(
+                            ValueTarget::Bpm,
+                            0.5,
+                            40.0,
+                            240.0,
+                            cx,
+                        )),
                     )
                     .child(
                         style::display(
@@ -629,7 +636,14 @@ impl Studio {
                         .on_mouse_down(
                             MouseButton::Left,
                             Self::drag_value(ValueTarget::Swing, 0.005, 0.0, 1.0, cx),
-                        ),
+                        )
+                        .on_scroll_wheel(Self::wheel(
+                            ValueTarget::Swing,
+                            0.005,
+                            0.0,
+                            1.0,
+                            cx,
+                        )),
                     )
                     .child(
                         style::tbtn_lit(
@@ -773,7 +787,14 @@ impl Studio {
                         .on_mouse_down(
                             MouseButton::Left,
                             Self::drag_value(ValueTarget::MasterGain, 0.005, 0.0, 1.25, cx),
-                        ),
+                        )
+                        .on_scroll_wheel(Self::wheel(
+                            ValueTarget::MasterGain,
+                            0.005,
+                            0.0,
+                            1.25,
+                            cx,
+                        )),
                     ),
             )
             .child(div().flex_1().min_w(px(4.)))

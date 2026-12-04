@@ -1024,6 +1024,7 @@ impl Studio {
                     .items_center()
                     .gap(px(1.))
                     .cursor(gpui::CursorStyle::ResizeUpDown)
+                    .on_scroll_wheel(Self::wheel(gain_target.clone(), 1.3 / 200.0, 0.0, 1.3, cx))
                     .child(style::knob_face(
                         26.,
                         (channel.gain / 1.3) as f32,
