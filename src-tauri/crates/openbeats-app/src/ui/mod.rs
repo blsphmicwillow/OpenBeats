@@ -6,6 +6,7 @@ pub mod automation;
 pub mod browser;
 pub mod clip_tools;
 pub mod detach;
+pub mod export_dialog;
 pub mod help;
 pub mod history;
 pub mod keys;

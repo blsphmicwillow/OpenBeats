@@ -16,6 +16,8 @@ type MouseHandler = Box<dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::Ap
 #[derive(Clone, Copy, PartialEq, Debug)]
 
 pub enum Menu {
+    ExportRate,
+    ExportMaster,
     AudioOut,
     AudioIn,
     File,
@@ -1085,6 +1087,9 @@ impl Studio {
                 )
             })
             .when(self.show_help, |d| d.child(self.render_help(cx)))
+            .when(self.export_draft.is_some(), |d| {
+                d.child(self.render_export(cx))
+            })
     }
 }
 

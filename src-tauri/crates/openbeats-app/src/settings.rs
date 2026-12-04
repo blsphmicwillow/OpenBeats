@@ -35,6 +35,8 @@ pub struct Settings {
     pub cue_gain: f32,
     /// Show host-qualified device ids instead of friendly names.
     pub audio_dev_mode: bool,
+    /// Export mastering target (`settings.masterTarget`): none, spotify, club…
+    pub master_target: String,
 }
 
 impl Default for Settings {
@@ -54,6 +56,7 @@ impl Default for Settings {
             low_latency: false,
             cue_gain: 1.0,
             audio_dev_mode: false,
+            master_target: "none".into(),
         }
     }
 }

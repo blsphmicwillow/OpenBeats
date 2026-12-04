@@ -67,6 +67,16 @@ pub enum Range {
 pub fn render(
     project: &Project,
     range: Range,
+    progress: impl FnMut(f32) -> bool,
+) -> Result<Vec<f32>, String> {
+    render_at(project, range, SAMPLE_RATE, progress)
+}
+
+/// `render` at another sample rate (the export dialog offers 44.1 and 48 kHz).
+pub fn render_at(
+    project: &Project,
+    range: Range,
+    sample_rate: u32,
     mut progress: impl FnMut(f32) -> bool,
 ) -> Result<Vec<f32>, String> {
     let mut json = match range {
@@ -80,7 +90,7 @@ pub fn render(
     crate::playback::attach_samples(project, &mut snapshot.channels);
     let steps = snapshot.steps as f32;
     let steps_per_second = snapshot.bpm.max(1.0) * 4.0 / 60.0;
-    let sr = SAMPLE_RATE as f32;
+    let sr = sample_rate as f32;
     let frames = ((steps / steps_per_second + TAIL_SECONDS) * sr).ceil() as usize;
     let master_gain = snapshot.master_gain;
     let mut graph = ProjectGraph::new(snapshot, sr, Vec::new());
@@ -102,7 +112,7 @@ pub fn render(
         let (l, r) = master.process(l + al, r + ar);
         out.push(l);
         out.push(r);
-        if i % 48_000 == 0 && !progress(i as f32 / frames as f32) {
+        if i % sample_rate as usize == 0 && !progress(i as f32 / frames as f32) {
             return Err("the export was cancelled".into());
         }
     }
@@ -132,9 +142,20 @@ pub fn format_for(path: &std::path::Path) -> Result<ExportFormat, String> {
 
 /// Encodes and writes an export, running ffmpeg for OGG and M4A.
 pub fn write_export(samples: &[f32], path: &std::path::Path) -> Result<(), String> {
-    let format = format_for(path)?;
+    write_encoded(samples, SAMPLE_RATE, format_for(path)?, 7, path)
+}
+
+/// Writes `samples` (interleaved stereo at `sample_rate`) as `format`;
+/// `quality` 1–10 picks the lossy bitrate as in the web export dialog.
+pub fn write_encoded(
+    samples: &[f32],
+    sample_rate: u32,
+    format: ExportFormat,
+    quality: u8,
+    path: &std::path::Path,
+) -> Result<(), String> {
     if !format.needs_ffmpeg() {
-        let bytes = encode_for_path(samples, path)?;
+        let bytes = openbeats_audio::encode_export(format, samples, sample_rate, 2, quality)?;
         return std::fs::write(path, bytes)
             .map_err(|e| format!("could not write {}: {e}", path.display()));
     }
@@ -145,13 +166,13 @@ pub fn write_export(samples: &[f32], path: &std::path::Path) -> Result<(), Strin
     ));
     std::fs::write(
         &temp,
-        openbeats_audio::export::wav_bytes(samples, SAMPLE_RATE, 2, 16),
+        openbeats_audio::export::wav_bytes(samples, sample_rate, 2, 16),
     )
     .map_err(|e| format!("could not stage the render: {e}"))?;
     let out = std::process::Command::new("ffmpeg")
         .args(["-y", "-hide_banner", "-loglevel", "error", "-i"])
         .arg(&temp)
-        .args(openbeats_audio::export::ffmpeg_args(format, 7))
+        .args(openbeats_audio::export::ffmpeg_args(format, quality))
         .arg(path)
         .output();
     std::fs::remove_file(&temp).ok();
@@ -162,7 +183,7 @@ pub fn write_export(samples: &[f32], path: &std::path::Path) -> Result<(), Strin
             String::from_utf8_lossy(&o.stderr).trim()
         )),
         Err(_) => Err(format!(
-            "{} export needs ffmpeg on your PATH — install it, or export WAV/FLAC/MP3",
+            "{} export needs ffmpeg on your PATH — install it, or export WAV or FLAC",
             format.label()
         )),
     }

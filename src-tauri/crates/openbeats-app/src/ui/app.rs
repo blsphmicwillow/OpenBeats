@@ -160,6 +160,7 @@ pub enum Drag {
     },
     /// The cue level slider in Settings ▸ Audio.
     CueGain,
+    ExportQuality,
     /// Playlist audio clips, in steps (stored as ticks).
     AudioMove {
         id: String,
@@ -250,6 +251,8 @@ pub struct Studio {
     pub show_settings: bool,
     /// The F1 manual (`HelpDialog.tsx`).
     pub show_help: bool,
+    pub export_draft: Option<super::export_dialog::ExportDraft>,
+    pub export_q_bounds: Rc<Cell<Bounds<Pixels>>>,
     /// Computer keys held down as notes: key → pitch.
     pub held_keys: std::collections::HashMap<String, u8>,
     /// The guided tour's current step, while it runs.
@@ -396,6 +399,8 @@ impl Studio {
             show_analyzer: false,
             show_settings: false,
             show_help: false,
+            export_draft: None,
+            export_q_bounds: Rc::new(Cell::new(Bounds::default())),
             held_keys: Default::default(),
             tour_step,
             tour_probes: super::tour::probes(),
@@ -929,53 +934,9 @@ impl Studio {
         }
     }
 
-    /// Renders the song (or the pattern in pattern mode) to a WAV or FLAC file.
+    /// Ctrl+R / File ▸ Export audio…: opens the export dialog.
     pub fn export_audio(&mut self, _: &ExportAudio, _: &mut Window, cx: &mut Context<Self>) {
-        if self.exporting {
-            return;
-        }
-        let name = format!("{}.wav", safe_name(&self.project.name));
-        let dir = self
-            .path
-            .as_ref()
-            .and_then(|p| p.parent().map(PathBuf::from))
-            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
-        let picked = cx.prompt_for_new_path(&dir, Some(&name));
-        let project = self.project.clone();
-        let range = if self.song_mode {
-            Range::Song
-        } else {
-            Range::Pattern
-        };
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(path))) = picked.await else {
-                return;
-            };
-            this.update(cx, |s, cx| {
-                s.exporting = true;
-                s.status = s.tr("Exporting…");
-                cx.notify();
-            })
-            .ok();
-            let target = path.clone();
-            let result = cx
-                .background_executor()
-                .spawn(async move {
-                    let pcm = render(&project, range, |_| true)?;
-                    write_export(&pcm, &target)
-                })
-                .await;
-            this.update(cx, |s, cx| {
-                s.exporting = false;
-                s.status = match result {
-                    Ok(()) => format!("{} {}", s.tr("Exported"), path.display()).into(),
-                    Err(err) => format!("{}: {err}", s.tr("Export failed")).into(),
-                };
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.open_export(cx);
     }
 
     /// Renders one WAV per used mixer strip (plus audio clips) into a folder.
@@ -1280,6 +1241,7 @@ impl Studio {
             }
             Drag::AutoPoint { id } => self.auto_drag(&id, x, y, cx),
             Drag::CueGain => self.cue_drag(x, cx),
+            Drag::ExportQuality => self.export_quality_drag(x, cx),
             Drag::StepVelocity { channel, last } => {
                 if let Some((step, vel)) = self.graph_point(x, y) {
                     // Fill every step between the last point and this one.
@@ -1427,7 +1389,7 @@ impl Studio {
     // ---- Chrome ----
 }
 
-fn safe_name(name: &str) -> String {
+pub(crate) fn safe_name(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' '))
@@ -1582,6 +1544,10 @@ impl Studio {
         if self.palette_key(ev.keystroke.key.as_str(), w, cx)
             || (self.text_edit.is_none() && self.tour_key(ev.keystroke.key.as_str(), cx))
             || self.note_key_down(ev, cx)
+            || (self.export_draft.is_some() && ev.keystroke.key == "escape" && {
+                self.export_draft = None;
+                true
+            })
             || (self.show_help && ev.keystroke.key == "escape" && {
                 self.show_help = false;
                 cx.notify();
