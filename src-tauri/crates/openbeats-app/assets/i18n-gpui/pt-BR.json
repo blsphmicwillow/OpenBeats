@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} está aberto em uma janela própria",
   "Mixer in its own window": "Mixer em janela própria",
   "Piano roll in its own window": "Piano roll em janela própria",
-  "Separating “{name}” into stems…": "Separando “{name}” em stems…"
+  "Separating “{name}” into stems…": "Separando “{name}” em stems…",
+  "Folder {n}": "Pasta {n}",
+  "This folder has no strips that can be frozen": "Esta pasta não tem canais que possam ser congelados"
 }

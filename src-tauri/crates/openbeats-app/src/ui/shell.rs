@@ -41,6 +41,8 @@ pub enum Menu {
     MxRoute,
     MxSend,
     MxDuck,
+    MxFolder,
+    FolderHead(usize),
     FxAdd,
     SessionSlot(usize, usize),
     SessionQuantize,

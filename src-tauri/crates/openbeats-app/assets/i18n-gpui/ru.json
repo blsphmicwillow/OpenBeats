@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} открыт в отдельном окне",
   "Mixer in its own window": "Микшер в отдельном окне",
   "Piano roll in its own window": "Пианоролл в отдельном окне",
-  "Separating “{name}” into stems…": "Разделение «{name}» на стемы…"
+  "Separating “{name}” into stems…": "Разделение «{name}» на стемы…",
+  "Folder {n}": "Папка {n}",
+  "This folder has no strips that can be frozen": "В этой папке нет каналов, которые можно заморозить"
 }

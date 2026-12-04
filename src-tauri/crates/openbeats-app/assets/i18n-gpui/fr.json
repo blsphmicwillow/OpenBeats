@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} est ouvert dans sa propre fenêtre",
   "Mixer in its own window": "Mixeur dans sa propre fenêtre",
   "Piano roll in its own window": "Piano roll dans sa propre fenêtre",
-  "Separating “{name}” into stems…": "Séparation de « {name} » en stems…"
+  "Separating “{name}” into stems…": "Séparation de « {name} » en stems…",
+  "Folder {n}": "Dossier {n}",
+  "This folder has no strips that can be frozen": "Ce dossier n’a aucune tranche qui puisse être figée"
 }

@@ -68,16 +68,17 @@ impl Studio {
     fn render_strip(
         &self,
         s: &openbeats_app::model::Strip,
+        folded: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement {
         let id = s.id;
         let color = hex_color(&s.color);
         let selected = id == self.selected_strip;
-        let collapsed = s
-            .extra
-            .get("collapsed")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
+        let collapsed = folded
+            || s.extra
+                .get("collapsed")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
         let norm = (s.gain / FADER_MAX).clamp(0.0, 1.0) as f32;
         let flag = move |which: u8| {
             cx.listener(move |this: &mut Studio, _: &gpui::ClickEvent, _, cx| {
@@ -627,7 +628,7 @@ impl Studio {
                             .gap(px(1.))
                             .pr(px(6.))
                             .bg(rgb(tok::BORDER()))
-                            .children(self.project.strips.iter().map(|s| self.render_strip(s, cx))),
+                            .children(self.strip_rows(cx)),
                     ),
             )
             .child(self.render_strip_detail(cx))
@@ -1023,6 +1024,15 @@ impl Studio {
                                 Menu::MxDuck,
                                 duck_items,
                             ))
+                            .child(lbl("folder"))
+                            .child(select(
+                                "mx-folder",
+                                self.project
+                                    .folder_of(strip)
+                                    .map_or_else(|| self.tr("No folder").to_string(), |f| f.name),
+                                Menu::MxFolder,
+                                self.folder_items(sid, cx),
+                            ))
                     })
                     .child(div().flex_1())
                     .when(!fed_by.is_empty(), |d| {
@@ -1320,7 +1330,13 @@ impl Studio {
                     Ok((rendered, print)) => {
                         s.edit(None, cx, |p| p.set_frozen(sid, &rendered, print))
                     }
-                    Err(e) => s.status = e.into(),
+                    Err(e) => {
+                        s.freeze_queue.clear();
+                        s.status = e.into()
+                    }
+                }
+                if let Some(next) = s.freeze_queue.pop() {
+                    s.freeze_strip(next, cx);
                 }
                 cx.notify();
             })
@@ -1328,5 +1344,365 @@ impl Studio {
         })
         .detach();
         cx.notify();
+    }
+}
+
+/// Mixer folders: headers over grouped strips, and the strip folder picker.
+impl Studio {
+    fn strip_rows(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
+        use openbeats_app::mixer_folders::{mixer_rows, MixerRow};
+        let rows = mixer_rows(&self.project);
+        let any_folder = rows.iter().any(|r| matches!(r, MixerRow::Folder(..)));
+        let strip = |id: u32, folded: bool| {
+            self.project
+                .strips
+                .iter()
+                .find(|s| s.id == id)
+                .map(|s| self.render_strip(s, folded, cx).into_any_element())
+        };
+        rows.into_iter()
+            .enumerate()
+            .filter_map(|(i, row)| match row {
+                MixerRow::Strip(id) if !any_folder => strip(id, false),
+                // Strips beside folders sit under an empty header so they line up.
+                MixerRow::Strip(id) => Some(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(1.))
+                        .child(div().h(px(20.)).bg(rgb(tok::BG())))
+                        .child(div().flex().flex_1().children(strip(id, false)))
+                        .into_any_element(),
+                ),
+                MixerRow::Folder(folder, members) => {
+                    let folded = folder.collapsed;
+                    Some(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(1.))
+                            .child(self.folder_head(i, &folder, &members, cx))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_1()
+                                    .w_full()
+                                    .gap(px(1.))
+                                    .bg(rgb(tok::BG()))
+                                    .children(members.iter().filter_map(|m| strip(*m, folded))),
+                            )
+                            .into_any_element(),
+                    )
+                }
+            })
+            .collect()
+    }
+
+    /// `.mx-folder-head`: colour chip, name, collapse, M, S and freeze.
+    fn folder_head(
+        &self,
+        index: usize,
+        folder: &openbeats_app::mixer_folders::MixerFolder,
+        members: &[u32],
+        cx: &Context<Self>,
+    ) -> gpui::AnyElement {
+        let color = hex_color(&folder.color);
+        let strips: Vec<_> = self
+            .project
+            .strips
+            .iter()
+            .filter(|s| members.contains(&s.id))
+            .collect();
+        let any = !strips.is_empty();
+        let all_mute = any && strips.iter().all(|s| s.mute);
+        let all_solo = any && strips.iter().all(|s| s.solo);
+        let all_frozen = any && strips.iter().all(|s| self.project.frozen(s.id).is_some());
+        let fid = folder.id.clone();
+        let name = if folder.name.trim().is_empty() {
+            self.tr("Folder").to_string()
+        } else {
+            folder.name.clone()
+        };
+        let renaming = matches!(&self.text_edit, Some(t) if t.target == super::app::TextTarget::FolderName(fid.clone()));
+        let btn = |key: &str, label: &'static str, on: bool, tint: Option<u32>| {
+            div()
+                .id(SharedString::from(format!("{key}-{}", folder.id)))
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(13.))
+                .rounded(px(2.))
+                .border_1()
+                .text_size(px(8.))
+                .border_color(rgb(if on { tok::ACCENT() } else { tok::BORDER() }))
+                .bg(rgb(if on {
+                    tok::ACCENT()
+                } else {
+                    style::mix(tok::BG(), tok::PANEL2(), 0.55)
+                }))
+                .text_color(rgb(if on {
+                    tok::WHITE
+                } else {
+                    tint.unwrap_or(tok::DIM())
+                }))
+                .when(!any, |d| d.opacity(0.35))
+                .when(any, |d| d.cursor_pointer())
+                .child(label)
+        };
+        let (a, b, c, d, e, g) = (
+            fid.clone(),
+            fid.clone(),
+            fid.clone(),
+            fid.clone(),
+            fid.clone(),
+            fid.clone(),
+        );
+        let frozen_members: Vec<u32> = members.to_vec();
+        let open = self.open_menu == Some(Menu::FolderHead(index));
+        let width = strips
+            .iter()
+            .map(|s| {
+                let own = s.extra.get("collapsed").and_then(|v| v.as_bool()) == Some(true);
+                if folder.collapsed || own {
+                    34.0
+                } else {
+                    92.0
+                }
+            })
+            .sum::<f32>()
+            + strips.len().saturating_sub(1) as f32;
+        div()
+            .id(SharedString::from(format!("folder-{}", folder.id)))
+            .relative()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(1.))
+            .h(px(20.))
+            .w(px(width.max(92.)))
+            .px(px(2.))
+            .overflow_hidden()
+            .border_1()
+            .border_t_2()
+            .border_color(rgb(tok::BORDER()))
+            .border_color(rgb(color))
+            .rounded_t(px(3.))
+            .bg(rgb(style::mix(color, tok::PANEL2(), 0.12)))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                    this.open_menu = Some(Menu::FolderHead(index));
+                    cx.stop_propagation();
+                    cx.notify();
+                }),
+            )
+            .child(
+                div()
+                    .id(SharedString::from(format!("fcol-{}", folder.id)))
+                    .size(px(10.))
+                    .flex_none()
+                    .rounded(px(2.))
+                    .bg(rgb(color))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        // Steps through the folder palette.
+                        use openbeats_app::mixer_folders::FOLDER_COLORS;
+                        let now = this.project.folder(&a).map(|f| f.color).unwrap_or_default();
+                        let i = FOLDER_COLORS
+                            .iter()
+                            .position(|c| c.eq_ignore_ascii_case(&now))
+                            .map_or(0, |i| (i + 1) % FOLDER_COLORS.len());
+                        let id = a.clone();
+                        this.edit(None, cx, move |p| p.recolor_folder(&id, FOLDER_COLORS[i]));
+                    })),
+            )
+            .child(
+                div()
+                    .id(SharedString::from(format!("fname-{}", folder.id)))
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_size(px(9.5))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .whitespace_nowrap()
+                    .when(renaming, |d| {
+                        d.bg(rgb(tok::BG()))
+                            .border_1()
+                            .border_color(rgb(tok::ACCENT()))
+                            .px(px(2.))
+                    })
+                    .child(if renaming {
+                        format!(
+                            "{}▏",
+                            self.text_edit
+                                .as_ref()
+                                .map(|t| t.text.as_str())
+                                .unwrap_or("")
+                        )
+                    } else {
+                        name.clone()
+                    })
+                    .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, _, cx| {
+                        if ev.click_count() >= 2 {
+                            let now = this.project.folder(&b).map(|f| f.name).unwrap_or_default();
+                            this.begin_text(super::app::TextTarget::FolderName(b.clone()), now, cx);
+                        }
+                    })),
+            )
+            .child(
+                btn(
+                    "ffold",
+                    if folder.collapsed { "▸" } else { "▾" },
+                    false,
+                    None,
+                )
+                .opacity(1.)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let id = c.clone();
+                    this.edit(None, cx, move |p| p.toggle_folder(&id));
+                })),
+            )
+            .child(btn("fmute", "M", all_mute, None).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    let id = d.clone();
+                    this.edit(None, cx, move |p| p.set_folder_mute(&id, !all_mute));
+                },
+            )))
+            .child(btn("fsolo", "S", all_solo, None).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    let id = e.clone();
+                    this.edit(None, cx, move |p| p.set_folder_solo(&id, !all_solo));
+                },
+            )))
+            .child(
+                btn("ffrz", "❄", all_frozen, Some(0x7dd3fc)).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        if all_frozen {
+                            let ids = frozen_members.clone();
+                            this.edit(None, cx, move |p| {
+                                for s in &ids {
+                                    p.unfreeze(*s);
+                                }
+                            });
+                        } else {
+                            this.freeze_folder(&g, cx);
+                        }
+                    },
+                )),
+            )
+            .when(open, |el| {
+                let (r, t, x) = (fid.clone(), fid.clone(), fid.clone());
+                let name = name.clone();
+                el.child(self.popup(
+                    "folder-menu",
+                    vec![
+                        Self::menu_row(
+                            "fm-rename",
+                            self.tr("Rename folder"),
+                            false,
+                            cx,
+                            move |s, cx| {
+                                s.begin_text(
+                                    super::app::TextTarget::FolderName(r.clone()),
+                                    name.clone(),
+                                    cx,
+                                )
+                            },
+                        ),
+                        Self::menu_row(
+                            "fm-collapse",
+                            self.tr(if folder.collapsed {
+                                "Expand folder"
+                            } else {
+                                "Collapse folder"
+                            }),
+                            false,
+                            cx,
+                            move |s, cx| {
+                                let id = t.clone();
+                                s.edit(None, cx, move |p| p.toggle_folder(&id))
+                            },
+                        ),
+                        Self::menu_row(
+                            "fm-delete",
+                            self.tr("Delete folder"),
+                            true,
+                            cx,
+                            move |s, cx| {
+                                let id = x.clone();
+                                s.edit(None, cx, move |p| p.delete_folder(&id))
+                            },
+                        ),
+                    ],
+                    cx,
+                ))
+            })
+            .into_any_element()
+    }
+
+    /// Items of the strip's folder select: none, each folder, and a new one.
+    fn folder_items(&self, sid: u32, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
+        use openbeats_app::mixer_folders::FOLDER_COLORS;
+        let folders = self.project.mixer_folders();
+        let count = folders.len();
+        std::iter::once(Self::menu_row(
+            SharedString::from(format!("mf-none-{sid}")),
+            self.tr("No folder"),
+            false,
+            cx,
+            move |s, cx| s.edit(None, cx, move |p| p.move_strip_to_folder(sid, "")),
+        ))
+        .chain(folders.into_iter().map(|f| {
+            let id = f.id.clone();
+            Self::menu_row(
+                SharedString::from(format!("mf-{}-{sid}", f.id)),
+                f.name,
+                false,
+                cx,
+                move |s, cx| {
+                    let id = id.clone();
+                    s.edit(None, cx, move |p| p.move_strip_to_folder(sid, &id))
+                },
+            )
+        }))
+        .chain(std::iter::once({
+            let name = self
+                .trf("Folder {n}", &[("n", (count + 1).to_string())])
+                .to_string();
+            Self::menu_row(
+                SharedString::from(format!("mf-new-{sid}")),
+                self.tr("New folder"),
+                false,
+                cx,
+                move |s, cx| {
+                    let name = name.clone();
+                    s.edit(None, cx, move |p| {
+                        p.create_folder(&name, FOLDER_COLORS[count % FOLDER_COLORS.len()], &[sid]);
+                    })
+                },
+            )
+        }))
+        .collect()
+    }
+
+    /// Freezes each member that can be frozen, one after another.
+    fn freeze_folder(&mut self, id: &str, cx: &mut Context<Self>) {
+        let mut queue: Vec<u32> = self
+            .project
+            .folder_members(id)
+            .into_iter()
+            .filter(|s| openbeats_app::freeze::blocker(&self.project, *s).is_none())
+            .collect();
+        if queue.is_empty() {
+            self.status = self.tr("This folder has no strips that can be frozen");
+            cx.notify();
+            return;
+        }
+        queue.reverse();
+        let first = queue.pop().unwrap();
+        self.freeze_queue = queue;
+        self.freeze_strip(first, cx);
     }
 }

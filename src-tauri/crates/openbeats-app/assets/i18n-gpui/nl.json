@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} staat open in een eigen venster",
   "Mixer in its own window": "Mixer in eigen venster",
   "Piano roll in its own window": "Pianorol in eigen venster",
-  "Separating “{name}” into stems…": "“{name}” wordt in stems gesplitst…"
+  "Separating “{name}” into stems…": "“{name}” wordt in stems gesplitst…",
+  "Folder {n}": "Map {n}",
+  "This folder has no strips that can be frozen": "Deze map heeft geen strips die bevroren kunnen worden"
 }

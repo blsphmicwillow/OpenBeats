@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} kendi penceresinde açık",
   "Mixer in its own window": "Mikseri ayrı pencerede aç",
   "Piano roll in its own window": "Piyano rulosunu ayrı pencerede aç",
-  "Separating “{name}” into stems…": "“{name}” stem’lere ayrılıyor…"
+  "Separating “{name}” into stems…": "“{name}” stem’lere ayrılıyor…",
+  "Folder {n}": "Klasör {n}",
+  "This folder has no strips that can be frozen": "Bu klasörde dondurulabilecek kanal yok"
 }

@@ -199,6 +199,7 @@ pub enum TextTarget {
     TrackName(usize),
     ThemeHex(usize),
     Palette,
+    FolderName(String),
 }
 
 pub struct TextEdit {
@@ -309,6 +310,8 @@ pub struct Studio {
     pub audio_take: Option<u32>,
     /// The strip a freeze is rendering for.
     pub freezing: Option<u32>,
+    /// Strips still to freeze after the current one (folder freeze).
+    pub freeze_queue: Vec<u32>,
     pub ui_values: std::collections::HashMap<&'static str, f64>,
     pub selected_audio: Option<String>,
     /// A clip process is rendering.
@@ -408,6 +411,7 @@ impl Studio {
             monitor: false,
             audio_take: None,
             freezing: None,
+            freeze_queue: Vec::new(),
             ui_values: Default::default(),
             selected_audio: None,
             processing: false,
@@ -1367,6 +1371,12 @@ impl Studio {
             TextTarget::Marker(id) => self.edit(None, cx, |p| p.rename_marker(&id, &done.text)),
             TextTarget::BrowserSearch => self.browser_query = done.text,
             TextTarget::Palette => {}
+            TextTarget::FolderName(id) => {
+                let name = done.text.trim().to_string();
+                if !name.is_empty() {
+                    self.edit(None, cx, move |p| p.rename_folder(&id, &name));
+                }
+            }
             TextTarget::ThemeHex(i) => match super::settings_view::typed_hex(&done.text) {
                 Some(v) => self.set_custom_colour(i, v, cx),
                 None => self.status = self.tr("Type a colour as six HEX digits, like FFA31A"),

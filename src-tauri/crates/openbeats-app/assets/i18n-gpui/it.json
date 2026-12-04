@@ -156,5 +156,7 @@
   "{view} is open in its own window": "{view} è aperto in una finestra separata",
   "Mixer in its own window": "Mixer in una finestra separata",
   "Piano roll in its own window": "Piano roll in una finestra separata",
-  "Separating “{name}” into stems…": "Separazione di «{name}» in stem…"
+  "Separating “{name}” into stems…": "Separazione di «{name}» in stem…",
+  "Folder {n}": "Cartella {n}",
+  "This folder has no strips that can be frozen": "Questa cartella non ha canali congelabili"
 }
