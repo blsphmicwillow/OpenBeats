@@ -50,9 +50,9 @@ for (const file of docs) {
       errors.push(`${file} links to release v${match[1]}, expected v${version}`);
     }
   }
-  for (const match of text.matchAll(/OpenBeats[_-](\d+\.\d+\.\d+)/g)) {
+  for (const match of text.matchAll(/(?:OpenBeats|Synthra)[_-](\d+\.\d+\.\d+)/g)) {
     if (match[1] !== version) {
-      errors.push(`${file} names an Synthra ${match[1]} asset, expected ${version}`);
+      errors.push(`${file} names a Synthra ${match[1]} asset, expected ${version}`);
     }
   }
 

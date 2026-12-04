@@ -102,7 +102,7 @@ The owner chose A ("the safest, the fastest and the most reliable way").
   files for: Windows x64 (NSIS setup), macOS Apple silicon and Intel
   (`.app.tar.gz`), Linux x64 AppImage, deb and rpm.
 - Endpoint built into the app:
-  `https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`.
+  `https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest.json`.
 - The feed is published by **pushes to `main` only**, and only after all four
   platform builds succeed (all-or-nothing, so no platform gets a feed entry
   pointing at a missing file). If a macOS runner is cancelled, the feed simply

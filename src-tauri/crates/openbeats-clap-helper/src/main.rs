@@ -281,7 +281,7 @@ mod linux {
         HostInfo::new(
             "Synthra CLAP Helper",
             "Synthra",
-            "https://github.com/blsphmicwillow/OpenBeats",
+            "https://github.com/blsphmicwillow/Synthra",
             env!("CARGO_PKG_VERSION"),
         )
         .map_err(|error| error.to_string())

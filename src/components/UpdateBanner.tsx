@@ -6,7 +6,7 @@ import { APP_VERSION, updateReportUrl } from '../lib/version';
 import { IconDownload } from '../ui/icons';
 import { useT } from '../i18n/useT';
 
-const RELEASES_PAGE = 'https://github.com/blsphmicwillow/OpenBeats/releases/latest';
+const RELEASES_PAGE = 'https://github.com/blsphmicwillow/Synthra/releases/latest';
 
 /**
  * Signed automatic updates (desktop): the "Updating Synthra…" overlay, the

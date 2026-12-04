@@ -56,7 +56,7 @@ export interface PluginCatalog {
 }
 
 const REGISTRY_URL =
-  'https://raw.githubusercontent.com/blsphmicwillow/OpenBeats/main/plugins/registry.json';
+  'https://raw.githubusercontent.com/blsphmicwillow/Synthra/main/plugins/registry.json';
 const RELEASE_CACHE_KEY = 'openbeats.plugins.releases.v1';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8_000;

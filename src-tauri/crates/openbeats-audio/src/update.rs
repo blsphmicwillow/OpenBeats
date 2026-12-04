@@ -156,7 +156,7 @@ fn score(name: &str, os: &str) -> u8 {
 /// Checks that `url` is an installer asset on this project's releases and
 /// returns its file name. Anything else is refused before a download starts.
 pub fn validate_installer_url(url: &str) -> Result<String, String> {
-    const PREFIX: &str = "https://github.com/blsphmicwillow/OpenBeats/releases/download/";
+    const PREFIX: &str = "https://github.com/blsphmicwillow/Synthra/releases/download/";
     let url = url.trim();
     if !url.starts_with(PREFIX) {
         return Err("refusing to install an update from an unknown source".into());
@@ -283,7 +283,7 @@ mod tests {
     const FIXTURE: &str = r#"{
         "tag_name": "v1.0.2",
         "body": "Fixes the export dialog.",
-        "html_url": "https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.0.2",
+        "html_url": "https://github.com/blsphmicwillow/Synthra/releases/tag/v1.0.2",
         "published_at": "2026-12-01T10:00:00Z",
         "prerelease": false,
         "draft": false,
@@ -347,14 +347,14 @@ mod tests {
     fn installer_urls_must_point_at_our_github_releases() {
         assert_eq!(
             validate_installer_url(
-                "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.0.2/OpenBeats_1.0.2_amd64.AppImage"
+                "https://github.com/blsphmicwillow/Synthra/releases/download/v1.0.2/OpenBeats_1.0.2_amd64.AppImage"
             )
             .unwrap(),
             "OpenBeats_1.0.2_amd64.AppImage"
         );
         assert!(validate_installer_url("https://evil.test/OpenBeats.AppImage").is_err());
         assert!(validate_installer_url(
-            "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1/..%2f..%2fetc%2fpasswd"
+            "https://github.com/blsphmicwillow/Synthra/releases/download/v1/..%2f..%2fetc%2fpasswd"
         )
         .is_err());
         assert!(validate_installer_url(
@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn non_installer_assets_are_refused() {
         assert!(validate_installer_url(
-            "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1/latest.json"
+            "https://github.com/blsphmicwillow/Synthra/releases/download/v1/latest.json"
         )
         .is_err());
     }

@@ -26,10 +26,10 @@ labels.
 - Work happens on **`feat/gpui-port`**. It holds 45 commits that are not on
   `main` and is up to date with `main` (it already contains #60 and #65–#70).
 - There is an older stacked chain of open PRs, each based on the one before:
-  - [#61](https://github.com/blsphmicwillow/OpenBeats/pull/61) `feat/gpui-foundation` → `main`
-  - [#62](https://github.com/blsphmicwillow/OpenBeats/pull/62) `feat/gpui-editors` → #61
-  - [#63](https://github.com/blsphmicwillow/OpenBeats/pull/63) `feat/gpui-export` → #62
-  - [#64](https://github.com/blsphmicwillow/OpenBeats/pull/64) `feat/gpui-note-tools` → #63
+  - [#61](https://github.com/blsphmicwillow/Synthra/pull/61) `feat/gpui-foundation` → `main`
+  - [#62](https://github.com/blsphmicwillow/Synthra/pull/62) `feat/gpui-editors` → #61
+  - [#63](https://github.com/blsphmicwillow/Synthra/pull/63) `feat/gpui-export` → #62
+  - [#64](https://github.com/blsphmicwillow/Synthra/pull/64) `feat/gpui-note-tools` → #63
 
   `feat/gpui-port` builds on top of that chain.
 
@@ -40,7 +40,7 @@ labels.
 - The PR body has these sections: Summary / Scope / Verification /
   Screenshots / Notes.
 - Merge only when CI is green, with a squash merge:
-  `gh api -X PUT repos/blsphmicwillow/OpenBeats/pulls/N/merge -f merge_method=squash`.
+  `gh api -X PUT repos/blsphmicwillow/Synthra/pulls/N/merge -f merge_method=squash`.
 - Never force-push.
 - **Never generate, request or handle the updater's private signing key.**
 - Do not post announcements.

@@ -5,6 +5,28 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-04
+
+### Synthra desktop app
+
+- A new desktop app built on GPUI ships next to the existing one: the same studio, drawn natively on the GPU instead of in a web view. Every view, dialog and tool is there: channel rack, piano roll, playlist, mixer with effects and routing, Session view, history, analyzer, exports, CLAP plugins, the Projects hub and the helpers (Fix my mix, Hum to melody, Inspire, Learn).
+- It updates itself: a newer build is offered in the strip under the top bar, checked against the release signing key before it is installed, and the app restarts into it with your unsaved work offered back.
+- Download `synthra-gpui-<platform>.gz` from the release, unpack it and run the program inside.
+
+### Knobs and faders
+
+- Scroll over any knob, fader or value box to raise or lower it; hold Shift for finer steps. The tempo moves one BPM per wheel notch.
+
+### Pan automation and plugins in exports
+
+- Pan lanes now play in the native engine and in exports, not only volume lanes, and each mixer strip's pan applies everywhere.
+- CLAP plugin inserts are heard in exported files on Linux: offline renders wait for the plugin instead of skipping it.
+
+### Name and startup
+
+- OpenBeats is now **Synthra** everywhere, including the GitHub repository (`blsphmicwillow/Synthra`; old links redirect) and the installer file names. Projects, settings and installed copies carry over unchanged.
+- The splash screen is gone; the studio opens straight away.
+
 ### Audio engine load meter
 
 - The desktop app's top bar shows how hard the audio engine is working: the share of each buffer period spent rendering, with the worst block in the tooltip. It turns amber at 60% and red at 90%; above 100% the sound glitches, so raise the buffer size or freeze tracks.
@@ -679,7 +701,7 @@ This is the first official release. Everything below shipped in this build; ther
 - Tauri 2 shell (`src-tauri/`) with Linux (deb + AppImage), Windows (msi + nsis) and macOS (dmg) installers.
 - Native project, song and sample file dialogs, plus reveal-in-folder, with browser fallbacks.
 - Animated startup splash with a short, warm synthesized chime; the chime can be switched off in **Settings → Workflow**.
-- Update banner and GitHub Releases check, plus **Help → Check for updates…**. Automatic launch checks have a real opt-out: when disabled, no request is made. The checker and Tauri endpoint now point at the actual `blsphmicwillow/OpenBeats` repository, and saved settings are migrated away from the old placeholder path.
+- Update banner and GitHub Releases check, plus **Help → Check for updates…**. Automatic launch checks have a real opt-out: when disabled, no request is made. The checker and Tauri endpoint now point at the actual `blsphmicwillow/Synthra` repository, and saved settings are migrated away from the old placeholder path.
 - `.github/workflows/release.yml` builds all three platforms on every push to `main`; a `v*` tag publishes the release.
 - **Arch Linux package** (`openbeats-bin`): the 1.0.0 AppImage extracts to `/opt/openbeats`, a `/usr/bin/openbeats` launcher is installed, and GTK, GStreamer, audio-server and icon dependencies are declared. Package revision 2 fixes the launcher path and makes the extracted tree readable by normal users. Install locally with `cd packaging/arch && yay -Bi .`; AUR publication steps are documented.
 - **Installer audio runtime:** Linux AppImage builds now bundle GStreamer and the base/good/bad/ugly/libav audio plugins; `.deb` and `.rpm` packages declare the full GStreamer and PulseAudio/PipeWire dependency set. Windows installers embed the WebView2 offline runtime and bundle the VC runtime. CI extracts the AppImage and fails if the audio plugins are missing.

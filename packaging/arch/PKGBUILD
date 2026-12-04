@@ -4,7 +4,7 @@ pkgver=1.0.8
 pkgrel=2
 pkgdesc='Open-source beatmaking studio (native Tauri build)'
 arch=('x86_64')
-url='https://github.com/blsphmicwillow/OpenBeats'
+url='https://github.com/blsphmicwillow/Synthra'
 license=('GPL-3.0-or-later')
 depends=(
   'gtk3'
@@ -31,7 +31,7 @@ optdepends=(
 provides=('openbeats')
 conflicts=('openbeats' 'openbeats-git')
 options=('!strip')
-source=("openbeats-${pkgver}.AppImage::https://github.com/blsphmicwillow/OpenBeats/releases/download/v${pkgver}/OpenBeats_${pkgver}_amd64.AppImage")
+source=("openbeats-${pkgver}.AppImage::https://github.com/blsphmicwillow/Synthra/releases/download/v${pkgver}/OpenBeats_${pkgver}_amd64.AppImage")
 sha256sums=('8941285b02752d6f8500f8534061f68e7ef3da7124e66078ce312998612c5609')
 
 prepare() {

@@ -3,7 +3,7 @@
 ## Install from this repository (works now)
 
 ```bash
-git clone https://github.com/blsphmicwillow/OpenBeats.git
+git clone https://github.com/blsphmicwillow/Synthra.git
 cd OpenBeats/packaging/arch
 yay -Bi .
 ```

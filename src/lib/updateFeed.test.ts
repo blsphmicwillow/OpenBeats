@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 // The feed builder is a CI script; its pure part is tested here with the app's tests.
 import { GPUI_TARGETS, REQUIRED_TARGETS, buildFeed, feedAssetName } from '../../scripts/updateFeed.mjs';
 
-const BASE = 'https://github.com/blsphmicwillow/OpenBeats/releases/download/updates';
+const BASE = 'https://github.com/blsphmicwillow/Synthra/releases/download/updates';
 
 const FILES: Record<string, string> = {
-  'windows-x86_64-nsis': 'OpenBeats_1.1.1_x64-setup.exe',
-  'windows-x86_64-msi': 'OpenBeats_1.1.1_x64_en-US.msi',
-  'darwin-aarch64-app': 'OpenBeats_aarch64.app.tar.gz',
-  'darwin-x86_64-app': 'OpenBeats_x64.app.tar.gz',
-  'linux-x86_64-appimage': 'OpenBeats_1.1.1_amd64.AppImage',
-  'linux-x86_64-deb': 'OpenBeats_1.1.1_amd64.deb',
+  'windows-x86_64-nsis': 'Synthra_1.1.1_x64-setup.exe',
+  'windows-x86_64-msi': 'Synthra_1.1.1_x64_en-US.msi',
+  'darwin-aarch64-app': 'Synthra_aarch64.app.tar.gz',
+  'darwin-x86_64-app': 'Synthra_x64.app.tar.gz',
+  'linux-x86_64-appimage': 'Synthra_1.1.1_amd64.AppImage',
+  'linux-x86_64-deb': 'Synthra_1.1.1_amd64.deb',
   'linux-x86_64-rpm': 'Synthra-1.1.1-1.x86_64.rpm',
 };
 
@@ -54,7 +54,7 @@ describe('update feed', () => {
   });
 
   it('names assets uniquely per build', () => {
-    expect(feedAssetName('OpenBeats_1.1.1_amd64.deb', 57)).toBe('b57-OpenBeats_1.1.1_amd64.deb');
+    expect(feedAssetName('Synthra_1.1.1_amd64.deb', 57)).toBe('b57-Synthra_1.1.1_amd64.deb');
   });
 
   it('refuses a partial feed', () => {

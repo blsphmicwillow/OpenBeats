@@ -2,12 +2,12 @@
 
 **An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, built with a Rust/Tauri desktop shell, a native Rust/CPAL audio engine and a React/Web Audio front end. Linux, Windows and macOS.
 
-[![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/OpenBeats?label=release&color=ffa31a)](https://github.com/blsphmicwillow/OpenBeats/releases/latest)
-[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.2)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/Synthra?label=release&color=ffa31a)](https://github.com/blsphmicwillow/Synthra/releases/latest)
+[![Release build](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml/badge.svg?branch=v1.2.0)](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
+[![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/Synthra/discussions)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
-[![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/OpenBeats/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/OpenBeats/contribute)
+[![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/Synthra/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/Synthra/contribute)
 [![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-111)
 
 ![Synthra studio](docs/screenshots/studio-default.png)
@@ -16,7 +16,7 @@
 
 ## Who builds this
 
-Synthra was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and is developed together with **Lizard ([lizardman124](https://github.com/lizardman124))**, one of its main developers. It is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors).
+Synthra was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and is developed together with **Lizard ([lizardman124](https://github.com/lizardman124))**, one of its main developers. It is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/Synthra/graphs/contributors).
 
 The code is **AI-assisted**. Large parts are written with AI coding tools working under my direction, then reviewed, tested and debugged by me. Nothing ships because a generated suggestion looked plausible:
 
@@ -52,21 +52,21 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 
 ---
 
-## Install Synthra 1.1.2
+## Install Synthra 1.2.0
 
 Every package is built by GitHub Actions and attached to the
-[1.1.2 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.2).
+[1.2.0 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.2.0).
 No account is required.
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (in this repo) | `cd packaging/arch && yay -Bi .` , see below |
-| Linux (any) | `OpenBeats_1.1.2_amd64.AppImage` | `chmod +x`, then run it |
-| Debian / Ubuntu | `OpenBeats_1.1.2_amd64.deb` | `sudo apt install ./OpenBeats_1.1.2_amd64.deb` |
-| Fedora / RPM | `Synthra-1.1.2-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.2_x64-setup.exe` | Run the installer (or use the `.msi`) |
-| macOS (Apple silicon) | `OpenBeats_1.1.2_aarch64.dmg` | Open the DMG and drag Synthra to Applications |
-| macOS (Intel) | `OpenBeats_1.1.2_x64.dmg` | Open the DMG and drag Synthra to Applications |
+| Linux (any) | `Synthra_1.2.0_amd64.AppImage` | `chmod +x`, then run it |
+| Debian / Ubuntu | `Synthra_1.2.0_amd64.deb` | `sudo apt install ./Synthra_1.2.0_amd64.deb` |
+| Fedora / RPM | `Synthra-1.2.0-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm` |
+| Windows 10/11 | `Synthra_1.2.0_x64-setup.exe` | Run the installer (or use the `.msi`) |
+| macOS (Apple silicon) | `Synthra_1.2.0_aarch64.dmg` | Open the DMG and drag Synthra to Applications |
+| macOS (Intel) | `Synthra_1.2.0_x64.dmg` | Open the DMG and drag Synthra to Applications |
 | Source | `git clone` | [docs/BUILDING.md](docs/BUILDING.md) |
 
 1.1.1 is the first release with an Intel-Mac DMG.
@@ -76,7 +76,7 @@ Full per-platform commands, dependencies and troubleshooting are in
 ### Arch Linux with `yay`
 
 The AUR-ready package lives in [`packaging/arch`](packaging/arch). It installs
-the official 1.1.2 AppImage under `/opt/openbeats`, creates
+the official 1.2.0 AppImage under `/opt/openbeats`, creates
 `/usr/bin/openbeats`, and declares the GTK, GStreamer and PulseAudio runtime it needs.
 
 **Install from this repository now** (works without the AUR):
@@ -84,8 +84,8 @@ the official 1.1.2 AppImage under `/opt/openbeats`, creates
 ```bash
 sudo pacman -S --needed base-devel git
 
-git clone https://github.com/blsphmicwillow/OpenBeats.git
-cd OpenBeats/packaging/arch
+git clone https://github.com/blsphmicwillow/Synthra.git
+cd Synthra/packaging/arch
 
 yay -Bi .
 ```
@@ -122,20 +122,20 @@ ssh -T aur@aur.archlinux.org   # must greet you; needs an AUR SSH key
 git clone ssh://aur@aur.archlinux.org/openbeats-bin.git
 cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO openbeats-bin/
 cd openbeats-bin && git add PKGBUILD .SRCINFO
-git commit -m "openbeats-bin 1.1.2" && git push
+git commit -m "openbeats-bin 1.2.0" && git push
 ```
 
 ### AppImage (portable Linux)
 
 ```bash
 curl -L -o Synthra.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.AppImage
+  https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.AppImage
 chmod +x Synthra.AppImage
-./OpenBeats.AppImage
+./Synthra.AppImage
 ```
 
 If FUSE is unavailable, extract and run instead:
-`./OpenBeats.AppImage --appimage-extract-and-run`.
+`./Synthra.AppImage --appimage-extract-and-run`.
 
 Shelly 3.0.6 and 3.2.1 install this image directly. If an older Shelly reports
 `InvalidExe`, update Shelly first, then install FUSE 3 (`sudo pacman -S fuse3`)
@@ -144,8 +144,8 @@ and retry; `--appimage-extract-and-run` also bypasses the FUSE mount.
 ### Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.deb
-sudo apt install ./OpenBeats_1.1.2_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.2.0/Synthra_1.2.0_amd64.deb
+sudo apt install ./Synthra_1.2.0_amd64.deb
 openbeats
 ```
 
@@ -156,7 +156,7 @@ should not need to install audio plugins by hand.
 ### Fedora
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm
+sudo dnf install ./Synthra-1.2.0-1.x86_64.rpm
 openbeats
 ```
 
@@ -165,7 +165,7 @@ server, so no separate multimedia package list is required.
 
 ### Windows
 
-1. Download `OpenBeats_1.1.2_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `Synthra_1.2.0_x64-setup.exe` (or the `.msi`) from the release.
 2. Run it. Current installers use the WebView2 download bootstrapper: if
    WebView2 is missing, setup downloads it once, so allow network access on the
    first install.
@@ -174,10 +174,10 @@ server, so no separate multimedia package list is required.
 
 ### macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.2_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.2_x64.dmg` (Intel) and open it.
+1. Download `Synthra_1.2.0_aarch64.dmg` (Apple silicon) or `Synthra_1.2.0_x64.dmg` (Intel) and open it.
 2. Drag **Synthra** into **Applications**.
 3. The DMG is not notarised, so on first launch use **Control-click → Open**, or
-   run `xattr -dr com.apple.quarantine /Applications/OpenBeats.app`.
+   run `xattr -dr com.apple.quarantine /Applications/Synthra.app`.
 
 ### First run
 
@@ -203,7 +203,7 @@ pulls the current dependency set, then log out and back in.
 
 **The AppImage does not start.**
 Install FUSE 2 (`sudo pacman -S fuse2` on Arch, `libfuse2` on Ubuntu 22.04+) or
-run `./OpenBeats.AppImage --appimage-extract-and-run`. The Arch package avoids
+run `./Synthra.AppImage --appimage-extract-and-run`. The Arch package avoids
 FUSE entirely by extracting the AppImage at build time.
 
 **Do I need WebKitGTK or GStreamer installed on Arch?**
@@ -253,7 +253,7 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Yes, from 1.1.1: `OpenBeats_1.1.2_x64.dmg`, next to the Apple silicon DMG. CI
+Yes, from 1.1.1: `Synthra_1.2.0_x64.dmg`, next to the Apple silicon DMG. CI
 builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
@@ -267,16 +267,12 @@ updates automatically**. deb/rpm installs ask for your password once per update.
 Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
 the app only notifies you and links to the release.
 
-**What is new in 1.1.2?**
-Everything that reached `main` through automatic updates since 1.1.1, in one
-installer: a **Session** clip launcher, **MIDI keyboard** input and recording
-with count-in, **audio recording** onto the Playlist, a **master analyzer** with
-LUFS, the **slicer**, **stem export**, **sidechain ducking**, a loudness-matched
-**reference track**, **MIDI learn**, a step **velocity graph**, piano roll
-selection tools, chord stamps and ghost notes, mixer folders and strip freeze, and
-signed automatic updates. Four more languages (Português (Portugal), Русский,
-Türkçe, 한국어), a rewritten guided tour, and fixes for export mixing, stem
-sidechains and the top bar at mid-size windows. The full list is in
+**What is new in 1.2.0?**
+A new native desktop app built on GPUI ships next to the existing one, with the
+whole studio and signed in-place updates (download `synthra-gpui-<platform>.gz`
+from the release). Knobs, faders and value boxes now follow the mouse wheel, pan
+automation and CLAP plugins are heard in exports, and the project is called
+**Synthra** everywhere, repository included. The full list is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -467,15 +463,15 @@ Synthra is built in public. Bug reports, hardware testing, translations, themes,
 | Where | What it is for |
 | --- | --- |
 | [Discord](https://discord.gg/xQfQQCH443) | Support and chat with the community and the developers |
-| [Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions) | Questions, workflow ideas and showing what you made |
-| [Issues](https://github.com/blsphmicwillow/OpenBeats/issues) | Reproducible bugs and scoped feature requests |
-| [Good first issues](https://github.com/blsphmicwillow/OpenBeats/contribute) | Small, well-described tasks for a first contribution |
+| [Discussions](https://github.com/blsphmicwillow/Synthra/discussions) | Questions, workflow ideas and showing what you made |
+| [Issues](https://github.com/blsphmicwillow/Synthra/issues) | Reproducible bugs and scoped feature requests |
+| [Good first issues](https://github.com/blsphmicwillow/Synthra/contribute) | Small, well-described tasks for a first contribution |
 | [Roadmap](ROADMAP.md) | What is planned, and what is explicitly not |
 | [Governance](GOVERNANCE.md) | How decisions are made and how to become a maintainer |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | The standards every project space follows |
 | [Security policy](SECURITY.md) | Private vulnerability reports, not public issues |
 | [Support](SUPPORT.md) | Where to ask for help before opening an issue |
-| [Contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors) | Everyone who has contributed |
+| [Contributors](https://github.com/blsphmicwillow/Synthra/graphs/contributors) | Everyone who has contributed |
 
 Thanks to everyone who has filed a bug, tested a release on hardware the maintainer does not own, corrected a translation or sent a patch.
 

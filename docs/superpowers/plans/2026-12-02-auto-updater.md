@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Feed URL: `https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`
+- Feed URL: `https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest.json`
 - Feed release tag: `updates`, always a **pre-release**.
 - Feed version string: `<semver>+build.<n>`; build `0` (local builds) never auto-installs.
 - Feed published only by pushes to `refs/heads/main`, only when all four platform builds succeeded, only when secret `TAURI_SIGNING_PRIVATE_KEY` is set. Upload packages first, `latest.json` last, prune unreferenced assets after.

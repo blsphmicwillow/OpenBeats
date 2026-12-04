@@ -148,7 +148,7 @@ function settingsFor(themeId, mode) {
     // not change any colour token, so contrast measurements are unaffected.
     reduceMotion: true,
     autosaveMinutes: 0,
-    updateRepo: 'blsphmicwillow/OpenBeats',
+    updateRepo: 'blsphmicwillow/Synthra',
   };
 }
 

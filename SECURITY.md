@@ -8,8 +8,9 @@ update check. Reports about any of those are welcome.
 
 | Version | Supported |
 | --- | --- |
+| 1.2.x | Yes |
 | 1.1.x | Yes |
-| 1.0.x and older | No, please reproduce on 1.1.2 first |
+| 1.0.x and older | No, please reproduce on 1.2.0 first |
 
 Fixes land on `main` and in the next release. Security fixes are not backported
 to older minor versions unless the maintainers say otherwise in the advisory.
@@ -20,7 +21,7 @@ to older minor versions unless the maintainers say otherwise in the advisory.
 
 Use GitHub's private vulnerability reporting:
 
-https://github.com/blsphmicwillow/OpenBeats/security/advisories/new
+https://github.com/blsphmicwillow/Synthra/security/advisories/new
 
 The report is visible only to the repository maintainers until an advisory is
 published.

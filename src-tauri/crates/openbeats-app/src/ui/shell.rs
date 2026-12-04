@@ -1526,7 +1526,7 @@ impl Studio {
                                     .child(self.tr("Releases"))
                                     .on_click(cx.listener(|_, _, _, cx| {
                                         cx.open_url(
-                                            "https://github.com/blsphmicwillow/OpenBeats/releases",
+                                            "https://github.com/blsphmicwillow/Synthra/releases",
                                         )
                                     })),
                             ),

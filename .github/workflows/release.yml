@@ -327,7 +327,7 @@ jobs:
           cd "$work"
           "$GITHUB_WORKSPACE/$appimage" --appimage-extract >/dev/null
           test -x squashfs-root/usr/bin/openbeats || { echo '::error::AppImage has no executable payload'; exit 1; }
-          desktop="squashfs-root/usr/share/applications/OpenBeats.desktop"
+          desktop="squashfs-root/usr/share/applications/Synthra.desktop"
           test -f "$desktop" || { echo '::error::AppImage has no desktop entry'; exit 1; }
           version="$(node -p "require(process.env.GITHUB_WORKSPACE + '/src-tauri/tauri.conf.json').version")"
           deb_version="$(dpkg-deb -f "$deb" Version)"
@@ -384,7 +384,7 @@ jobs:
             [ -f "$pkg" ] || continue
             name="$(basename "$pkg")"
             case "$name" in
-              *.app.tar.gz) name="OpenBeats_${arch}.app.tar.gz" ;;
+              *.app.tar.gz) name="Synthra_${arch}.app.tar.gz" ;;
             esac
             cp "$pkg" "updater/$name"
             cp "$sig" "updater/$name.sig"
@@ -533,7 +533,7 @@ jobs:
           echo 'the AppImage ships no libva; those NEEDED entries resolve to the host copy.'
 
           test -x squashfs-root/usr/bin/openbeats || { echo '::error::payload missing'; exit 1; }
-          desktop=squashfs-root/usr/share/applications/OpenBeats.desktop
+          desktop=squashfs-root/usr/share/applications/Synthra.desktop
           grep -q '^Exec=openbeats$' "$desktop" || { echo '::error::desktop entry changed'; exit 1; }
           for plugin in libgstpulseaudio.so libgstalsa.so libgstaudioparsers.so \
             libgstmpg123.so libgstflac.so libgstwavparse.so libgstlibav.so; do
@@ -735,12 +735,12 @@ jobs:
               Web Audio only.
             - macOS builds are unsigned and not notarised; use Control-click →
               Open on first launch.
-            - Linux AppImage: `chmod +x OpenBeats_*_amd64.AppImage`. If your file
+            - Linux AppImage: `chmod +x Synthra_*_amd64.AppImage`. If your file
               manager reports `InvalidExe`, install FUSE 3 or run with
               `--appimage-extract-and-run`.
 
-            Full notes: [CHANGELOG.md](https://github.com/blsphmicwillow/OpenBeats/blob/${{ github.ref_name }}/CHANGELOG.md).
-            Install help: [docs/INSTALL.md](https://github.com/blsphmicwillow/OpenBeats/blob/${{ github.ref_name }}/docs/INSTALL.md).
+            Full notes: [CHANGELOG.md](https://github.com/blsphmicwillow/Synthra/blob/${{ github.ref_name }}/CHANGELOG.md).
+            Install help: [docs/INSTALL.md](https://github.com/blsphmicwillow/Synthra/blob/${{ github.ref_name }}/docs/INSTALL.md).
           files: release-files/*
           fail_on_unmatched_files: true
           # A tag with a dash (v1.1.0-rc1) must never publish as a stable

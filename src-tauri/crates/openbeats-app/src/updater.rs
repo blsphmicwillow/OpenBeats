@@ -12,7 +12,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 pub const FEED_URL: &str =
-    "https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest-gpui.json";
+    "https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest-gpui.json";
 
 /// `plugins.updater.pubkey` from `src-tauri/tauri.conf.json` (base64 of the
 /// minisign public key file). A test keeps the two in step.
@@ -79,7 +79,7 @@ pub fn parse_feed(feed: &str, current: &str, build: u64, platform: &str) -> Opti
     }
     let p = &v["platforms"][platform];
     let url = p["url"].as_str()?;
-    if !url.starts_with("https://github.com/blsphmicwillow/OpenBeats/releases/download/") {
+    if !url.starts_with("https://github.com/blsphmicwillow/Synthra/releases/download/") {
         return None;
     }
     Some(Offer {

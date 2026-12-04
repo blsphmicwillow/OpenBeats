@@ -624,17 +624,17 @@ impl Studio {
                     .child(link(
                         "os-github",
                         "Source code on GitHub",
-                        "https://github.com/blsphmicwillow/OpenBeats",
+                        "https://github.com/blsphmicwillow/Synthra",
                     ))
                     .child(link(
                         "os-issue",
                         "Report a problem",
-                        "https://github.com/blsphmicwillow/OpenBeats/issues/new",
+                        "https://github.com/blsphmicwillow/Synthra/issues/new",
                     ))
                     .child(link(
                         "os-releases",
                         "Releases",
-                        "https://github.com/blsphmicwillow/OpenBeats/releases",
+                        "https://github.com/blsphmicwillow/Synthra/releases",
                     )),
             )
             .into_any_element()

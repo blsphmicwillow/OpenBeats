@@ -17,7 +17,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } fro
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const FEED_BASE_URL = 'https://github.com/blsphmicwillow/OpenBeats/releases/download/updates';
+export const FEED_BASE_URL = 'https://github.com/blsphmicwillow/Synthra/releases/download/updates';
 
 /** `{os}-{arch}-{installer}` names, as tauri-plugin-updater 2.14 looks them up. */
 export const REQUIRED_TARGETS = [
@@ -42,8 +42,8 @@ const FALLBACKS = {
 const MATCHERS = {
   'windows-x86_64-nsis': (name) => name.endsWith('-setup.exe'),
   'windows-x86_64-msi': (name) => name.endsWith('.msi'),
-  'darwin-aarch64-app': (name) => name === 'OpenBeats_aarch64.app.tar.gz',
-  'darwin-x86_64-app': (name) => name === 'OpenBeats_x64.app.tar.gz',
+  'darwin-aarch64-app': (name) => name === 'Synthra_aarch64.app.tar.gz',
+  'darwin-x86_64-app': (name) => name === 'Synthra_x64.app.tar.gz',
   'linux-x86_64-appimage': (name) => name.endsWith('.AppImage'),
   'linux-x86_64-deb': (name) => name.endsWith('.deb'),
   'linux-x86_64-rpm': (name) => name.endsWith('.rpm'),

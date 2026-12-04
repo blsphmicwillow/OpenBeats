@@ -17,7 +17,7 @@ no telemetry, so the fastest route is usually the documentation.
 
 For quick help, join the [Synthra Discord](https://discord.gg/xQfQQCH443) and ask in the support channel.
 
-Use [GitHub Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions)
+Use [GitHub Discussions](https://github.com/blsphmicwillow/Synthra/discussions)
 for:
 
 - "How do I ...?" questions about the workflow.
@@ -27,7 +27,7 @@ for:
 
 ## Report a bug
 
-Open an [issue](https://github.com/blsphmicwillow/OpenBeats/issues/new/choose)
+Open an [issue](https://github.com/blsphmicwillow/Synthra/issues/new/choose)
 with the bug template. Include the version, platform, audio engine and steps to
 reproduce. If the problem is audio, attach the output of **Settings → Audio →
 Copy diagnostics**. Reports that cannot be reproduced may be closed, so include

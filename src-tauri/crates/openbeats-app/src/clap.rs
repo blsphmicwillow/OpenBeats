@@ -317,9 +317,9 @@ pub struct Catalog {
 }
 
 const REGISTRY_URL: &str =
-    "https://raw.githubusercontent.com/blsphmicwillow/OpenBeats/main/plugins/registry.json";
+    "https://raw.githubusercontent.com/blsphmicwillow/Synthra/main/plugins/registry.json";
 pub const ISSUE_URL: &str =
-    "https://github.com/blsphmicwillow/OpenBeats/issues/new?template=plugin-submission.yml";
+    "https://github.com/blsphmicwillow/Synthra/issues/new?template=plugin-submission.yml";
 
 pub fn bundled_registry() -> Registry {
     serde_json::from_str(include_str!("../../../../plugins/registry.json"))

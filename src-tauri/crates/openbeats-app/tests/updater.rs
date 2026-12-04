@@ -1,7 +1,7 @@
 use base64::Engine as _;
 use openbeats_app::updater::{install_at, parse_feed, verify, PUBLIC_KEY};
 
-const URL: &str = "https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/b9-synthra-linux-x86_64.gz";
+const URL: &str = "https://github.com/blsphmicwillow/Synthra/releases/download/updates/b9-synthra-linux-x86_64.gz";
 
 fn feed(version: &str, url: &str) -> String {
     format!(

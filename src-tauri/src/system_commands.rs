@@ -20,9 +20,9 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-const RELEASES_PAGE: &str = "https://github.com/blsphmicwillow/OpenBeats/releases";
+const RELEASES_PAGE: &str = "https://github.com/blsphmicwillow/Synthra/releases";
 const LATEST_RELEASE_API: &str =
-    "https://api.github.com/repos/blsphmicwillow/OpenBeats/releases/latest";
+    "https://api.github.com/repos/blsphmicwillow/Synthra/releases/latest";
 
 /// Holds the preview stream and the input stream.
 #[derive(Default)]

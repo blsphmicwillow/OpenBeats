@@ -4,17 +4,17 @@ contact_links:
     url: https://discord.gg/xQfQQCH443
     about: Chat with the community and the developers.
   - name: Questions and ideas
-    url: https://github.com/blsphmicwillow/OpenBeats/discussions
+    url: https://github.com/blsphmicwillow/Synthra/discussions
     about: Ask for help, share a workflow or discuss an idea before opening an issue.
   - name: Support guide
-    url: https://github.com/blsphmicwillow/OpenBeats/blob/main/SUPPORT.md
+    url: https://github.com/blsphmicwillow/Synthra/blob/main/SUPPORT.md
     about: Where to ask for help, and what to include in a report.
   - name: Install and troubleshooting guide
-    url: https://github.com/blsphmicwillow/OpenBeats/blob/main/docs/INSTALL.md
+    url: https://github.com/blsphmicwillow/Synthra/blob/main/docs/INSTALL.md
     about: Download links, platform requirements and common fixes.
   - name: Latest release
-    url: https://github.com/blsphmicwillow/OpenBeats/releases/latest
+    url: https://github.com/blsphmicwillow/Synthra/releases/latest
     about: Installers for Linux, Windows and macOS.
   - name: Contributing guide
-    url: https://github.com/blsphmicwillow/OpenBeats/blob/main/CONTRIBUTING.md
+    url: https://github.com/blsphmicwillow/Synthra/blob/main/CONTRIBUTING.md
     about: Setup, checks and pull request expectations.

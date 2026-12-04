@@ -28,4 +28,4 @@ Ordered by impact, not by promise. Nothing here has a date.
 
 ## How to help
 
-Pick an item above, or a [good first issue](https://github.com/blsphmicwillow/OpenBeats/contribute). A hardware report for Windows or macOS audio, or for plugin routing, is as useful as a patch. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Pick an item above, or a [good first issue](https://github.com/blsphmicwillow/Synthra/contribute). A hardware report for Windows or macOS audio, or for plugin routing, is as useful as a patch. See [CONTRIBUTING.md](CONTRIBUTING.md).

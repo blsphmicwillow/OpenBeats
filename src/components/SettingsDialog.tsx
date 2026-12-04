@@ -738,7 +738,7 @@ export function SettingsDialog() {
                     className="text-input"
                     value={settings.updateRepo}
                     onChange={(e) => patchSettings({ updateRepo: e.target.value })}
-                    placeholder="blsphmicwillow/OpenBeats"
+                    placeholder="blsphmicwillow/Synthra"
                   />
                 </div>
               </div>

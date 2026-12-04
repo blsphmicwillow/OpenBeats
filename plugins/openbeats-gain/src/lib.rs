@@ -49,7 +49,7 @@ impl Default for OpenBeatsGain {
 impl Plugin for OpenBeatsGain {
     const NAME: &'static str = "Synthra Gain";
     const VENDOR: &'static str = "Synthra";
-    const URL: &'static str = "https://github.com/blsphmicwillow/OpenBeats";
+    const URL: &'static str = "https://github.com/blsphmicwillow/Synthra";
     const EMAIL: &'static str = "blsphmicwillow@users.noreply.github.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 

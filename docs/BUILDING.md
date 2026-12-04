@@ -127,7 +127,7 @@ npm run tauri signer generate -- -w ~/.tauri/openbeats.key
 
 1. Put the **public** key in `src-tauri/tauri.conf.json` under `plugins.updater.pubkey`.
 2. Set `plugins.updater.endpoints` to
-   `https://github.com/blsphmicwillow/OpenBeats/releases/latest/download/latest.json`.
+   `https://github.com/blsphmicwillow/Synthra/releases/latest/download/latest.json`.
 3. Add repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 4. Set `bundle.createUpdaterArtifacts: true` in `src-tauri/tauri.conf.json` and extend the release workflow to upload the generated `latest.json`.
 

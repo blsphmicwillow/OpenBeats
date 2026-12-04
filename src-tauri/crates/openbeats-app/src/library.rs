@@ -209,7 +209,7 @@ pub fn upsert_layout(layouts: &mut Vec<WorkspaceLayout>, layout: WorkspaceLayout
 
 // ---- Release check (`checkForUpdate`) ----
 
-pub const UPDATE_REPO: &str = "blsphmicwillow/OpenBeats";
+pub const UPDATE_REPO: &str = "blsphmicwillow/Synthra";
 
 /// Numeric semver comparison ignoring a leading "v"; >0 when `a` is newer.
 pub fn compare_versions(a: &str, b: &str) -> i64 {

@@ -21,7 +21,7 @@ import {
 import { IconDownload, IconSearch } from '../ui/icons';
 
 const ISSUE_URL =
-  'https://github.com/blsphmicwillow/OpenBeats/issues/new?template=plugin-submission.yml';
+  'https://github.com/blsphmicwillow/Synthra/issues/new?template=plugin-submission.yml';
 
 /** Registry-backed VST3/CLAP browser. It links downloads but never loads a plugin. */
 export function PluginBrowser() {

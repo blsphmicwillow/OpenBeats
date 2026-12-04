@@ -1,12 +1,12 @@
 [package]
 name = "openbeats-app"
-version = "1.1.2"
+version = "1.2.0"
 description = "Synthra desktop app built with GPUI (replacing the Tauri + React shell)"
 authors = ["Synthra contributors"]
 edition = "2021"
 rust-version = "1.92"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/blsphmicwillow/OpenBeats"
+repository = "https://github.com/blsphmicwillow/Synthra"
 
 [lib]
 name = "openbeats_app"
