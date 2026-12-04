@@ -17,7 +17,7 @@ pub struct Settings {
     pub theme: String,
     /// "My theme": the user's editable palette.
     pub custom_theme: Option<Palette>,
-    /// How knobs follow a drag: `vertical` (up/down) or `circular` (around).
+    /// How knobs follow a drag: `vertical` (up) or `both` (up or right).
     pub knob_mode: String,
     /// Minutes between autosaves of a saved project; 0 turns it off.
     pub autosave_minutes: u32,

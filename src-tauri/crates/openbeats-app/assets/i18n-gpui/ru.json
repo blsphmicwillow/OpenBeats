@@ -147,5 +147,6 @@
   "Type a colour as six HEX digits, like FFA31A": "Введите цвет шестью HEX-цифрами, например FFA31A",
   "Type a command, pattern, channel, effect or theme…": "Введите команду, паттерн, канал, эффект или тему…",
   "Version": "Версия",
-  "View": "Вид"
+  "View": "Вид",
+  "Autosaved": "Автосохранено:"
 }

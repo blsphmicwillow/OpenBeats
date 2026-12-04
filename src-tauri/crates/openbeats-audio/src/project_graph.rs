@@ -190,6 +190,10 @@ impl ProjectGraph {
         self.mixer_runtime.as_ref()
     }
 
+    pub fn mixer_mut(&mut self) -> Option<&mut MixerRuntime> {
+        self.mixer_runtime.as_mut()
+    }
+
     pub fn sample_rate(&self) -> f32 {
         self.sample_rate
     }

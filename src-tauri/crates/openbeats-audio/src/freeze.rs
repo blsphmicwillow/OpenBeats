@@ -69,9 +69,8 @@ pub fn frozen_frame(
     let index = source.floor() as usize;
     let fraction = source.fract();
     let next = (index + 1).min(frames - 1);
-    let sample = |frame: usize, channel: usize| {
-        strip.samples[frame * channels + channel.min(channels - 1)]
-    };
+    let sample =
+        |frame: usize, channel: usize| strip.samples[frame * channels + channel.min(channels - 1)];
     let left = sample(index, 0) + (sample(next, 0) - sample(index, 0)) * fraction;
     let right = if channels == 1 {
         left
@@ -106,8 +105,8 @@ pub fn render_strip_pre_fader(
         return Err("a strip with a CLAP insert cannot be frozen by the native engine".into());
     }
 
-    let seconds = project.steps as f32 / project.steps_per_second().max(0.001)
-        + tail_seconds.max(0.0);
+    let seconds =
+        project.steps as f32 / project.steps_per_second().max(0.001) + tail_seconds.max(0.0);
     let frames = (seconds * sample_rate).ceil().max(0.0) as usize;
     let mut graph = ProjectGraph::new(project, sample_rate, Vec::new());
     let index = graph
@@ -297,12 +296,18 @@ mod tests {
     #[test]
     fn frozen_strip_fader_and_sends_still_apply() {
         let unity = master_at(constant_project(), 200);
-        assert!((unity.0 - 0.25).abs() < 1e-6, "unexpected unity mix: {unity:?}");
+        assert!(
+            (unity.0 - 0.25).abs() < 1e-6,
+            "unexpected unity mix: {unity:?}"
+        );
 
         let mut quiet = constant_project();
         quiet.mixer.strips[1].gain = 0.5;
         let quiet = master_at(quiet, 200);
-        assert!((quiet.0 - 0.125).abs() < 1e-6, "fader not applied: {quiet:?}");
+        assert!(
+            (quiet.0 - 0.125).abs() < 1e-6,
+            "fader not applied: {quiet:?}"
+        );
 
         let mut sent = constant_project();
         sent.mixer.strips[1]

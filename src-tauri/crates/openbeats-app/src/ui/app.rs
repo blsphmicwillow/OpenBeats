@@ -103,7 +103,10 @@ fn channel_field<'a>(c: &'a mut openbeats_app::model::Channel, field: &str) -> O
 pub enum Drag {
     Value {
         target: ValueTarget,
+        /// Last pointer position; each move adds its delta to `start`.
         origin_y: f32,
+        origin_x: Option<f32>,
+        /// The value as dragged so far.
         start: f64,
         /// Value change per pixel dragged upwards.
         per_px: f64,
@@ -214,6 +217,8 @@ pub struct Studio {
     pub song_mode: bool,
     pub step: u32,
     pub peak: f32,
+    /// Decaying peak per mixer strip id.
+    pub strip_peaks: std::collections::HashMap<u32, f32>,
     pub status: SharedString,
     pub focus: FocusHandle,
     pub tab: Tab,
@@ -226,6 +231,8 @@ pub struct Studio {
     pub show_settings: bool,
     pub settings_section: usize,
     pub palette_sel: usize,
+    pub shift_held: bool,
+    last_autosave: Instant,
     pub open_menu: Option<super::shell::Menu>,
     pub drag: Option<Drag>,
     pub preset_menu: bool,
@@ -327,6 +334,7 @@ impl Studio {
             song_mode: false,
             step: 0,
             peak: 0.0,
+            strip_peaks: Default::default(),
             status: SharedString::default(),
             focus: cx.focus_handle(),
             tab: Tab::Playlist,
@@ -339,6 +347,8 @@ impl Studio {
             show_settings: false,
             settings_section: 0,
             palette_sel: 0,
+            shift_held: false,
+            last_autosave: Instant::now(),
             open_menu: None,
             drag: None,
             preset_menu: false,
@@ -523,6 +533,7 @@ impl Studio {
             }
             self.playing = false;
             self.peak = 0.0;
+            self.strip_peaks.clear();
             self.session_on = false;
             self.live = Default::default();
             self.finish_audio_take(cx);
@@ -569,6 +580,14 @@ impl Studio {
                         }
                         studio.step = snap.step;
                         studio.peak = snap.meter_left.max(snap.meter_right);
+                        // Meters fall at ~20 dB/s rather than snapping to zero.
+                        for m in studio.strip_peaks.values_mut() {
+                            *m *= 0.85;
+                        }
+                        for (id, level) in snap.strip_meters {
+                            let m = studio.strip_peaks.entry(id).or_insert(0.0);
+                            *m = m.max(level);
+                        }
                         if studio.show_analyzer {
                             studio.analyzer.tick(block);
                         }
@@ -827,6 +846,7 @@ impl Studio {
         self.drag = Some(Drag::Value {
             target,
             origin_y: y,
+            origin_x: None,
             start,
             per_px,
             min,
@@ -959,12 +979,28 @@ impl Studio {
             Drag::Value {
                 target,
                 origin_y,
+                origin_x,
                 start,
                 per_px,
                 min,
                 max,
             } => {
-                let v = (start + (origin_y - y) as f64 * per_px).clamp(min, max);
+                // Up (and right, in "both" mode) raises; Shift is 10x finer.
+                let mut delta = origin_y - y;
+                if self.settings.knob_mode == "both" {
+                    delta += x - origin_x.unwrap_or(x);
+                }
+                let fine = if self.shift_held { 0.1 } else { 1.0 };
+                let v = (start + delta as f64 * per_px * fine).clamp(min, max);
+                self.drag = Some(Drag::Value {
+                    target: target.clone(),
+                    origin_y: y,
+                    origin_x: Some(x),
+                    start: v,
+                    per_px,
+                    min,
+                    max,
+                });
                 if (v - self.value_of(&target)).abs() > 1e-9 {
                     self.set_value(target, v, cx);
                 }
@@ -1279,7 +1315,11 @@ impl Render for Studio {
                         let w = weak.clone();
                         window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
                             if phase == DispatchPhase::Bubble {
-                                w.update(cx, |s, cx| s.drag_move(ev.position, cx)).ok();
+                                w.update(cx, |s, cx| {
+                                    s.shift_held = ev.modifiers.shift;
+                                    s.drag_move(ev.position, cx)
+                                })
+                                .ok();
                             }
                         });
                         let w = weak.clone();
@@ -1414,7 +1454,10 @@ impl Studio {
             cx.background_executor()
                 .timer(std::time::Duration::from_secs(30))
                 .await;
-            let job = this.update(cx, |studio, _| studio.recovery_job());
+            let job = this.update(cx, |studio, cx| {
+                studio.autosave_tick(cx);
+                studio.recovery_job()
+            });
             let Ok(job) = job else { break };
             if let (Some(path), Some(text)) = (openbeats_app::recovery::default_path(), job) {
                 cx.background_executor()
@@ -1434,6 +1477,23 @@ impl Studio {
             }
         })
         .detach();
+    }
+
+    /// Saves a project that has a file once the autosave interval has passed.
+    fn autosave_tick(&mut self, cx: &mut Context<Self>) {
+        let minutes = self.settings.autosave_minutes;
+        if minutes == 0
+            || !self.dirty
+            || self.last_autosave.elapsed().as_secs() < minutes as u64 * 60
+        {
+            return;
+        }
+        if let Some(path) = self.path.clone() {
+            self.last_autosave = Instant::now();
+            self.write(&path);
+            self.status = format!("{} {}", self.tr("Autosaved"), path.display()).into();
+            cx.notify();
+        }
     }
 
     /// `Some(Some(text))` to write, `Some(None)` to clear, `None` for nothing.

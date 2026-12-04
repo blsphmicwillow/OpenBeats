@@ -147,5 +147,6 @@
   "Type a colour as six HEX digits, like FFA31A": "Saisissez une couleur en six chiffres HEX, comme FFA31A",
   "Type a command, pattern, channel, effect or theme…": "Tapez une commande, un pattern, un canal, un effet ou un thème…",
   "Version": "Version",
-  "View": "Affichage"
+  "View": "Affichage",
+  "Autosaved": "Enregistré automatiquement :"
 }

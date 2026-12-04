@@ -336,20 +336,32 @@ impl Studio {
                             .bg(rgb(style::mix(tok::BG(), 0x000000, 0.85)))
                             .border_1()
                             .border_color(rgb(tok::BORDER()))
-                            .when(id == 0, |d| {
-                                d.child(
-                                    div()
-                                        .absolute()
-                                        .bottom(px(0.))
-                                        .left(px(0.))
-                                        .right(px(0.))
-                                        .h(px((fader_h - 2.0) * self.peak.clamp(0.0, 1.0)))
-                                        .bg(linear_gradient(
-                                            0.,
-                                            linear_color_stop(rgb(0x22c55e), 0.),
-                                            linear_color_stop(rgb(0xeab308), 0.8),
-                                        )),
-                                )
+                            .child({
+                                // dB-scaled: -60 dB at the bottom, 0 dB at the top.
+                                let level = if id == 0 {
+                                    self.peak
+                                } else {
+                                    self.strip_peaks.get(&id).copied().unwrap_or(0.0)
+                                };
+                                let norm = if level > 0.001 {
+                                    ((20.0 * level.log10() + 60.0) / 60.0).clamp(0.0, 1.0)
+                                } else {
+                                    0.0
+                                };
+                                div()
+                                    .absolute()
+                                    .bottom(px(0.))
+                                    .left(px(0.))
+                                    .right(px(0.))
+                                    .h(px((fader_h - 2.0) * norm))
+                                    .bg(linear_gradient(
+                                        0.,
+                                        linear_color_stop(rgb(0x22c55e), 0.),
+                                        linear_color_stop(
+                                            rgb(if level >= 0.99 { 0xef4444 } else { 0xeab308 }),
+                                            1.,
+                                        ),
+                                    ))
                             }),
                     )
                     .child(

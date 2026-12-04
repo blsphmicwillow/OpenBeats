@@ -147,5 +147,6 @@
   "Type a colour as six HEX digits, like FFA31A": "色を6桁のHEXで入力してください（例: FFA31A）",
   "Type a command, pattern, channel, effect or theme…": "コマンド、パターン、チャンネル、エフェクト、テーマを入力…",
   "Version": "バージョン",
-  "View": "表示"
+  "View": "表示",
+  "Autosaved": "自動保存しました:"
 }

@@ -147,5 +147,6 @@
   "Type a colour as six HEX digits, like FFA31A": "请输入六位 HEX 颜色值，例如 FFA31A",
   "Type a command, pattern, channel, effect or theme…": "输入命令、样式、通道、效果或主题…",
   "Version": "版本",
-  "View": "视图"
+  "View": "视图",
+  "Autosaved": "已自动保存："
 }

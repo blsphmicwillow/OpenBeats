@@ -175,7 +175,12 @@ pub struct SampleData {
 
 impl std::fmt::Debug for SampleData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "SampleData({} frames, {} Hz)", self.frames(), self.sample_rate)
+        write!(
+            f,
+            "SampleData({} frames, {} Hz)",
+            self.frames(),
+            self.sample_rate
+        )
     }
 }
 
@@ -401,7 +406,10 @@ impl Voice {
             };
             self.sample_pos += self.sample_step;
             let amp = env * self.velocity * self.gain * 0.95;
-            return Some((l * amp * self.pan_left * 1.414, r * amp * self.pan_right * 1.414));
+            return Some((
+                l * amp * self.pan_left * 1.414,
+                r * amp * self.pan_right * 1.414,
+            ));
         }
 
         let mut sample = if self.preset.pitched() {
@@ -652,13 +660,24 @@ mod tests {
             .collect();
         let mut ch = channel("sample");
         ch.root = 60;
-        ch.sample = Some(std::sync::Arc::new(SampleData { samples: std::sync::Arc::new(samples), channels: 1, sample_rate: sr }));
+        ch.sample = Some(std::sync::Arc::new(SampleData {
+            samples: std::sync::Arc::new(samples),
+            channels: 1,
+            sample_rate: sr,
+        }));
         let count = |pitch: u8| {
             let mut pool = VoicePool::new(sr, 4);
             pool.trigger(&ch, pitch, 1.0, 1.0, 1.0);
             let frames: Vec<f32> = (0..20_000).map(|_| pool.next_frame().0).collect();
-            let crossings = frames.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
-            (crossings, pool.active_voices(), frames.iter().fold(0f32, |a, v| a.max(v.abs())))
+            let crossings = frames
+                .windows(2)
+                .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
+                .count();
+            (
+                crossings,
+                pool.active_voices(),
+                frames.iter().fold(0f32, |a, v| a.max(v.abs())),
+            )
         };
         let (base, active, peak) = count(60);
         assert!((195..=205).contains(&base), "{base}");

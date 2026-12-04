@@ -82,6 +82,8 @@ struct Shared {
     step: AtomicU32,
     meter_left: AtomicU32,
     meter_right: AtomicU32,
+    /// Peak per mixer strip (id, level) since the UI last read them.
+    strip_meters: Mutex<Vec<(u32, f32)>>,
     voices: AtomicU32,
     transient: AtomicU32,
     stream_errors: AtomicU32,
@@ -131,6 +133,7 @@ impl Default for Shared {
             step: AtomicU32::new(0),
             meter_left: AtomicU32::new(0),
             meter_right: AtomicU32::new(0),
+            strip_meters: Mutex::new(Vec::with_capacity(64)),
             voices: AtomicU32::new(0),
             transient: AtomicU32::new(0),
             stream_errors: AtomicU32::new(0),
@@ -196,6 +199,8 @@ pub struct EngineSnapshot {
     pub step: u32,
     pub meter_left: f32,
     pub meter_right: f32,
+    /// Peak per mixer strip, `(strip id, level)`.
+    pub strip_meters: Vec<(u32, f32)>,
     pub voices: u32,
     pub transient: f32,
     pub stream_errors: u32,
@@ -642,7 +647,10 @@ impl NativeEngine {
     pub fn recent_master(&self, seconds: f32) -> Option<(f32, Vec<f32>)> {
         let logger = self.logger.lock().ok()?.clone()?;
         let logger = logger.lock().ok()?;
-        Some((logger.sample_rate(), logger.recent(seconds.clamp(0.05, 4.0))))
+        Some((
+            logger.sample_rate(),
+            logger.recent(seconds.clamp(0.05, 4.0)),
+        ))
     }
 
     /// Plays one note outside the transport, for instrument audition.
@@ -687,6 +695,17 @@ impl NativeEngine {
             step: self.shared.step.load(Ordering::Relaxed),
             meter_left: load_f32(&self.shared.meter_left),
             meter_right: load_f32(&self.shared.meter_right),
+            // Copy, then zero in place: the callback keeps the capacity.
+            strip_meters: self
+                .shared
+                .strip_meters
+                .lock()
+                .map(|mut m| {
+                    let out = m.clone();
+                    m.iter_mut().for_each(|e| e.1 = 0.0);
+                    out
+                })
+                .unwrap_or_default(),
             voices: self.shared.voices.load(Ordering::Relaxed),
             transient: load_f32(&self.shared.transient),
             stream_errors: self.shared.stream_errors.load(Ordering::Relaxed),
@@ -1219,7 +1238,11 @@ fn apply_command(state: &mut CallbackState, shared: &Arc<Shared>, command: Engin
                     .map(|(strip, processor)| (*strip, processor.failure_status()))
                     .collect();
             }
-            state.graph = Some(ProjectGraph::new(project, state.sample_rate, plugin_inserts));
+            state.graph = Some(ProjectGraph::new(
+                project,
+                state.sample_rate,
+                plugin_inserts,
+            ));
             shared.playing.store(1, Ordering::Relaxed);
         }
 
@@ -1518,8 +1541,8 @@ fn audio_thread(
                         if tick != seen_log_tick {
                             seen_log_tick = tick;
                             last_log = Instant::now();
-                            let peak = load_f32(&shared.meter_left)
-                                .max(load_f32(&shared.meter_right));
+                            let peak =
+                                load_f32(&shared.meter_left).max(load_f32(&shared.meter_right));
                             eprintln!(
                                 "openbeats: audio flowing on '{}' at {} Hz, buffer {} frames, \
                                  {} callbacks, peak {:.3}, playing {}",
@@ -1739,6 +1762,17 @@ fn render<T>(
 
     store_f32(&shared.meter_left, peak_left);
     store_f32(&shared.meter_right, peak_right);
+    if let Some(mixer) = guard.graph.as_mut().and_then(ProjectGraph::mixer_mut) {
+        if let Ok(mut meters) = shared.strip_meters.try_lock() {
+            // Held at the maximum until the UI reads them.
+            mixer.take_peaks(
+                |id, peak| match meters.iter_mut().find(|m| m.0 == id as u32) {
+                    Some(m) => m.1 = m.1.max(peak),
+                    None => meters.push((id as u32, peak)),
+                },
+            );
+        }
+    }
     store_f32(&shared.transient, peak_transient);
     let strip_voices = guard
         .graph

@@ -26,6 +26,8 @@ pub struct MixerRuntime {
     delays: Vec<DelayLine>,
     sums: Vec<(f32, f32)>,
     outputs: Vec<(f32, f32)>,
+    /// Peak output level per strip since the last `take_peaks`.
+    peaks: Vec<f32>,
     /// Post-plugin, post-delay, pre-gain signal from the last `process`.
     drys: Vec<(f32, f32)>,
     /// One frame of extra input per strip, added on the next `process`.
@@ -141,6 +143,7 @@ impl MixerRuntime {
             delays,
             sums: vec![(0.0, 0.0); graph.strips.len()],
             outputs: vec![(0.0, 0.0); graph.strips.len()],
+            peaks: vec![0.0; graph.strips.len()],
             drys: vec![(0.0, 0.0); graph.strips.len()],
             extra: vec![(0.0, 0.0); graph.strips.len()],
             master: index_of(0),
@@ -157,6 +160,15 @@ impl MixerRuntime {
     /// Index of a mixer strip by its graph id.
     pub fn strip_index(&self, id: usize) -> Option<usize> {
         self.strips.iter().position(|strip| strip.id == id)
+    }
+
+    /// Hands each strip's peak since the last call to `f` (strip id, level)
+    /// and resets them. Allocation-free.
+    pub fn take_peaks(&mut self, mut f: impl FnMut(usize, f32)) {
+        for (strip, peak) in self.strips.iter().zip(self.peaks.iter_mut()) {
+            f(strip.id, *peak);
+            *peak = 0.0;
+        }
     }
 
     /// Adds one frame to a strip's source on the next `process`, then clears it.
@@ -204,6 +216,7 @@ impl MixerRuntime {
             let gain = if audible { strip.gain.max(0.0) } else { 0.0 };
             let out = (dry.0 * gain, dry.1 * gain);
             self.outputs[index] = out;
+            self.peaks[index] = self.peaks[index].max(out.0.abs()).max(out.1.abs());
 
             for send in &self.sends[index] {
                 let source = if send.pre_fader { dry } else { out };
@@ -349,6 +362,22 @@ mod tests {
         runtime.add_input(0, (0.5, -0.25));
         assert_eq!(runtime.process(&[]), (0.5, -0.25));
         assert_eq!(runtime.process(&[]), (0.0, 0.0));
+    }
+
+    #[test]
+    fn take_peaks_reports_each_strips_loudest_output_then_resets() {
+        let mut graph = graph();
+        graph.strips[0].gain = 1.0;
+        graph.strips[1].gain = 0.5;
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        runtime.process(&[(0.4, -0.8)]);
+        runtime.process(&[(0.1, 0.1)]);
+        let mut seen = Vec::new();
+        runtime.take_peaks(|id, peak| seen.push((id, peak)));
+        assert!(seen.contains(&(1, 0.4)), "{seen:?}");
+        let mut again = Vec::new();
+        runtime.take_peaks(|id, peak| again.push((id, peak)));
+        assert!(again.iter().all(|(_, p)| *p == 0.0));
     }
 
     #[test]

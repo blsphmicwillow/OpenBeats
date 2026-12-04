@@ -435,8 +435,8 @@ impl Studio {
             .flex_col()
             .gap(px(12.))
             .child(row(
-                self.row_head("Knob dragging", "Vertical: drag up and down. Circular: drag around the knob. Hold Shift for fine steps; the mouse wheel works on every knob."),
-                div().flex().gap(px(6.)).child(knob("vertical", "Vertical")).child(knob("circular", "Circular")).into_any_element(),
+                self.row_head("Knob dragging", "Vertical: drag up to raise. Vertical + horizontal: dragging right raises too. Hold Shift while dragging for fine steps."),
+                div().flex().gap(px(6.)).child(knob("vertical", "Vertical")).child(knob("both", "Vertical + horizontal")).into_any_element(),
             ))
             .child(row(
                 self.row_head("Autosave", "Saves the open project file in the background. Projects that were never saved are kept by crash recovery instead."),
