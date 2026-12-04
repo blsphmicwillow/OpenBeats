@@ -35,7 +35,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "blo
 # MIDI keyboard input (WebKitGTK and WKWebView have no Web MIDI).
 midir = "0.10"
 # Sample-pack import (.zip).
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Native audio engine: CPAL device layer + fundsp graph.
 openbeats-audio = { path = "crates/openbeats-audio", features = ["device", "fundsp-graph", "decode", "mp3"] }
