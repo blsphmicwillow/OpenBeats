@@ -155,5 +155,6 @@
   "Dock back": "Wieder andocken",
   "{view} is open in its own window": "{view} ist in einem eigenen Fenster geöffnet",
   "Mixer in its own window": "Mixer in eigenem Fenster",
-  "Piano roll in its own window": "Piano Roll in eigenem Fenster"
+  "Piano roll in its own window": "Piano Roll in eigenem Fenster",
+  "Separating “{name}” into stems…": "„{name}“ wird in Stems zerlegt…"
 }

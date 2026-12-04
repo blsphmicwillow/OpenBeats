@@ -155,5 +155,6 @@
   "Dock back": "Volver a acoplar",
   "{view} is open in its own window": "{view} está abierto en su propia ventana",
   "Mixer in its own window": "Mezclador en ventana propia",
-  "Piano roll in its own window": "Piano roll en ventana propia"
+  "Piano roll in its own window": "Piano roll en ventana propia",
+  "Separating “{name}” into stems…": "Separando «{name}» en stems…"
 }

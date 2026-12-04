@@ -155,5 +155,6 @@
   "Dock back": "Reencaixar",
   "{view} is open in its own window": "{view} está aberto numa janela própria",
   "Mixer in its own window": "Misturadora em janela própria",
-  "Piano roll in its own window": "Piano roll em janela própria"
+  "Piano roll in its own window": "Piano roll em janela própria",
+  "Separating “{name}” into stems…": "A separar “{name}” em stems…"
 }

@@ -155,5 +155,6 @@
   "Dock back": "Вернуть в окно",
   "{view} is open in its own window": "{view} открыт в отдельном окне",
   "Mixer in its own window": "Микшер в отдельном окне",
-  "Piano roll in its own window": "Пианоролл в отдельном окне"
+  "Piano roll in its own window": "Пианоролл в отдельном окне",
+  "Separating “{name}” into stems…": "Разделение «{name}» на стемы…"
 }

@@ -155,5 +155,6 @@
   "Dock back": "ドックに戻す",
   "{view} is open in its own window": "{view} は別ウィンドウで開いています",
   "Mixer in its own window": "ミキサーを別ウィンドウで",
-  "Piano roll in its own window": "ピアノロールを別ウィンドウで"
+  "Piano roll in its own window": "ピアノロールを別ウィンドウで",
+  "Separating “{name}” into stems…": "「{name}」をステムに分離中…"
 }

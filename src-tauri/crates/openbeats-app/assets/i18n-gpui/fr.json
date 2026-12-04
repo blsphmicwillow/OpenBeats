@@ -155,5 +155,6 @@
   "Dock back": "Réancrer",
   "{view} is open in its own window": "{view} est ouvert dans sa propre fenêtre",
   "Mixer in its own window": "Mixeur dans sa propre fenêtre",
-  "Piano roll in its own window": "Piano roll dans sa propre fenêtre"
+  "Piano roll in its own window": "Piano roll dans sa propre fenêtre",
+  "Separating “{name}” into stems…": "Séparation de « {name} » en stems…"
 }

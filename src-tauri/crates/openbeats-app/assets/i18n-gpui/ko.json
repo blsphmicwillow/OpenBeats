@@ -155,5 +155,6 @@
   "Dock back": "다시 도킹",
   "{view} is open in its own window": "{view}이(가) 별도 창에서 열려 있습니다",
   "Mixer in its own window": "믹서를 별도 창으로",
-  "Piano roll in its own window": "피아노 롤을 별도 창으로"
+  "Piano roll in its own window": "피아노 롤을 별도 창으로",
+  "Separating “{name}” into stems…": "“{name}”을(를) 스템으로 분리하는 중…"
 }

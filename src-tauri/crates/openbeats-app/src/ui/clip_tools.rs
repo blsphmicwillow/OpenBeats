@@ -99,6 +99,55 @@ impl Studio {
         cx.notify();
     }
 
+    /// Splits the selected clip into drums, bass, vocals and other on new
+    /// tracks (`separateAudioClipStems`); Undo brings the original back.
+    pub fn separate_stems(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.selected_audio.clone() else {
+            return;
+        };
+        if self.processing {
+            return;
+        }
+        let name = self
+            .project
+            .audio_clips
+            .iter()
+            .find(|c| c["id"] == id.as_str())
+            .and_then(|c| c["name"].as_str())
+            .unwrap_or("audio")
+            .to_string();
+        self.processing = true;
+        self.status = self.trf("Separating “{name}” into stems…", &[("name", name.clone())]);
+        let project = self.project.clone();
+        cx.spawn(async move |this, cx| {
+            let clip = id.clone();
+            let done = cx
+                .background_executor()
+                .spawn(async move { openbeats_app::stems::render_stems(&project, &clip) })
+                .await;
+            this.update(cx, |s, cx| {
+                s.processing = false;
+                match done {
+                    Ok(files) => {
+                        s.edit(None, cx, |p| {
+                            p.apply_stems(&id, &files);
+                        });
+                        s.selected_audio = None;
+                        s.status = s.trf(
+                            "“{name}” split into drums, bass, vocals and other on new tracks — Undo restores it",
+                            &[("name", name)],
+                        );
+                    }
+                    Err(e) => s.status = s.tr_dyn(&e),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
     pub fn clip_tools(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
         let id = self.selected_audio.as_ref()?;
         let clip = self
@@ -229,6 +278,11 @@ impl Studio {
                                 self.spectral.is_some(),
                             )
                             .on_click(cx.listener(|s, _, _, cx| s.open_spectral(cx))),
+                        )
+                        .child(
+                            button("pr-stems", self.tr("Separate stems"), false)
+                                .when(self.processing, |b| b.opacity(0.4))
+                                .on_click(cx.listener(|s, _, _, cx| s.separate_stems(cx))),
                         ),
                 )
                 .child(
