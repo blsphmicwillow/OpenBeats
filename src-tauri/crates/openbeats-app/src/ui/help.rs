@@ -275,6 +275,10 @@ impl Studio {
                 })),
             )
             .child(
+                style::btn_ghost("help-suggest", "Suggestions & Fixes")
+                    .on_click(cx.listener(|this, _, _, cx| this.open_suggest(cx))),
+            )
+            .child(
                 style::btn_primary("help-tour", "Replay the tour").on_click(cx.listener(
                     |this, _, _, cx| {
                         this.show_help = false;

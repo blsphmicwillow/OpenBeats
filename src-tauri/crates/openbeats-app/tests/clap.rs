@@ -139,3 +139,31 @@ fn real_helper_scans_probes_and_inserts() {
         params.len()
     );
 }
+
+/// An export hears a CLAP insert even though it renders faster than real
+/// time (same setup as above; needs Synthra Gain installed).
+#[test]
+#[ignore]
+fn real_plugin_is_heard_in_an_offline_render() {
+    let found = openbeats_app::clap::scan().expect("scan");
+    let plugin = found
+        .iter()
+        .find(|p| p.id == "studio.openbeats.gain")
+        .expect("Synthra Gain is installed")
+        .clone();
+    let params = openbeats_app::clap::probe(&plugin.id).expect("probe");
+    let gain = params.iter().find(|p| p.name == "Gain").expect("Gain");
+    let mut project = ProjectFile::parse(include_str!("fixtures/demo.obeats"))
+        .expect("demo loads")
+        .project;
+    let rms = |pcm: &[f32]| (pcm.iter().map(|v| v * v).sum::<f32>() / pcm.len() as f32).sqrt();
+    let range = openbeats_app::render::Range::Pattern;
+    let dry = openbeats_app::render::render(&project, range, |_| true).unwrap();
+    let mut insert = insert_value(&plugin, &params);
+    insert["parameters"][gain.id.to_string()] = 0.25.into();
+    project.set_strip_plugin(0, insert);
+    let wet = openbeats_app::render::render(&project, range, |_| true).unwrap();
+    let (d, w) = (rms(&dry), rms(&wet));
+    eprintln!("dry {d:.4} wet {w:.4}");
+    assert!(w > 0.0 && w < d * 0.5, "dry {d} wet {w}");
+}

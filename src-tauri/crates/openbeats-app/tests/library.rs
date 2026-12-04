@@ -97,3 +97,8 @@ fn release_check_compares_versions_like_the_web() {
         .1
         .starts_with("https://github.com/"));
 }
+
+#[test]
+fn a_too_short_suggestion_is_refused_before_anything_is_sent() {
+    assert!(openbeats_app::library::send_suggestion("  ok ").is_err());
+}

@@ -38,6 +38,8 @@ pub struct MixerRuntime {
     ducks: Vec<Option<(usize, Sidechain)>>,
     /// Song position in steps, for pan automation.
     time: f32,
+    /// Rendering faster than real time: plugins are waited for.
+    offline: bool,
 }
 
 /// A stereo panner on a stereo signal (the Web Audio `StereoPannerNode`
@@ -169,6 +171,7 @@ impl MixerRuntime {
             soloing: graph.strips.iter().any(|strip| strip.solo),
             ducks: build_ducks(&graph.strips, DEFAULT_RATE),
             time: 0.0,
+            offline: false,
         })
     }
 
@@ -202,6 +205,12 @@ impl MixerRuntime {
 
     /// The strip's post-plugin, post-delay, pre-gain signal from the last
     /// `process`; gain and mute are deliberately not applied.
+    /// Offline renders wait for each plugin's answer instead of falling back
+    /// to the dry signal when the helper is late.
+    pub fn set_offline(&mut self, offline: bool) {
+        self.offline = offline;
+    }
+
     /// Sets the song position (steps) that pan automation reads.
     pub fn set_time(&mut self, steps: f32) {
         self.time = steps;
@@ -227,7 +236,11 @@ impl MixerRuntime {
             let extra = self.extra[index];
             let mut dry = (source.0 + sum.0 + extra.0, source.1 + sum.1 + extra.1);
             if let Some(plugin) = self.plugins[index].as_mut() {
-                dry = plugin.process(dry.0, dry.1);
+                dry = if self.offline {
+                    plugin.process_blocking(dry.0, dry.1)
+                } else {
+                    plugin.process(dry.0, dry.1)
+                };
             }
             dry = self.delays[index].process(dry);
             // The key strip's pre-fader signal; from this frame when it was

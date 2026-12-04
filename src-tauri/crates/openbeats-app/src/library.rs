@@ -249,6 +249,20 @@ pub fn newer_release(current: &str, data: &serde_json::Value) -> Option<(String,
     Some((version, url))
 }
 
+/// Posts a Help ▸ Suggestions & Fixes report (`submit_suggestion`): the
+/// message, the OS and the app version, nothing about the project.
+pub fn send_suggestion(message: &str) -> Result<(), String> {
+    use openbeats_audio::suggestion;
+    let body = suggestion::payload(message, std::env::consts::OS, env!("CARGO_PKG_VERSION"))?;
+    let code = crate::clap::post_json(suggestion::WEBHOOK_URL, &body.to_string())
+        .map_err(|e| format!("could not reach Discord: {e}"))?;
+    if (200..300).contains(&code) {
+        Ok(())
+    } else {
+        Err(format!("Discord answered {code}"))
+    }
+}
+
 /// Asks GitHub for the latest release. None when offline, rate-limited or
 /// current: an update check never blocks or nags.
 pub fn check_for_update(current: &str) -> Option<(String, String)> {

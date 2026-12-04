@@ -25,5 +25,6 @@ pub mod settings_view;
 pub mod shell;
 pub mod spectral;
 pub mod style;
+pub mod suggest;
 pub mod tour;
 pub mod widgets;

@@ -93,7 +93,23 @@ pub fn render_at(
     let sr = sample_rate as f32;
     let frames = ((steps / steps_per_second + TAIL_SECONDS) * sr).ceil() as usize;
     let master_gain = snapshot.master_gain;
-    let mut graph = ProjectGraph::new(snapshot, sr, Vec::new());
+    // CLAP inserts render too; the mixer waits for each plugin's answer
+    // because this loop runs faster than real time.
+    snapshot.plugin_helper = crate::clap::helper_path();
+    let plugins = if snapshot
+        .mixer
+        .strips
+        .iter()
+        .any(|s| s.clap_plugin.is_some())
+    {
+        openbeats_audio::project_graph::prepare_plugin_inserts(&snapshot, sr)?
+    } else {
+        Vec::new()
+    };
+    let mut graph = ProjectGraph::new(snapshot, sr, plugins);
+    if let Some(mixer) = graph.mixer_mut() {
+        mixer.set_offline(true);
+    }
     let mut fallback = VoicePool::new(sr, 8);
     let mut triggers = Vec::with_capacity(64);
     let mut master = MasterChain::new(sr, master_gain);
@@ -115,6 +131,9 @@ pub fn render_at(
         if i % sample_rate as usize == 0 && !progress(i as f32 / frames as f32) {
             return Err("the export was cancelled".into());
         }
+    }
+    if graph.mixer().is_some_and(|m| m.failed_plugins() > 0) {
+        return Err("a CLAP plugin stopped during the export".into());
     }
     progress(1.0);
     Ok(out)

@@ -361,6 +361,65 @@ impl PluginProcessor {
         }
     }
 
+    /// `process` for offline rendering: waits for the helper instead of
+    /// passing the dry signal through when its answer is late, so a render
+    /// faster than real time still hears the plugin. Falls back to the dry
+    /// (latency-aligned) signal only once the plugin has failed or hung.
+    pub fn process_blocking(&mut self, left: f32, right: f32) -> (f32, f32) {
+        let sequence = self.sequence;
+        let frame = AudioFrame {
+            sequence,
+            left,
+            right,
+        };
+        let deadline = std::time::Instant::now() + HANG_TIMEOUT + std::time::Duration::from_secs(2);
+        while self.input.push(frame).is_err() {
+            if self.is_failed() || std::time::Instant::now() >= deadline {
+                self.status.store(STATUS_FAILED, Ordering::Release);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_micros(50));
+        }
+        self.submitted
+            .store(sequence.wrapping_add(1), Ordering::Release);
+
+        let delay = self.bridge_latency as usize + self.plugin_latency as usize;
+        let dry = if delay == 0 {
+            (left, right)
+        } else {
+            self.dry[self.dry_index] = (left, right);
+            let read = (self.dry_index + self.dry.len() - delay) % self.dry.len();
+            let delayed = self.dry[read];
+            self.dry_index = (self.dry_index + 1) % self.dry.len();
+            delayed
+        };
+        self.sequence = self.sequence.wrapping_add(1);
+        let Some(expected) = sequence.checked_sub(self.bridge_latency) else {
+            return dry;
+        };
+        let mut candidate = self.pending.take();
+        loop {
+            if self.is_failed() {
+                return dry;
+            }
+            match candidate.take().or_else(|| self.output.pop()) {
+                Some(f) if f.sequence < expected => continue,
+                Some(f) if f.sequence == expected => return (f.left, f.right),
+                Some(f) => {
+                    self.pending = Some(f);
+                    return dry;
+                }
+                None => {
+                    if std::time::Instant::now() >= deadline {
+                        self.status.store(STATUS_FAILED, Ordering::Release);
+                        return dry;
+                    }
+                    std::thread::sleep(std::time::Duration::from_micros(20));
+                }
+            }
+        }
+    }
+
     #[cfg(target_os = "linux")]
     fn process_offline_samples(
         &mut self,

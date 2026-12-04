@@ -28,7 +28,8 @@ use crate::audio_clips::render_audio_clips;
 use crate::devices::{self, AudioDevices, Candidate, DeviceInfo};
 use crate::dsp::{Compressor, Eq3, Transmitter, TruePeakLimiter};
 use crate::logger::AudioLogger;
-use crate::plugin::{PluginControl, PluginProcessor, DEFAULT_PLUGIN_QUANTUM};
+use crate::plugin::{PluginControl, PluginProcessor};
+use crate::project_graph::prepare_plugin_inserts;
 use crate::project_graph::ProjectGraph;
 use crate::sequencer::{PlaybackChannel, PlaybackProject, Trigger};
 use crate::synth::VoicePool;
@@ -1326,36 +1327,6 @@ fn apply_command(state: &mut CallbackState, shared: &Arc<Shared>, command: Engin
         | EngineCommand::Reconfigure { .. } => {}
         EngineCommand::Shutdown => {}
     }
-}
-
-fn prepare_plugin_inserts(
-    project: &PlaybackProject,
-    sample_rate: f32,
-) -> Result<Vec<(usize, PluginProcessor)>, String> {
-    let mut inserts = Vec::new();
-    for strip in &project.mixer.strips {
-        if let Some(plugin) = &strip.clap_plugin {
-            let helper = project.plugin_helper.as_deref().ok_or_else(|| {
-                format!(
-                    "cannot load CLAP plugin '{}' because the Linux helper is unavailable",
-                    plugin.name
-                )
-            })?;
-            let processor = PluginProcessor::launch(
-                helper,
-                &plugin.id,
-                sample_rate,
-                DEFAULT_PLUGIN_QUANTUM,
-                plugin.state.clone(),
-            )?;
-            for (&parameter_id, &value) in &plugin.parameters {
-                processor.set_parameter(parameter_id, value)?;
-            }
-            processor.flush_parameters()?;
-            inserts.push((strip.id, processor));
-        }
-    }
-    Ok(inserts)
 }
 
 fn store_plugin_controls(

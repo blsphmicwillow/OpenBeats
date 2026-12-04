@@ -220,6 +220,7 @@ pub enum TextTarget {
     TrackFolderName(String),
     ProjectName,
     LayoutName,
+    Suggestion,
 }
 
 pub struct TextEdit {
@@ -268,6 +269,7 @@ pub struct Studio {
     pub inspire: Option<super::assist::Inspire>,
     /// The open Learn dialog's active module.
     pub learn: Option<usize>,
+    pub suggest: Option<super::suggest::Suggest>,
     /// The workspace layout last saved or applied (checked in View).
     pub active_layout: Option<String>,
     /// A release check is running.
@@ -426,6 +428,7 @@ impl Studio {
             hum: None,
             inspire: None,
             learn: None,
+            suggest: None,
             exchange: None,
             pack_report: None,
             active_layout: None,
@@ -1593,7 +1596,10 @@ impl Studio {
     /// Closes the topmost dialog for Escape (typed, or the ClearSelection
     /// binding that takes the key when no text is being edited).
     pub fn escape_dialog(&mut self, cx: &mut Context<Self>) -> bool {
-        let closed = (self.clap_editor.is_some() && {
+        let closed = (self.suggest.is_some() && {
+            self.close_suggest();
+            true
+        }) || (self.clap_editor.is_some() && {
             self.clap_editor = None;
             true
         }) || (self.plugin_lib.is_some() && self.text_edit.is_none() && {
@@ -1647,7 +1653,18 @@ impl Studio {
             return;
         };
         let k = &ev.keystroke;
+        let multiline = edit.target == TextTarget::Suggestion;
+        let limit = if multiline {
+            openbeats_audio::suggestion::MAX_LEN
+        } else {
+            64
+        };
         match k.key.as_str() {
+            "enter" if multiline => {
+                if edit.text.chars().count() < limit {
+                    edit.text.push('\n');
+                }
+            }
             "enter" => {
                 if let Some(done) = self.text_edit.take() {
                     self.commit_text(done, cx);
@@ -1659,7 +1676,7 @@ impl Studio {
             }
             _ if !k.modifiers.control && !k.modifiers.platform => {
                 if let Some(c) = &k.key_char {
-                    if edit.text.chars().count() < 64 {
+                    if edit.text.chars().count() < limit {
                         edit.text.push_str(c);
                     }
                 }
@@ -1686,6 +1703,7 @@ impl Studio {
                 }
             }
             TextTarget::LayoutName => self.save_layout(&done.text, cx),
+            TextTarget::Suggestion => {}
             TextTarget::TrackFolderName(id) => {
                 let name = done.text.trim().to_string();
                 if !name.is_empty() {

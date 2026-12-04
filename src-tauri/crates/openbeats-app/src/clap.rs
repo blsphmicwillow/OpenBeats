@@ -345,6 +345,45 @@ pub(crate) fn fetch(url: &str) -> Result<(u16, String), String> {
     Ok((code.trim().parse().unwrap_or(0), body.to_string()))
 }
 
+/// POSTs a JSON body (sent on stdin, never on the command line); the HTTP code.
+pub(crate) fn post_json(url: &str, body: &str) -> Result<u16, String> {
+    let mut child = Command::new("curl")
+        .args([
+            "-sS",
+            "--max-time",
+            "15",
+            "-H",
+            "Content-Type: application/json",
+            "-H",
+            "User-Agent: Synthra",
+            "--data-binary",
+            "@-",
+            "-o",
+            "/dev/null",
+            "-w",
+            "%{http_code}",
+            url,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| "curl is not available".to_string())?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(body.as_bytes())
+            .map_err(|e| e.to_string())?;
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .unwrap_or(0))
+}
+
 /// Minimal regular expressions for `assetPattern`: literals, `\` escapes, `.`,
 /// `*`, `+`, `?`, `^` and `$`.
 pub fn pattern_matches(pattern: &str, text: &str) -> bool {

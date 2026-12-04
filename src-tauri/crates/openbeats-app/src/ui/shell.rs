@@ -1188,6 +1188,7 @@ impl Studio {
             .when(self.hum.is_some(), |d| d.child(self.render_hum(cx)))
             .when(self.inspire.is_some(), |d| d.child(self.render_inspire(cx)))
             .when(self.learn.is_some(), |d| d.child(self.render_learn(cx)))
+            .when(self.suggest.is_some(), |d| d.child(self.render_suggest(cx)))
             .when(self.exchange.is_some(), |d| {
                 d.child(self.render_exchange(cx))
             })
