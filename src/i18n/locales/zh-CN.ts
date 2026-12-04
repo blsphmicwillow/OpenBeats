@@ -898,4 +898,7 @@ export const zhCN: Record<string, string> = {
   "Swing 16 (heavy)": "16 分摇摆（重）",
   "Laid back": "后拖",
   "Pushed": "前推",
+  "DSP": "DSP",
+  "Audio engine load": "音频引擎负载",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "音频引擎负载 {pct}%(峰值 {peak}%)。超过 100% 声音会断续:请增大缓冲区或冻结轨道。",
 };

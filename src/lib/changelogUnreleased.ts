@@ -3,6 +3,12 @@
 /** What this build carries beyond the last release, shown first in the Changelog tab. */
 export const UNRELEASED_GROUPS: { title: string; items: string[] }[] = [
   {
+    title: "Audio engine load meter",
+    items: [
+      "The desktop app's top bar shows how hard the audio engine is working: the share of each buffer period spent rendering, with the worst block in the tooltip. It turns amber at 60% and red at 90%; above 100% the sound glitches, so raise the buffer size or freeze tracks.",
+    ],
+  },
+  {
     title: "Groove extraction",
     items: [
       "Take the feel of something played by hand: select notes in the Piano roll and choose **Tools → Groove → Extract groove from selected notes**, or right-click a Playlist audio clip → **Extract groove** to take it from the clip's hits. The groove keeps how late or early each 16th lands and how hard it hits, and is saved with the project.",

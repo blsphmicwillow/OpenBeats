@@ -898,4 +898,7 @@ export const de: Record<string, string> = {
   "Swing 16 (heavy)": "Swing 16 (stark)",
   "Laid back": "Entspannt",
   "Pushed": "Treibend",
+  "DSP": "DSP",
+  "Audio engine load": "Auslastung der Audio-Engine",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "Auslastung der Audio-Engine {pct}% (Spitze {peak}%). Über 100% knackt der Ton: Puffer vergrößern oder Spuren einfrieren.",
 };

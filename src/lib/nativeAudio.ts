@@ -240,6 +240,10 @@ export interface NativePlaybackState {
   interval_max_ms: number;
   /** Callbacks later than 1.5x their nominal period: the stream cannot keep up. */
   deadline_misses: number;
+  /** Smoothed share of each callback period spent rendering, 0..1; above 1 the engine cannot keep up. */
+  dsp_load: number;
+  /** Worst single block since the previous poll, same scale. */
+  dsp_peak: number;
   /** Output peak in dBFS, -120 when the graph is silent. */
   peak_db: number;
   /** Sound-server node the stream is connected to (Linux), empty elsewhere. */

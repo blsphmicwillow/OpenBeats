@@ -898,4 +898,7 @@ export const nl: Record<string, string> = {
   "Swing 16 (heavy)": "Swing 16 (zwaar)",
   "Laid back": "Laid-back",
   "Pushed": "Opgejaagd",
+  "DSP": "DSP",
+  "Audio engine load": "Belasting audio-engine",
+  "Audio engine load {pct}% (peak {peak}%). Above 100% the sound glitches: raise the buffer size or freeze tracks.": "Belasting audio-engine {pct}% (piek {peak}%). Boven 100% hapert het geluid: vergroot de buffer of bevries sporen.",
 };
