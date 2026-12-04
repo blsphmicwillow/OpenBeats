@@ -6,7 +6,7 @@
 
 ## What ships in 1.0.6
 
-OpenBeats 1.0.6 has a **plugin library**, not a plugin host.
+Synthra 1.0.6 has a **plugin library**, not a plugin host.
 
 - **Browse and download:** **View → Plugin library…** reads the GitHub-backed
   registry in [`plugins/registry.json`](../plugins/registry.json), resolves each
@@ -49,7 +49,7 @@ routed into the mixer.
 
 ## Why Web Audio cannot host native plugins
 
-OpenBeats renders with the Web Audio API inside a Tauri WebView. Web Audio can
+Synthra renders with the Web Audio API inside a Tauri WebView. Web Audio can
 host `AudioWorklet` DSP written in JavaScript/WASM, but it cannot load a platform
 binary (`.vst3` bundle, `.component`, `.dll`, `.so`) or run its COM/C++ ABI.
 Plugins also need:
@@ -83,7 +83,7 @@ a Linux container for Windows/macOS.
 
 ## Linux hosting verification
 
-The Linux PR workflow builds OpenBeats Gain and the helper, then runs:
+The Linux PR workflow builds Synthra Gain and the helper, then runs:
 
 - helper protocol tests for load, parameter changes, state restore and offline
   audio, plus native X11 GUI create/show/hide under Xvfb;
@@ -100,14 +100,14 @@ the insert is active in playback. The GUI is created in the supervised helper,
 not the CPAL callback. The helper also services CLAP host timers for editors
 that require periodic callbacks. Plugins without a supported X11 or Wayland GUI
 return an explicit error. A floating X11 editor is made transient to the
-OpenBeats window when the active desktop exposes an X11 window handle. CI
+Synthra window when the active desktop exposes an X11 window handle. CI
 exercises the host lifecycle with a minimal X11 fixture; embedded editors and
 parameter automation remain out of scope.
 
 ## Registry and release path
 
 The registry points at public GitHub Releases, so plugin authors do not need to
-ship an OpenBeats build. `scripts/fetch-plugins.mjs` resolves the current release
+ship an Synthra build. `scripts/fetch-plugins.mjs` resolves the current release
 metadata into `plugins/registry.lock.json` for reproducible site/CI checks, and
 the app itself caches release lookups for 15 minutes. The registry is intentionally
 small and reviewed; it is not an open executable marketplace.

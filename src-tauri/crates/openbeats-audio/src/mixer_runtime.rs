@@ -26,6 +26,8 @@ pub struct MixerRuntime {
     delays: Vec<DelayLine>,
     sums: Vec<(f32, f32)>,
     outputs: Vec<(f32, f32)>,
+    /// Peak output level per strip since the last `take_peaks`.
+    peaks: Vec<f32>,
     /// Post-plugin, post-delay, pre-gain signal from the last `process`.
     drys: Vec<(f32, f32)>,
     /// One frame of extra input per strip, added on the next `process`.
@@ -34,6 +36,27 @@ pub struct MixerRuntime {
     soloing: bool,
     /// Per strip: the key strip's index and the ducker it drives.
     ducks: Vec<Option<(usize, Sidechain)>>,
+    /// Song position in steps, for pan automation.
+    time: f32,
+    /// Rendering faster than real time: plugins are waited for.
+    offline: bool,
+}
+
+/// A stereo panner on a stereo signal (the Web Audio `StereoPannerNode`
+/// law): the far side folds into the near one at equal power.
+pub fn pan_stereo((left, right): (f32, f32), pan: f32) -> (f32, f32) {
+    let pan = pan.clamp(-1.0, 1.0);
+    if pan == 0.0 {
+        return (left, right);
+    }
+    let x = if pan <= 0.0 { pan + 1.0 } else { pan };
+    let angle = x * std::f32::consts::FRAC_PI_2;
+    let (gain_l, gain_r) = (angle.cos(), angle.sin());
+    if pan <= 0.0 {
+        (left + right * gain_l, right * gain_r)
+    } else {
+        (left * gain_l, right + left * gain_r)
+    }
 }
 
 const DEFAULT_RATE: f32 = 48_000.0;
@@ -141,11 +164,14 @@ impl MixerRuntime {
             delays,
             sums: vec![(0.0, 0.0); graph.strips.len()],
             outputs: vec![(0.0, 0.0); graph.strips.len()],
+            peaks: vec![0.0; graph.strips.len()],
             drys: vec![(0.0, 0.0); graph.strips.len()],
             extra: vec![(0.0, 0.0); graph.strips.len()],
             master: index_of(0),
             soloing: graph.strips.iter().any(|strip| strip.solo),
             ducks: build_ducks(&graph.strips, DEFAULT_RATE),
+            time: 0.0,
+            offline: false,
         })
     }
 
@@ -159,6 +185,15 @@ impl MixerRuntime {
         self.strips.iter().position(|strip| strip.id == id)
     }
 
+    /// Hands each strip's peak since the last call to `f` (strip id, level)
+    /// and resets them. Allocation-free.
+    pub fn take_peaks(&mut self, mut f: impl FnMut(usize, f32)) {
+        for (strip, peak) in self.strips.iter().zip(self.peaks.iter_mut()) {
+            f(strip.id, *peak);
+            *peak = 0.0;
+        }
+    }
+
     /// Adds one frame to a strip's source on the next `process`, then clears it.
     /// Allocation-free, for the audio callback.
     pub fn add_input(&mut self, index: usize, frame: (f32, f32)) {
@@ -170,6 +205,17 @@ impl MixerRuntime {
 
     /// The strip's post-plugin, post-delay, pre-gain signal from the last
     /// `process`; gain and mute are deliberately not applied.
+    /// Offline renders wait for each plugin's answer instead of falling back
+    /// to the dry signal when the helper is late.
+    pub fn set_offline(&mut self, offline: bool) {
+        self.offline = offline;
+    }
+
+    /// Sets the song position (steps) that pan automation reads.
+    pub fn set_time(&mut self, steps: f32) {
+        self.time = steps;
+    }
+
     pub fn pre_fader(&self, index: usize) -> (f32, f32) {
         self.drys.get(index).copied().unwrap_or((0.0, 0.0))
     }
@@ -190,7 +236,11 @@ impl MixerRuntime {
             let extra = self.extra[index];
             let mut dry = (source.0 + sum.0 + extra.0, source.1 + sum.1 + extra.1);
             if let Some(plugin) = self.plugins[index].as_mut() {
-                dry = plugin.process(dry.0, dry.1);
+                dry = if self.offline {
+                    plugin.process_blocking(dry.0, dry.1)
+                } else {
+                    plugin.process(dry.0, dry.1)
+                };
             }
             dry = self.delays[index].process(dry);
             // The key strip's pre-fader signal; from this frame when it was
@@ -202,8 +252,13 @@ impl MixerRuntime {
             self.drys[index] = dry;
             let audible = !strip.mute && (!self.soloing || strip.solo || strip.id == 0);
             let gain = if audible { strip.gain.max(0.0) } else { 0.0 };
-            let out = (dry.0 * gain, dry.1 * gain);
+            let pan = strip
+                .pan_lane
+                .as_ref()
+                .map_or(strip.pan, |lane| lane.value_at(self.time));
+            let out = pan_stereo((dry.0 * gain, dry.1 * gain), pan);
             self.outputs[index] = out;
+            self.peaks[index] = self.peaks[index].max(out.0.abs()).max(out.1.abs());
 
             for send in &self.sends[index] {
                 let source = if send.pre_fader { dry } else { out };
@@ -352,6 +407,22 @@ mod tests {
     }
 
     #[test]
+    fn take_peaks_reports_each_strips_loudest_output_then_resets() {
+        let mut graph = graph();
+        graph.strips[0].gain = 1.0;
+        graph.strips[1].gain = 0.5;
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        runtime.process(&[(0.4, -0.8)]);
+        runtime.process(&[(0.1, 0.1)]);
+        let mut seen = Vec::new();
+        runtime.take_peaks(|id, peak| seen.push((id, peak)));
+        assert!(seen.contains(&(1, 0.4)), "{seen:?}");
+        let mut again = Vec::new();
+        runtime.take_peaks(|id, peak| again.push((id, peak)));
+        assert!(again.iter().all(|(_, p)| *p == 0.0));
+    }
+
+    #[test]
     fn pre_fader_ignores_gain_and_mute() {
         let mut graph = graph();
         graph.strips[1].gain = 0.5;
@@ -361,6 +432,32 @@ mod tests {
         assert_eq!(runtime.pre_fader(1), (0.4, 0.2));
         assert_eq!(runtime.strip_index(1), Some(1));
         assert_eq!(runtime.strip_index(99), None);
+    }
+
+    #[test]
+    fn strip_pan_and_pan_automation_move_the_image() {
+        use crate::automation::{AutomationLane, AutomationPoint};
+        assert_eq!(pan_stereo((0.5, 0.5), 0.0), (0.5, 0.5));
+        let hard_left = pan_stereo((0.5, 0.5), -1.0);
+        assert!((hard_left.0 - 1.0).abs() < 1e-6 && hard_left.1.abs() < 1e-6);
+        let mut graph: crate::mixer::MixerGraph = serde_json::from_value(serde_json::json!({
+            "strips": [{"id": 0}, {"id": 1, "pan": 1.0}]
+        }))
+        .unwrap();
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        let out = runtime.process(&[(0.5, 0.5)]);
+        assert!(out.0.abs() < 1e-6 && (out.1 - 1.0).abs() < 1e-6);
+        // A lane from hard left (step 0) to hard right (step 8) overrides the knob.
+        graph.strips[1].pan_lane = Some(AutomationLane::new("pan", -1.0, 1.0).with_points(vec![
+            AutomationPoint::new(0.0, 0.0),
+            AutomationPoint::new(8.0, 1.0),
+        ]));
+        let mut runtime = MixerRuntime::new(&graph, &[1]).unwrap();
+        runtime.set_time(0.0);
+        let start = runtime.process(&[(0.5, 0.5)]);
+        assert!(start.1.abs() < 1e-6, "{start:?}");
+        runtime.set_time(4.0);
+        assert_eq!(runtime.process(&[(0.5, 0.5)]), (0.5, 0.5));
     }
 
     #[test]
@@ -578,7 +675,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -587,7 +684,7 @@ mod tests {
             .expect("the proof CLAP plugin should load")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         let processor = PluginProcessor::launch(
             &helper,
             plugin_id,

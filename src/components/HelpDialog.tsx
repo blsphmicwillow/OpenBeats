@@ -38,7 +38,7 @@ function SuggestionsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Suggestions & Fixes"
-      subtitle={`Sent from OpenBeats ${APP_VERSION} · includes your OS and app version`}
+      subtitle={`Sent from Synthra ${APP_VERSION} · includes your OS and app version`}
       onClose={onClose}
       footer={
         <>
@@ -55,7 +55,7 @@ function SuggestionsDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="settings-pane" style={{ padding: 0 }}>
         <p className="hinttext">
-          Found a bug or want a feature? This posts a message to the OpenBeats community inbox. Nothing else about your
+          Found a bug or want a feature? This posts a message to the Synthra community inbox. Nothing else about your
           project is uploaded.
         </p>
         <textarea
@@ -90,7 +90,7 @@ export function HelpDialog() {
   return (
     <>
       <Modal
-        title="OpenBeats manual"
+        title="Synthra manual"
         subtitle={`Version ${APP_VERSION} · GPL-3.0 · an original open-source studio`}
         onClose={() => setUI({ aboutOpen: false })}
         footer={
@@ -146,7 +146,7 @@ export function HelpDialog() {
           <h4>{t('Mixer, buses and effects')}</h4>
           <p>
             Every strip has a fader, pan, mute/solo, an insert chain and a route. Route strips into buses and buses into the
-            master — OpenBeats blocks routes that would loop back on themselves. Sends are post-fader: add a reverb strip at
+            master — Synthra blocks routes that would loop back on themselves. Sends are post-fader: add a reverb strip at
             100% wet and send several channels to it. On the demo, drums go to <b>{t('Drums Bus')}</b>, music to <b>{t('Music Bus')}</b>, and
             selected channels send to a shared <b>{t('Reverb FX')}</b>.
           </p>
@@ -196,7 +196,7 @@ export function HelpDialog() {
 
           <h4>{t('Honest limits')}</h4>
           <ul>
-            <li>Browsers cannot host VST/AU binaries, so OpenBeats ships its own native effects and synths instead.</li>
+            <li>Browsers cannot host VST/AU binaries, so Synthra ships its own native effects and synths instead.</li>
             <li>Input monitoring and recording need the desktop build; the web demo has no microphone access.</li>
             <li>MP3, OGG and M4A export need ffmpeg installed; WAV and FLAC are encoded natively.</li>
             <li>Sample buffers are not embedded in the project file.</li>
@@ -204,7 +204,7 @@ export function HelpDialog() {
 
           <h4>{t('Credits & license')}</h4>
           <p>
-            OpenBeats is original software distributed under the GNU General Public License v3. It contains no code, images,
+            Synthra is original software distributed under the GNU General Public License v3. It contains no code, images,
             presets or sounds from any commercial DAW. Built with React, TypeScript, Vite, Zustand and the Web Audio API.
             Interface conventions are inspired by classic pattern-based studios; the implementation is entirely its own.
             Main developers: blsphmicwillow and Lizard (lizardman124), with the community of contributors on GitHub.

@@ -5,7 +5,7 @@ instruction to keep adding DAW features.
 
 ## Intent
 
-Mixing to a loudness target needs a live meter. OpenBeats had a peak meter
+Mixing to a loudness target needs a live meter. Synthra had a peak meter
 and an offline "Fix My Mix" report, but nothing you could watch while a song
 plays.
 

@@ -2,7 +2,7 @@ import type { SidechainSetting } from './sidechain';
 import type { MidiLink, MidiTarget } from './midiLearn';
 import type { SessionGrid } from './session';
 /**
- * OpenBeats — core data model.
+ * Synthra — core data model.
  *
  * The project follows FL Studio's mental model:
  *   channels  -> the instruments in the Channel Rack

@@ -1,5 +1,5 @@
 name: Plugin submission
-description: Propose a VST3 or CLAP plugin for the OpenBeats plugin library
+description: Propose a VST3 or CLAP plugin for the Synthra plugin library
 title: "[Plugin] "
 labels: ["plugin-registry", "needs-review"]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for submitting a plugin. The library only lists public GitHub
-        Releases; it does not host or execute plugin binaries in OpenBeats 1.0.6.
+        Releases; it does not host or execute plugin binaries in Synthra 1.0.6.
         Do not include passwords, tokens, or private download links.
   - type: input
     id: name
@@ -68,5 +68,5 @@ body:
       options:
         - label: The repository and release assets are public and I have permission to distribute them.
           required: true
-        - label: I understand that listing is not a security audit and OpenBeats does not host plugins yet.
+        - label: I understand that listing is not a security audit and Synthra does not host plugins yet.
           required: true

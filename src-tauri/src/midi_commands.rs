@@ -9,7 +9,7 @@ use midir::{Ignore, MidiInput, MidiInputConnection};
 use tauri::{AppHandle, Emitter, State};
 
 pub const MIDI_EVENT: &str = "openbeats://midi";
-const CLIENT: &str = "OpenBeats";
+const CLIENT: &str = "Synthra";
 
 #[derive(Default)]
 pub struct MidiState {

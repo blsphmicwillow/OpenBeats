@@ -1,6 +1,6 @@
-# Contributing to OpenBeats
+# Contributing to Synthra
 
-Thanks for helping. OpenBeats is a Tauri + React + Web Audio project with a
+Thanks for helping. Synthra is a Tauri + React + Web Audio project with a
 Rust/CPAL audio engine; most work happens in TypeScript, with a growing amount
 of Rust in the native path.
 
@@ -21,7 +21,7 @@ You do not have to write code to be useful:
 - **Improve documentation**: install steps, troubleshooting, architecture notes.
 - **Submit a theme** or a sample-pack layout that imports cleanly.
 - **Review pull requests** in an area you know.
-- **Answer questions** in [Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions).
+- **Answer questions** in [Discussions](https://github.com/blsphmicwillow/Synthra/discussions).
 
 Issues labelled **good first issue** are scoped to be a first contribution. Say
 in the issue that you are taking it so nobody duplicates the work.

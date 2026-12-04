@@ -72,6 +72,7 @@ fn stopped_snapshot() -> EngineSnapshot {
         step: 0,
         meter_left: 0.0,
         meter_right: 0.0,
+        strip_meters: Vec::new(),
         voices: 0,
         transient: 0.0,
         stream_errors: 0,
@@ -599,6 +600,7 @@ pub fn play_test_note(
         tone: tone.unwrap_or(0.5),
         inserts: Vec::new(),
         automation: Vec::new(),
+        sample: None,
     };
     guard
         .as_ref()

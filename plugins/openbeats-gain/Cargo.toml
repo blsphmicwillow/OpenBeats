@@ -3,10 +3,10 @@ name = "openbeats-gain"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "OpenBeats Gain — a small VST3/CLAP proof-of-concept plugin"
-repository = "https://github.com/blsphmicwillow/OpenBeats"
-homepage = "https://github.com/blsphmicwillow/OpenBeats"
-authors = ["OpenBeats"]
+description = "Synthra Gain — a small VST3/CLAP proof-of-concept plugin"
+repository = "https://github.com/blsphmicwillow/Synthra"
+homepage = "https://github.com/blsphmicwillow/Synthra"
+authors = ["Synthra"]
 
 [lib]
 crate-type = ["cdylib"]

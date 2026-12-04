@@ -156,7 +156,7 @@ describe('platform test-tone advice', () => {
       lastError: '',
     });
     for (const expected of [
-      'OpenBeats 1.0.9',
+      'Synthra 1.0.9',
       'platform: linux',
       'sink: bluez_output.00_00.1',
       '2 ch @ 44100 Hz, 32 frames/callback',

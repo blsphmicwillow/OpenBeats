@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build OpenBeats Gain and assemble the platform-native VST3/CLAP bundles.
+# Build Synthra Gain and assemble the platform-native VST3/CLAP bundles.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,7 +40,7 @@ case "$(uname -s)" in
 esac
 
 cat > "$dist/INSTALL.txt" <<'EOF'
-OpenBeats Gain 0.1.0 — VST3 + CLAP
+Synthra Gain 0.1.0 — VST3 + CLAP
 ===================================
 
 Linux
@@ -55,7 +55,7 @@ Windows
   Copy OpenBeatsGain.clap to %COMMONPROGRAMFILES%\CLAP\
   and OpenBeatsGain.vst3 to %COMMONPROGRAMFILES%\VST3\.
 
-This is a standalone plugin. OpenBeats 1.0.0 can browse and download plugins,
+This is a standalone plugin. Synthra 1.0.0 can browse and download plugins,
 but does not host them yet. Load it in a VST3 or CLAP host to hear it.
 EOF
 

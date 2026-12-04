@@ -1,4 +1,4 @@
-# Releasing OpenBeats
+# Releasing Synthra
 
 Everything below happens on a branch, in a pull request, or in a workflow
 dispatch run. Nothing here creates a tag or publishes a GitHub Release: that is a
@@ -118,7 +118,7 @@ a warning plus a skipped upload.
 Every push to `main` builds all four platforms and, once signing is set up,
 publishes signed update packages plus `latest.json` to the rolling pre-release
 tagged **`updates`**. Installed apps read
-`https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`
+`https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest.json`
 on launch. Each build is stamped with `OPENBEATS_BUILD` (the workflow run
 number) and advertised as `<version>+build.<n>`, so a fix with no version bump
 still reaches everyone. Version tags (`v*`) publish the downloadable installers

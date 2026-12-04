@@ -90,7 +90,7 @@ export function ProjectHub() {
       </div>
       <p className="hinttext" style={{ marginTop: 14 }}>
         First run opens <b>{t('Tutorial')}</b>, not a blank song. The current song is also restored automatically the next time you
-        launch OpenBeats.
+        launch Synthra.
       </p>
     </Modal>
   );

@@ -183,7 +183,10 @@ mod tests {
         assert_eq!(decoded.sample_rate, rate);
         assert_eq!(decoded.channels, channels);
         assert_eq!(decoded.frames(), frames);
-        assert_eq!(decoded.samples, samples, "float WAV must round-trip bit-exactly");
+        assert_eq!(
+            decoded.samples, samples,
+            "float WAV must round-trip bit-exactly"
+        );
     }
 
     #[test]

@@ -62,6 +62,12 @@ pub struct MixerStrip {
     pub sidechain_amount: f32,
     #[serde(default)]
     pub clap_plugin: Option<ClapPluginInsert>,
+    /// Stereo position, -1 (left) to 1 (right).
+    #[serde(default)]
+    pub pan: f32,
+    /// Pan automation; when present it replaces `pan` (steps on the song clock).
+    #[serde(default)]
+    pub pan_lane: Option<crate::automation::AutomationLane>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -97,6 +103,8 @@ impl MixerStrip {
             sidechain: None,
             sidechain_amount: default_duck_amount(),
             clap_plugin: None,
+            pan: 0.0,
+            pan_lane: None,
         }
     }
 }
@@ -353,14 +361,14 @@ mod tests {
     #[test]
     fn clap_insert_state_round_trips_and_legacy_inserts_default_to_none() {
         let plugin: ClapPluginInsert = serde_json::from_str(
-            r#"{"id":"gain","name":"Gain","vendor":"OpenBeats","state":[0,128,255],"parameters":{"7":0.5}}"#,
+            r#"{"id":"gain","name":"Gain","vendor":"Synthra","state":[0,128,255],"parameters":{"7":0.5}}"#,
         )
         .unwrap();
         assert_eq!(plugin.state, Some(vec![0, 128, 255]));
         assert_eq!(plugin.parameters.get(&7), Some(&0.5));
 
         let legacy: ClapPluginInsert =
-            serde_json::from_str(r#"{"id":"gain","name":"Gain","vendor":"OpenBeats"}"#).unwrap();
+            serde_json::from_str(r#"{"id":"gain","name":"Gain","vendor":"Synthra"}"#).unwrap();
         assert_eq!(legacy.state, None);
         assert!(legacy.parameters.is_empty());
     }

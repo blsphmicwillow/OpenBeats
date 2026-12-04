@@ -77,7 +77,9 @@ jobs:
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            src-tauri/crates/openbeats-app
 
       # Tauri v2 needs WebKitGTK 4.1, GTK 3 and the audio build headers.
       # These packages are intentionally Ubuntu-only.
@@ -325,7 +327,7 @@ jobs:
           cd "$work"
           "$GITHUB_WORKSPACE/$appimage" --appimage-extract >/dev/null
           test -x squashfs-root/usr/bin/openbeats || { echo '::error::AppImage has no executable payload'; exit 1; }
-          desktop="squashfs-root/usr/share/applications/OpenBeats.desktop"
+          desktop="squashfs-root/usr/share/applications/Synthra.desktop"
           test -f "$desktop" || { echo '::error::AppImage has no desktop entry'; exit 1; }
           version="$(node -p "require(process.env.GITHUB_WORKSPACE + '/src-tauri/tauri.conf.json').version")"
           deb_version="$(dpkg-deb -f "$deb" Version)"
@@ -365,7 +367,7 @@ jobs:
           path: ${{ matrix.path }}
 
       # Every signed updater package plus its .sig, for the update-feed job.
-      # The two macOS builds both produce OpenBeats.app.tar.gz, so they are
+      # The two macOS builds both produce Synthra.app.tar.gz, so they are
       # renamed by architecture here.
       - name: Collect signed updater packages
         if: env.UPDATER_SIGNED == '1'
@@ -382,7 +384,7 @@ jobs:
             [ -f "$pkg" ] || continue
             name="$(basename "$pkg")"
             case "$name" in
-              *.app.tar.gz) name="OpenBeats_${arch}.app.tar.gz" ;;
+              *.app.tar.gz) name="Synthra_${arch}.app.tar.gz" ;;
             esac
             cp "$pkg" "updater/$name"
             cp "$sig" "updater/$name.sig"
@@ -397,6 +399,59 @@ jobs:
         with:
           name: updater-${{ matrix.artifact }}
           path: updater/*
+          if-no-files-found: error
+
+      # The GPUI app (docs/GPUI_PORT.md): one gzip-compressed executable per
+      # platform, signed like the Tauri packages, for its own in-place updater
+      # (latest-gpui.json). Best effort while the Tauri app still ships: a
+      # failure here never costs the Tauri installers or their feed.
+      - name: GPUI window dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        continue-on-error: true
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -o Acquire::Retries=3 \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev \
+            libfreetype6-dev libfontconfig1-dev libvulkan-dev
+
+      - name: Build and package the GPUI app
+        id: gpui
+        continue-on-error: true
+        shell: bash
+        env:
+          OPENBEATS_BUILD: ${{ github.run_number }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          target="${{ matrix.target }}"
+          case "${{ runner.os }}-${target:-native}" in
+            Linux-native) key=linux-x86_64 ;;
+            Windows-native) key=windows-x86_64 ;;
+            macOS-native) key=darwin-aarch64 ;;
+            macOS-x86_64-apple-darwin) key=darwin-x86_64 ;;
+            *) echo "::error::No GPUI feed key for this build"; exit 1 ;;
+          esac
+          cd src-tauri/crates/openbeats-app
+          target_args=()
+          if [ -n "$target" ]; then target_args=(--target "$target"); fi
+          cargo build --release --locked "${target_args[@]}"
+          exe="target/${target:+$target/}release/openbeats-gpui"
+          [ "${{ runner.os }}" = Windows ] && exe="$exe.exe"
+          mkdir -p "$GITHUB_WORKSPACE/gpui"
+          pkg="$GITHUB_WORKSPACE/gpui/synthra-gpui-$key.gz"
+          gzip -9 -c "$exe" > "$pkg"
+          if [ "${UPDATER_SIGNED:-0}" = 1 ]; then
+            (cd "$GITHUB_WORKSPACE" && npm run -s tauri -- signer sign "$pkg")
+            test -s "$pkg.sig"
+          fi
+          ls -l "$GITHUB_WORKSPACE/gpui"
+
+      - name: Upload the GPUI app
+        if: steps.gpui.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpui-${{ matrix.artifact }}
+          path: gpui/*
           if-no-files-found: error
 
       # Everything above ships regardless of what happens below: a failed strip
@@ -478,7 +533,7 @@ jobs:
           echo 'the AppImage ships no libva; those NEEDED entries resolve to the host copy.'
 
           test -x squashfs-root/usr/bin/openbeats || { echo '::error::payload missing'; exit 1; }
-          desktop=squashfs-root/usr/share/applications/OpenBeats.desktop
+          desktop=squashfs-root/usr/share/applications/Synthra.desktop
           grep -q '^Exec=openbeats$' "$desktop" || { echo '::error::desktop entry changed'; exit 1; }
           for plugin in libgstpulseaudio.so libgstalsa.so libgstaudioparsers.so \
             libgstmpg123.so libgstflac.so libgstwavparse.so libgstlibav.so; do
@@ -556,13 +611,34 @@ jobs:
           path: updater
           merge-multiple: true
 
+      - name: Download GPUI packages
+        if: steps.gate.outputs.publish == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: gpui-*
+          path: gpui
+          merge-multiple: true
+
+      # All four platforms or none, like latest.json; never blocks the Tauri feed.
+      - name: Build latest-gpui.json
+        id: gpuifeed
+        if: steps.gate.outputs.publish == 'true'
+        continue-on-error: true
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          node scripts/updateFeed.mjs --gpui --dir gpui --version "$version" \
+            --build "${{ github.run_number }}" --out feed-gpui \
+            --notes "Synthra $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
+          cat feed-gpui/latest-gpui.json
+
       - name: Build latest.json
         if: steps.gate.outputs.publish == 'true'
         run: |
           version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           node scripts/updateFeed.mjs --dir updater --version "$version" \
             --build "${{ github.run_number }}" --out feed \
-            --notes "OpenBeats $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
+            --notes "Synthra $version, build ${{ github.run_number }} (${GITHUB_SHA::7})"
           cat feed/latest.json
 
       # Packages first, latest.json last, so the feed never names a missing
@@ -580,7 +656,13 @@ jobs:
           fi
           gh release upload updates feed/b*-* --clobber
           gh release upload updates feed/latest.json --clobber
-          keep="$(cd feed && ls)"
+          if [ "${{ steps.gpuifeed.outcome }}" = success ]; then
+            gh release upload updates feed-gpui/b*-* --clobber
+            gh release upload updates feed-gpui/latest-gpui.json --clobber
+          else
+            echo "::warning title=GPUI feed skipped::Not every platform produced a signed GPUI package."
+          fi
+          keep="$(cd feed && ls; [ -d ../feed-gpui ] && cd ../feed-gpui && ls || true)"
           current="${{ github.run_number }}"
           oldest=$((current - 2))
           gh release view updates --json assets --jq '.assets[].name' | while read -r asset; do
@@ -621,11 +703,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: OpenBeats ${{ github.ref_name }}
+          name: Synthra ${{ github.ref_name }}
           body: |
-            ## OpenBeats ${{ github.ref_name }}
+            ## Synthra ${{ github.ref_name }}
 
-            ${{ contains(github.ref_name, '-') && '**Pre-release candidate.** This is not the stable release, and the in-app update checker ignores pre-release tags.' || 'Audio reliability release: the Linux packages install the ALSA sound-server bridge, Audio settings reports stream health and a test-tone verdict, and native audio failures surface as toasts instead of staying in the console.' }}
+            ${{ contains(github.ref_name, '-') && '**Pre-release candidate.** This is not the stable release, and the in-app update checker ignores pre-release tags.' || 'Synthra (formerly OpenBeats) adds a native desktop app built on GPUI, with signed self-updates, next to the Tauri app. Knobs and faders follow the mouse wheel, and pan automation and Linux CLAP inserts are heard in exports.' }}
 
             Native installers for Linux, Windows and macOS, built and tested by
             GitHub Actions on native runners.
@@ -635,6 +717,7 @@ jobs:
             - **Linux:** `.deb`, `.rpm`, `.AppImage`
             - **Windows:** `.msi`, NSIS setup `.exe`
             - **macOS:** `.dmg`, zipped `.app`
+            - **GPUI app (all platforms):** `synthra-gpui-<platform>.gz`; unpack it, `chmod +x` on Linux and macOS, and run it
 
             ### Verify
 
@@ -649,16 +732,16 @@ jobs:
             - Linux CLAP plugin inserts are routed into the native mixer and the
               offline export. Windows and macOS plugin inserts are still not routed
               into the callback.
-            - Playlist audio clips, per-clip effects and pan automation remain
-              Web Audio only.
+            - Playlist audio clips and per-clip effects remain Web Audio only in
+              the Tauri app.
             - macOS builds are unsigned and not notarised; use Control-click →
               Open on first launch.
-            - Linux AppImage: `chmod +x OpenBeats_*_amd64.AppImage`. If your file
+            - Linux AppImage: `chmod +x Synthra_*_amd64.AppImage`. If your file
               manager reports `InvalidExe`, install FUSE 3 or run with
               `--appimage-extract-and-run`.
 
-            Full notes: [CHANGELOG.md](https://github.com/blsphmicwillow/OpenBeats/blob/${{ github.ref_name }}/CHANGELOG.md).
-            Install help: [docs/INSTALL.md](https://github.com/blsphmicwillow/OpenBeats/blob/${{ github.ref_name }}/docs/INSTALL.md).
+            Full notes: [CHANGELOG.md](https://github.com/blsphmicwillow/Synthra/blob/${{ github.ref_name }}/CHANGELOG.md).
+            Install help: [docs/INSTALL.md](https://github.com/blsphmicwillow/Synthra/blob/${{ github.ref_name }}/docs/INSTALL.md).
           files: release-files/*
           fail_on_unmatched_files: true
           # A tag with a dash (v1.1.0-rc1) must never publish as a stable

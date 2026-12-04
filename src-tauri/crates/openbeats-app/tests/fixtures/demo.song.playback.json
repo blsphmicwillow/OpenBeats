@@ -1,0 +1,1239 @@
+{
+  "bpm": 118,
+  "swing": 0,
+  "master_gain": 0.85,
+  "metronome": false,
+  "steps": 128,
+  "loop_enabled": true,
+  "loop_start": 0,
+  "loop_end": 128,
+  "start_step": 0,
+  "channels": [
+    {
+      "id": "ch_mx7yr7az_1",
+      "preset": "kick",
+      "mixer": 1,
+      "inserts": [
+        {
+          "kind": "drive",
+          "amount": 0.075
+        },
+        {
+          "kind": "eq3",
+          "low_db": 0,
+          "mid_db": 0,
+          "high_db": 0,
+          "mid_hz": 1000
+        }
+      ],
+      "automation": [],
+      "gain": 0.95,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 36,
+      "attack": 0,
+      "decay": 0.42,
+      "release": 0.1,
+      "tone": 0.35
+    },
+    {
+      "id": "ch_mx7yr7az_2",
+      "preset": "snare",
+      "mixer": 2,
+      "inserts": [
+        {
+          "kind": "eq3",
+          "low_db": 0,
+          "mid_db": 0,
+          "high_db": 0,
+          "mid_hz": 1000
+        }
+      ],
+      "automation": [],
+      "gain": 0.85,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 38,
+      "attack": 0,
+      "decay": 0.35,
+      "release": 0.1,
+      "tone": 0.5
+    },
+    {
+      "id": "ch_mx7yr7az_3",
+      "preset": "clap",
+      "mixer": 3,
+      "inserts": [
+        {
+          "kind": "reverb",
+          "size": 0.3,
+          "decay": 0.55,
+          "damp": 0.45,
+          "mix": 0.12
+        }
+      ],
+      "automation": [],
+      "gain": 0.8,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 39,
+      "attack": 0,
+      "decay": 0.3,
+      "release": 0.15,
+      "tone": 0.55
+    },
+    {
+      "id": "ch_mx7yr7az_4",
+      "preset": "hat",
+      "mixer": 4,
+      "inserts": [],
+      "automation": [],
+      "gain": 0.65,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 42,
+      "attack": 0,
+      "decay": 0.12,
+      "release": 0.05,
+      "tone": 0.75
+    },
+    {
+      "id": "ch_mx7yr7az_5",
+      "preset": "openhat",
+      "mixer": 5,
+      "inserts": [],
+      "automation": [],
+      "gain": 0.6,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 46,
+      "attack": 0,
+      "decay": 0.5,
+      "release": 0.2,
+      "tone": 0.7
+    },
+    {
+      "id": "ch_mx7yr7az_6",
+      "preset": "bass",
+      "mixer": 6,
+      "inserts": [
+        {
+          "kind": "compressor",
+          "threshold_db": -20,
+          "ratio": 4,
+          "attack": 0.15,
+          "release": 0.35,
+          "knee_db": 6,
+          "makeup_db": 0
+        },
+        {
+          "kind": "eq3",
+          "low_db": 0,
+          "mid_db": 0,
+          "high_db": 0,
+          "mid_hz": 1000
+        }
+      ],
+      "automation": [],
+      "gain": 0.8,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 33,
+      "attack": 0.02,
+      "decay": 0.5,
+      "release": 0.2,
+      "tone": 0.32
+    },
+    {
+      "id": "ch_mx7yr7az_7",
+      "preset": "lead",
+      "mixer": 7,
+      "inserts": [
+        {
+          "kind": "delay",
+          "time": 0.32,
+          "feedback": 0.3,
+          "tone": 0.5,
+          "mix": 0.22
+        },
+        {
+          "kind": "eq10",
+          "gains": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "automation": [],
+      "gain": 0.7,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 69,
+      "attack": 0.01,
+      "decay": 0.45,
+      "release": 0.25,
+      "tone": 0.55
+    },
+    {
+      "id": "ch_mx7yr7az_8",
+      "preset": "chords",
+      "mixer": 8,
+      "inserts": [
+        {
+          "kind": "eq3",
+          "low_db": 0,
+          "mid_db": 0,
+          "high_db": 0,
+          "mid_hz": 1000
+        }
+      ],
+      "automation": [],
+      "gain": 0.62,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 57,
+      "attack": 0.12,
+      "decay": 0.6,
+      "release": 0.45,
+      "tone": 0.45
+    },
+    {
+      "id": "ch_mx7yr7az_9",
+      "preset": "pluck",
+      "mixer": 9,
+      "inserts": [],
+      "automation": [],
+      "gain": 0.7,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 72,
+      "attack": 0.005,
+      "decay": 0.28,
+      "release": 0.2,
+      "tone": 0.6
+    },
+    {
+      "id": "ch_mx7yr7az_a",
+      "preset": "fx",
+      "mixer": 10,
+      "inserts": [],
+      "automation": [],
+      "gain": 0.5,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "root": 60,
+      "attack": 0.5,
+      "decay": 0.9,
+      "release": 0.6,
+      "tone": 0.6
+    }
+  ],
+  "notes": [],
+  "clips": [
+    {
+      "id": "cl_mx7yr7az_3b",
+      "pattern": "pat_mx7yr7az_q",
+      "track": 0,
+      "start": 0,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3c",
+      "pattern": "pat_mx7yr7az_q",
+      "track": 0,
+      "start": 32,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3d",
+      "pattern": "pat_mx7yr7az_q",
+      "track": 0,
+      "start": 64,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3e",
+      "pattern": "pat_mx7yr7az_2o",
+      "track": 4,
+      "start": 96,
+      "len": 16,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3f",
+      "pattern": "pat_mx7yr7az_1m",
+      "track": 1,
+      "start": 0,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3g",
+      "pattern": "pat_mx7yr7az_1m",
+      "track": 1,
+      "start": 32,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3h",
+      "pattern": "pat_mx7yr7az_1m",
+      "track": 1,
+      "start": 64,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3i",
+      "pattern": "pat_mx7yr7az_1m",
+      "track": 1,
+      "start": 96,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3j",
+      "pattern": "pat_mx7yr7az_1y",
+      "track": 2,
+      "start": 0,
+      "len": 64,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3k",
+      "pattern": "pat_mx7yr7az_1y",
+      "track": 2,
+      "start": 64,
+      "len": 64,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3l",
+      "pattern": "pat_mx7yr7az_2b",
+      "track": 3,
+      "start": 32,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    },
+    {
+      "id": "cl_mx7yr7az_3m",
+      "pattern": "pat_mx7yr7az_2b",
+      "track": 3,
+      "start": 96,
+      "len": 32,
+      "gain": 1,
+      "pan": 0,
+      "pitch": 0,
+      "stretch": 1,
+      "fade_in": 0,
+      "fade_out": 0,
+      "muted": false
+    }
+  ],
+  "frozen_strips": [],
+  "audio_clips": [],
+  "mixer": {
+    "strips": [
+      {
+        "id": 0,
+        "gain": 0.9,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 1,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 2,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.3,
+            "pre_fader": false
+          }
+        ],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 3,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.18,
+            "pre_fader": false
+          }
+        ],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 4,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 5,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 11,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 6,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 7,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 8,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [
+          {
+            "to": 13,
+            "amount": 0.22,
+            "pre_fader": false
+          }
+        ],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 9,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 10,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 12,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 11,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 12,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      },
+      {
+        "id": 13,
+        "gain": 0.8,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "sidechain": null,
+        "sidechain_amount": 0,
+        "clap_plugin": null,
+        "pan": 0,
+        "pan_lane": null
+      }
+    ]
+  },
+  "patterns": [
+    {
+      "id": "pat_mx7yr7az_q",
+      "bars": 2,
+      "notes": [
+        {
+          "channel": "ch_mx7yr7az_1",
+          "pitch": 36,
+          "start": 0,
+          "len": 1,
+          "vel": 0.95
+        },
+        {
+          "channel": "ch_mx7yr7az_1",
+          "pitch": 36,
+          "start": 10,
+          "len": 1,
+          "vel": 0.95
+        },
+        {
+          "channel": "ch_mx7yr7az_1",
+          "pitch": 36,
+          "start": 16,
+          "len": 1,
+          "vel": 0.95
+        },
+        {
+          "channel": "ch_mx7yr7az_1",
+          "pitch": 36,
+          "start": 26,
+          "len": 1,
+          "vel": 0.95
+        },
+        {
+          "channel": "ch_mx7yr7az_1",
+          "pitch": 36,
+          "start": 30,
+          "len": 1,
+          "vel": 0.55
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 8,
+          "len": 1,
+          "vel": 0.9
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 24,
+          "len": 1,
+          "vel": 0.9
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 14,
+          "len": 1,
+          "vel": 0.3
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 31,
+          "len": 1,
+          "vel": 0.4
+        },
+        {
+          "channel": "ch_mx7yr7az_3",
+          "pitch": 39,
+          "start": 8,
+          "len": 1,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_3",
+          "pitch": 39,
+          "start": 24,
+          "len": 1,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 0,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 2,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 4,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 6,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 8,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 10,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 12,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 14,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 16,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 18,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 20,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 22,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 24,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 26,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 28,
+          "len": 1,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 30,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 15,
+          "len": 1,
+          "vel": 0.3
+        },
+        {
+          "channel": "ch_mx7yr7az_4",
+          "pitch": 42,
+          "start": 23,
+          "len": 1,
+          "vel": 0.32
+        },
+        {
+          "channel": "ch_mx7yr7az_5",
+          "pitch": 46,
+          "start": 6,
+          "len": 2,
+          "vel": 0.5
+        },
+        {
+          "channel": "ch_mx7yr7az_5",
+          "pitch": 46,
+          "start": 22,
+          "len": 2,
+          "vel": 0.45
+        }
+      ]
+    },
+    {
+      "id": "pat_mx7yr7az_1m",
+      "bars": 2,
+      "notes": [
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 33,
+          "start": 0,
+          "len": 2,
+          "vel": 0.9
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 33,
+          "start": 3,
+          "len": 1,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 36,
+          "start": 6,
+          "len": 2,
+          "vel": 0.85
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 33,
+          "start": 10,
+          "len": 2,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 40,
+          "start": 12,
+          "len": 3,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 31,
+          "start": 16,
+          "len": 2,
+          "vel": 0.9
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 31,
+          "start": 19,
+          "len": 1,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 36,
+          "start": 22,
+          "len": 2,
+          "vel": 0.85
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 33,
+          "start": 24,
+          "len": 2,
+          "vel": 0.85
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 29,
+          "start": 26,
+          "len": 2,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_6",
+          "pitch": 40,
+          "start": 28,
+          "len": 3,
+          "vel": 0.85
+        }
+      ]
+    },
+    {
+      "id": "pat_mx7yr7az_1y",
+      "bars": 4,
+      "notes": [
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 57,
+          "start": 0,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 60,
+          "start": 0,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 64,
+          "start": 0,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 53,
+          "start": 16,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 57,
+          "start": 16,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 60,
+          "start": 16,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 55,
+          "start": 32,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 60,
+          "start": 32,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 64,
+          "start": 32,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 55,
+          "start": 48,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 59,
+          "start": 48,
+          "len": 14,
+          "vel": 0.6
+        },
+        {
+          "channel": "ch_mx7yr7az_8",
+          "pitch": 62,
+          "start": 48,
+          "len": 14,
+          "vel": 0.6
+        }
+      ]
+    },
+    {
+      "id": "pat_mx7yr7az_2b",
+      "bars": 2,
+      "notes": [
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 69,
+          "start": 0,
+          "len": 2,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 72,
+          "start": 2,
+          "len": 2,
+          "vel": 0.75
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 76,
+          "start": 4,
+          "len": 4,
+          "vel": 0.85
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 74,
+          "start": 8,
+          "len": 2,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 72,
+          "start": 10,
+          "len": 2,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 69,
+          "start": 12,
+          "len": 3,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 67,
+          "start": 16,
+          "len": 2,
+          "vel": 0.75
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 69,
+          "start": 18,
+          "len": 2,
+          "vel": 0.7
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 72,
+          "start": 20,
+          "len": 4,
+          "vel": 0.85
+        },
+        {
+          "channel": "ch_mx7yr7az_7",
+          "pitch": 76,
+          "start": 26,
+          "len": 4,
+          "vel": 0.8
+        },
+        {
+          "channel": "ch_mx7yr7az_9",
+          "pitch": 81,
+          "start": 4,
+          "len": 1,
+          "vel": 0.4
+        },
+        {
+          "channel": "ch_mx7yr7az_9",
+          "pitch": 84,
+          "start": 20,
+          "len": 1,
+          "vel": 0.35
+        }
+      ]
+    },
+    {
+      "id": "pat_mx7yr7az_2o",
+      "bars": 1,
+      "notes": [
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 0,
+          "len": 1,
+          "vel": 0.2
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 1,
+          "len": 1,
+          "vel": 0.245
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 2,
+          "len": 1,
+          "vel": 0.29000000000000004
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 3,
+          "len": 1,
+          "vel": 0.335
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 4,
+          "len": 1,
+          "vel": 0.38
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 5,
+          "len": 1,
+          "vel": 0.425
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 6,
+          "len": 1,
+          "vel": 0.47000000000000003
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 7,
+          "len": 1,
+          "vel": 0.515
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 8,
+          "len": 1,
+          "vel": 0.56
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 9,
+          "len": 1,
+          "vel": 0.605
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 10,
+          "len": 1,
+          "vel": 0.6499999999999999
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 11,
+          "len": 1,
+          "vel": 0.6950000000000001
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 12,
+          "len": 1,
+          "vel": 0.74
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 13,
+          "len": 1,
+          "vel": 0.7849999999999999
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 14,
+          "len": 1,
+          "vel": 0.8300000000000001
+        },
+        {
+          "channel": "ch_mx7yr7az_2",
+          "pitch": 38,
+          "start": 15,
+          "len": 1,
+          "vel": 0.875
+        },
+        {
+          "channel": "ch_mx7yr7az_a",
+          "pitch": 60,
+          "start": 0,
+          "len": 16,
+          "vel": 0.5
+        }
+      ]
+    }
+  ]
+}

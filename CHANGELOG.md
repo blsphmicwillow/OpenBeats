@@ -5,6 +5,28 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+## 1.1.3 - 2026-12-04
+
+### Synthra desktop app
+
+- A new desktop app built on GPUI ships next to the existing one: the same studio, drawn natively on the GPU instead of in a web view. Every view, dialog and tool is there: channel rack, piano roll, playlist, mixer with effects and routing, Session view, history, analyzer, exports, CLAP plugins, the Projects hub and the helpers (Fix my mix, Hum to melody, Inspire, Learn).
+- It updates itself: a newer build is offered in the strip under the top bar, checked against the release signing key before it is installed, and the app restarts into it with your unsaved work offered back.
+- Download `synthra-gpui-<platform>.gz` from the release, unpack it and run the program inside.
+
+### Knobs and faders
+
+- Scroll over any knob, fader or value box to raise or lower it; hold Shift for finer steps. The tempo moves one BPM per wheel notch.
+
+### Pan automation and plugins in exports
+
+- Pan lanes now play in the native engine and in exports, not only volume lanes, and each mixer strip's pan applies everywhere.
+- CLAP plugin inserts are heard in exported files on Linux: offline renders wait for the plugin instead of skipping it.
+
+### Name and startup
+
+- OpenBeats is now **Synthra** everywhere, including the GitHub repository (`blsphmicwillow/Synthra`; old links redirect) and the installer file names. Projects, settings and installed copies carry over unchanged.
+- The splash screen is gone; the studio opens straight away.
+
 ### Audio engine load meter
 
 - The desktop app's top bar shows how hard the audio engine is working: the share of each buffer period spent rendering, with the worst block in the tooltip. It turns amber at 60% and red at 90%; above 100% the sound glitches, so raise the buffer size or freeze tracks.
@@ -18,7 +40,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 ### MIDI capture
 
 - Played something good without recording? The **⟲** button in the top bar (or **Capture the last phrase you played** in the command palette) writes your last phrase into the current pattern on the selected channel, as one undo step. It works for MIDI keyboards and the computer keyboard.
-- OpenBeats remembers the last few minutes of notes you play while not recording; the badge shows how many. A pause with no keys held starts a new phrase, and Capture keeps only the newest one.
+- Synthra remembers the last few minutes of notes you play while not recording; the badge shows how many. A pause with no keys held starts a new phrase, and Capture keeps only the newest one.
 - Played with the transport stopped, the phrase starts at the top of the pattern and keeps its timing at the project tempo, growing the pattern up to 8 bars if it needs room. Played while the song runs, notes land where you played them, wrapping around the pattern.
 
 ### Portable projects
@@ -64,7 +86,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ### Tutorial
 
-- The guided tour is rewritten for today's OpenBeats: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.
+- The guided tour is rewritten for today's Synthra: 16 steps now cover recording and count-in, the step graph, piano roll tools and chord stamps, audio-clip slicing and stem separation, the Session view, sidechain ducking and folders, MIDI keyboards and MIDI learn, the master analyzer and reference track, stem export and automatic updates.
 - The tour is translated into every interface language, highlights the Record button, Session view, master meter and Settings button it talks about, and renders keys as keycaps.
 
 ### Changelog tab
@@ -151,7 +173,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ### Updates
 
-- OpenBeats updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.
+- Synthra updates itself: on launch it downloads the newest build in the background, checks its signature, installs it and reopens, on Windows, macOS (Apple silicon and Intel) and Linux. It never restarts while you are working; a **Restart now** banner appears instead and the update installs when you quit.
 - Fixes reach you without a version bump: every build has a build number, shown in Settings → Updates.
 - Turn it off in Settings → Updates → **Install updates automatically**.
 - If an update ever fails to start twice, automatic updates pause and the app tells you.
@@ -166,7 +188,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## 1.1.1 - 2026-12-02
 
-**OpenBeats v1.1.1 - Audio-clip editing: stretch, pitch, noise reduction, a spectral editor and stem separation, plus six new languages and Intel Mac builds.**
+**Synthra v1.1.1 - Audio-clip editing: stretch, pitch, noise reduction, a spectral editor and stem separation, plus six new languages and Intel Mac builds.**
 
 ### Audio clips
 
@@ -199,11 +221,11 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ### Credits
 
-- Lizard (lizardman124) is credited as one of OpenBeats’ main developers.
+- Lizard (lizardman124) is credited as one of Synthra’ main developers.
 
 ## 1.1.0 - 2026-11-15
 
-**OpenBeats v1.1.0 - Linux CLAP plugins now reach the mixer.** Effects load into a supervised helper and are applied by the native engine, in live playback and in the offline export.
+**Synthra v1.1.0 - Linux CLAP plugins now reach the mixer.** Effects load into a supervised helper and are applied by the native engine, in live playback and in the offline export.
 
 ### Plugin hosting
 
@@ -230,7 +252,7 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## 1.0.9 — 2026-11-12
 
-**OpenBeats v1.0.9 — audio reliability. The app now tells you why it is silent, and the Linux packages install the bridge that makes it audible.**
+**Synthra v1.0.9 — audio reliability. The app now tells you why it is silent, and the Linux packages install the bridge that makes it audible.**
 
 Native installers for Linux, Windows and macOS are built by CI from the `v1.0.9` tag and attached to that GitHub release.
 
@@ -272,12 +294,12 @@ works on any platform beyond that single machine.
 
 ### Not in this release
 
-- Plugin hosting is unchanged. The plugin browser, downloads and the OpenBeats Gain plugin ship, but hosting on Linux is still unavailable and inserts are not routed into the native callback, so plugins are not described as working in the mixer.
+- Plugin hosting is unchanged. The plugin browser, downloads and the Synthra Gain plugin ship, but hosting on Linux is still unavailable and inserts are not routed into the native callback, so plugins are not described as working in the mixer.
 - Playlist audio clips, automation and the modular effect graph remain Web Audio only.
 
 ## 1.0.8 — 2026-11-11
 
-**OpenBeats v1.0.8 — audio settings that survive restarts, and Linux devices you can identify.**
+**Synthra v1.0.8 — audio settings that survive restarts, and Linux devices you can identify.**
 
 Native installers for Linux, Windows and macOS are built by CI from the `v1.0.8` tag and attached to that GitHub release.
 
@@ -308,7 +330,7 @@ Native installers for Linux, Windows and macOS are built by CI from the `v1.0.8`
 
 ## 1.0.7 — 2026-11-11
 
-**OpenBeats v1.0.7 — native mixer inserts and routing, plus Linux master-volume control.**
+**Synthra v1.0.7 — native mixer inserts and routing, plus Linux master-volume control.**
 
 Native installers for Linux, Windows and macOS are built by CI from the `v1.0.7` tag and attached to that GitHub release.
 
@@ -330,7 +352,7 @@ Native installers for Linux, Windows and macOS are built by CI from the `v1.0.7`
 
 ## 1.0.6 — 2026-11-11
 
-**OpenBeats v1.0.6 — arrangement markers, section loops and RPP marker interchange.**
+**Synthra v1.0.6 — arrangement markers, section loops and RPP marker interchange.**
 
 ### Playlist markers
 
@@ -357,7 +379,7 @@ Native installers for Linux, Windows and macOS are built by CI from the `v1.0.7`
 - **Saved FX-chain templates**: save a strip's insert chain from the mixer's **Chains** menu and recall it on any other strip, including the master. Templates store the complete chain and are kept with your settings on the device.
 - **Named workspace layouts**: save panel widths, browser visibility, the active view and collapsed mixer groups in **Settings → Appearance**, then restore the whole workspace with one click. Saved layouts also appear in the **View** menu for recall without opening Settings, with a tick on the layout currently in effect; changing a panel size, the browser, the active view or a strip's collapse state clears it.
 - Added ten original instruments covering synthesis families the rack lacked: **Anvil** (modelled drum), **Prism** (additive), **Sundial** (analog poly), **Cordwood** (physical string), **Vector Nine** (FM hybrid), **Acid Well** (resonant mono bass), **Dice** (channel-seeded generative), **Dust Devil** (granular), **Chatter** (formant voice) and **Hammer Felt** (felted piano). ENGINE: **both** — each preset now has a native Rust/CPAL voice and a Web Audio voice. The two engines share the design and parameters but are not sample-identical.
-- Added [a one-by-one purpose map](docs/FL_INSTRUMENTS_EQUIVALENTS_2026.md) for the 39 instruments listed on FL Studio's editions page. OpenBeats counterparts are original engines with original names; no names, artwork, presets or DSP are copied.
+- Added [a one-by-one purpose map](docs/FL_INSTRUMENTS_EQUIVALENTS_2026.md) for the 39 instruments listed on FL Studio's editions page. Synthra counterparts are original engines with original names; no names, artwork, presets or DSP are copied.
 - Added original **Glass Keys**, an inharmonic bell instrument implemented in both the Rust/CPAL voice pool and Web Audio.
 - Added original **Velvet Choir** (additive formant pad) and **FM Bass** (two-operator sine bass), both implemented in the Rust/CPAL voice pool and Web Audio.
 - Added original chorus, phaser and bitcrusher inserts. They are Web Audio effects and render into the offline bounce alongside the existing inserts.
@@ -371,7 +393,7 @@ Markers are arrangement data only and do not change which engine plays audio. Pa
 
 ## 1.0.5 — 2026-11-11
 
-**OpenBeats v1.0.5 — playlist audio clips, honest engine documentation and an automated theme audit.**
+**Synthra v1.0.5 — playlist audio clips, honest engine documentation and an automated theme audit.**
 
 Linux, Windows and macOS installers are built by CI from the `v1.0.5` tag and attached to that GitHub release.
 1.0.4 stays available from its own tag.
@@ -414,7 +436,7 @@ Linux, Windows and macOS installers are built by CI from the `v1.0.5` tag and at
 
 ## 1.0.4 — 2026-11-10
 
-**OpenBeats v1.0.4 — working microphone capture on Windows and macOS.**
+**Synthra v1.0.4 — working microphone capture on Windows and macOS.**
 
 Linux, Windows and macOS installers are built by CI from the `v1.0.4` tag and attached to that GitHub release.
 1.0.3 stays available from its own tag.
@@ -456,7 +478,7 @@ Linux, Windows and macOS installers are built by CI from the `v1.0.3` tag and at
 - **Import Pack no longer crashes.** The blocking folder/zip picker and the whole import now run on a worker thread
   instead of the UI thread; cancellation returns quietly, real errors reach the UI, and the release profile unwinds so
   an unexpected importer panic becomes an error instead of terminating the app.
-- OpenBeats recognises its own `manifest.json` packs, FL-style category folders (`Kicks/`, `Snares/`, `Hats/`, …),
+- Synthra recognises its own `manifest.json` packs, FL-style category folders (`Kicks/`, `Snares/`, `Hats/`, …),
   generic one-shot zips and flat sample dumps. Samples are categorised from folders or auto-tagged from their names.
 - The import report lists imported samples by category, preset metadata, skipped files and reasons, warnings, archive
   sizes and a per-file log.
@@ -493,7 +515,7 @@ Linux, Windows and macOS installers are built by CI from the `v1.0.3` tag and at
 ### FL Studio metadata
 
 - `.fxp` files expose their plugin 4CC, preset name and parameter count as metadata. FXP does not store parameter
-  names and OpenBeats does not host VST2.
+  names and Synthra does not host VST2.
 - `.fst` files are labelled **FL native — preview only, not executable here** with their readable strings in the notes.
 - `.flp` files are offered as a read-only pattern reference with inferred channel/pattern names; they are not played
   or converted. Use FL's MIDI export for a musical transfer.
@@ -611,7 +633,7 @@ Linux, Windows and macOS installers are built by CI from the `v1.0.1` tag and at
 
 ## 1.0.0 — 2026-11-10
 
-**The first public OpenBeats release: a native studio, DAW interchange, autosave and accessibility.**
+**The first public Synthra release: a native studio, DAW interchange, autosave and accessibility.**
 
 This is the first official release. Everything below shipped in this build; there was no earlier public version.
 
@@ -679,13 +701,13 @@ This is the first official release. Everything below shipped in this build; ther
 - Tauri 2 shell (`src-tauri/`) with Linux (deb + AppImage), Windows (msi + nsis) and macOS (dmg) installers.
 - Native project, song and sample file dialogs, plus reveal-in-folder, with browser fallbacks.
 - Animated startup splash with a short, warm synthesized chime; the chime can be switched off in **Settings → Workflow**.
-- Update banner and GitHub Releases check, plus **Help → Check for updates…**. Automatic launch checks have a real opt-out: when disabled, no request is made. The checker and Tauri endpoint now point at the actual `blsphmicwillow/OpenBeats` repository, and saved settings are migrated away from the old placeholder path.
+- Update banner and GitHub Releases check, plus **Help → Check for updates…**. Automatic launch checks have a real opt-out: when disabled, no request is made. The checker and Tauri endpoint now point at the actual `blsphmicwillow/Synthra` repository, and saved settings are migrated away from the old placeholder path.
 - `.github/workflows/release.yml` builds all three platforms on every push to `main`; a `v*` tag publishes the release.
 - **Arch Linux package** (`openbeats-bin`): the 1.0.0 AppImage extracts to `/opt/openbeats`, a `/usr/bin/openbeats` launcher is installed, and GTK, GStreamer, audio-server and icon dependencies are declared. Package revision 2 fixes the launcher path and makes the extracted tree readable by normal users. Install locally with `cd packaging/arch && yay -Bi .`; AUR publication steps are documented.
 - **Installer audio runtime:** Linux AppImage builds now bundle GStreamer and the base/good/bad/ugly/libav audio plugins; `.deb` and `.rpm` packages declare the full GStreamer and PulseAudio/PipeWire dependency set. Windows installers embed the WebView2 offline runtime and bundle the VC runtime. CI extracts the AppImage and fails if the audio plugins are missing.
 - **[docs/INSTALL.md](docs/INSTALL.md)** now covers Arch/AUR, AppImage, deb, RPM, Windows, macOS and source builds, with a README download matrix and FAQ.
 - **Plugin library** (View → Plugin library…): a searchable browser with VST3/CLAP and vendor-style category filters (for example `Dynamics - Compressor`), backed by [`plugins/registry.json`](plugins/registry.json) and live GitHub Release metadata, with an offline bundled fallback and download links.
-- **OpenBeats Gain** proof plugin in [`plugins/openbeats-gain`](plugins/openbeats-gain): a Rust `nice-plug` audio effect exporting both VST3 and CLAP, with a Linux release bundle and build script. OpenBeats 1.0.0 browses and downloads plugins; it still does not host them in the mixer.
+- **Synthra Gain** proof plugin in [`plugins/openbeats-gain`](plugins/openbeats-gain): a Rust `nice-plug` audio effect exporting both VST3 and CLAP, with a Linux release bundle and build script. Synthra 1.0.0 browses and downloads plugins; it still does not host them in the mixer.
 - Community plugin submission template and registry validator (`npm run plugins:check`).
 
 ### Interchange
@@ -732,7 +754,7 @@ This is the first official release. Everything below shipped in this build; ther
 
 - **Undo/redo is global** across the studio, including when a dropdown has focus; `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` and `Ctrl/Cmd+Y` work from the playlist, rack, piano roll and mixer.
 - Select and option text is explicitly themed against its background, with `color-scheme` set for light and dark themes so native menus never inherit white-on-white or white-on-dark text.
-- **Discord Rich Presence** toggle in Settings → Workflow. It now uses OpenBeats' built-in Discord application ID (`1569568675198140446`), reports “Making a beat..” with the current project name, and clears the presence when switched off.
+- **Discord Rich Presence** toggle in Settings → Workflow. It now uses Synthra' built-in Discord application ID (`1569568675198140446`), reports “Making a beat..” with the current project name, and clears the presence when switched off.
 
 ### Interface
 
@@ -756,7 +778,7 @@ This is the first official release. Everything below shipped in this build; ther
 
 ### Compatibility notes
 
-- Third-party **VST3/AU hosting is not included** in 1.0.0. The plugin library and OpenBeats Gain prove discovery, packaging and download; a native plugin host and audio bridge need per-platform SDK work that is not part of this release.
+- Third-party **VST3/AU hosting is not included** in 1.0.0. The plugin library and Synthra Gain prove discovery, packaging and download; a native plugin host and audio bridge need per-platform SDK work that is not part of this release.
 - reference DAW `.flp` is a proprietary binary event stream, so reference DAW projects travel through MIDI rather than `.flp`.
 - The **Rust/CPAL audio migration plan** is published in `docs/RUST_AUDIO.md`. 1.0.0 still renders with Web Audio; a
   native engine requires ALSA development headers (and equivalent platform work) plus the staged port described there.

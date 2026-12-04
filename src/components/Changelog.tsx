@@ -25,7 +25,7 @@ export function Changelog() {
       <div className="cl-head">
         <div>
           <div className="cl-eyebrow">{t('Release notes')}</div>
-          <h2>{t("What's new in OpenBeats")}</h2>
+          <h2>{t("What's new in Synthra")}</h2>
           <p className="cl-sub">
             {APP_TAGLINE} · you are running <b>{APP_VERSION}</b>
           </p>

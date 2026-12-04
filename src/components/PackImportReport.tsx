@@ -4,7 +4,7 @@ import { Modal } from '../ui/Modal';
 import type { NativePack, NativePackFormat, NativePackReport } from '../lib/nativeAudio';
 
 const FORMAT_LABEL: Record<NativePackFormat, string> = {
-  open_beats: 'OpenBeats native pack',
+  open_beats: 'Synthra native pack',
   fl_studio: 'FL-style category folders',
   generic: 'One-shot zip',
   flat: 'Flat sample dump',

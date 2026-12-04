@@ -582,7 +582,7 @@ fn input_open_error(error: cpal::BuildStreamError) -> String {
 fn input_open_error(error: cpal::BuildStreamError) -> String {
     eprintln!("[openbeats input] build failed: {error}");
     match error {
-        cpal::BuildStreamError::DeviceNotAvailable => "The microphone is unavailable. Open System Settings → Privacy & Security → Microphone, allow OpenBeats, then restart the app.".to_string(),
+        cpal::BuildStreamError::DeviceNotAvailable => "The microphone is unavailable. Open System Settings → Privacy & Security → Microphone, allow Synthra, then restart the app.".to_string(),
         other => format!(
             "Could not open the microphone: {other}. Check System Settings → Privacy & Security → Microphone."
         ),
@@ -604,7 +604,7 @@ fn input_play_error(error: cpal::PlayStreamError) -> String {
 #[cfg(target_os = "macos")]
 fn input_play_error(error: cpal::PlayStreamError) -> String {
     eprintln!("[openbeats input] start failed: {error}");
-    "The microphone could not start. Check System Settings → Privacy & Security → Microphone and allow OpenBeats.".to_string()
+    "The microphone could not start. Check System Settings → Privacy & Security → Microphone and allow Synthra.".to_string()
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]

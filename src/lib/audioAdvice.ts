@@ -67,7 +67,7 @@ export interface DiagnosticsInput {
 
 export function diagnosticsText(input: DiagnosticsInput): string {
   const lines = [
-    `OpenBeats ${input.version}`, 
+    `Synthra ${input.version}`, 
     `platform: ${input.platform}`,
     `host: ${input.host || 'unknown'}`,
     `device: ${input.device || 'system default'}`,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Collects everything needed to explain "OpenBeats is silent" on Linux, in one
+# Collects everything needed to explain "Synthra is silent" on Linux, in one
 # file the tester can paste back. Read-only: it starts nothing and changes no
 # setting.
 #
@@ -17,7 +17,7 @@ say() { printf '\n=== %s ===\n' "$1"; }
 
 say "generated"
 date -Is
-printf 'OpenBeats %s\n' "$(node -p "require('./package.json').version" 2>/dev/null || echo 'version unknown')"
+printf 'Synthra %s\n' "$(node -p "require('./package.json').version" 2>/dev/null || echo 'version unknown')"
 
 say "/etc/os-release"
 cat /etc/os-release 2>/dev/null || echo 'missing'

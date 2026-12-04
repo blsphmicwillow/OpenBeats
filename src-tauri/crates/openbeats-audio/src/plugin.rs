@@ -361,6 +361,65 @@ impl PluginProcessor {
         }
     }
 
+    /// `process` for offline rendering: waits for the helper instead of
+    /// passing the dry signal through when its answer is late, so a render
+    /// faster than real time still hears the plugin. Falls back to the dry
+    /// (latency-aligned) signal only once the plugin has failed or hung.
+    pub fn process_blocking(&mut self, left: f32, right: f32) -> (f32, f32) {
+        let sequence = self.sequence;
+        let frame = AudioFrame {
+            sequence,
+            left,
+            right,
+        };
+        let deadline = std::time::Instant::now() + HANG_TIMEOUT + std::time::Duration::from_secs(2);
+        while self.input.push(frame).is_err() {
+            if self.is_failed() || std::time::Instant::now() >= deadline {
+                self.status.store(STATUS_FAILED, Ordering::Release);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_micros(50));
+        }
+        self.submitted
+            .store(sequence.wrapping_add(1), Ordering::Release);
+
+        let delay = self.bridge_latency as usize + self.plugin_latency as usize;
+        let dry = if delay == 0 {
+            (left, right)
+        } else {
+            self.dry[self.dry_index] = (left, right);
+            let read = (self.dry_index + self.dry.len() - delay) % self.dry.len();
+            let delayed = self.dry[read];
+            self.dry_index = (self.dry_index + 1) % self.dry.len();
+            delayed
+        };
+        self.sequence = self.sequence.wrapping_add(1);
+        let Some(expected) = sequence.checked_sub(self.bridge_latency) else {
+            return dry;
+        };
+        let mut candidate = self.pending.take();
+        loop {
+            if self.is_failed() {
+                return dry;
+            }
+            match candidate.take().or_else(|| self.output.pop()) {
+                Some(f) if f.sequence < expected => continue,
+                Some(f) if f.sequence == expected => return (f.left, f.right),
+                Some(f) => {
+                    self.pending = Some(f);
+                    return dry;
+                }
+                None => {
+                    if std::time::Instant::now() >= deadline {
+                        self.status.store(STATUS_FAILED, Ordering::Release);
+                        return dry;
+                    }
+                    std::thread::sleep(std::time::Duration::from_micros(20));
+                }
+            }
+        }
+    }
+
     #[cfg(target_os = "linux")]
     fn process_offline_samples(
         &mut self,
@@ -1125,7 +1184,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1134,7 +1193,7 @@ mod tests {
             .expect("the proof CLAP plugin should load, activate and process")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         let samples = vec![(0.1, 0.1); 48_000];
         let (output, latency) = PluginProcessor::process_offline(
             &helper,
@@ -1176,7 +1235,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1193,7 +1252,7 @@ mod tests {
             .expect("the plugin should expose parameters")
             .into_iter()
             .find(|parameter| parameter.name == "Gain")
-            .expect("OpenBeats Gain exposes a Gain parameter");
+            .expect("Synthra Gain exposes a Gain parameter");
         processor
             .set_parameter(gain.id, 0.25)
             .expect("the lock-free parameter queue should accept the value");
@@ -1234,7 +1293,7 @@ mod tests {
             .join("dist")
             .join("OpenBeatsGain.clap");
         if !helper.is_file() || !fixture.is_file() {
-            eprintln!("SKIP: build and stage OpenBeats Gain and the CLAP helper first");
+            eprintln!("SKIP: build and stage Synthra Gain and the CLAP helper first");
             return;
         }
 
@@ -1248,7 +1307,7 @@ mod tests {
         .expect("the proof CLAP plugin should load for GUI testing");
         let error = processor
             .set_gui_open(true, None)
-            .expect_err("OpenBeats Gain does not expose a native GUI");
+            .expect_err("Synthra Gain does not expose a native GUI");
         assert!(
             error.contains("does not provide the CLAP GUI extension"),
             "{error}"

@@ -43,7 +43,9 @@ pub struct StallPolicy {
 
 impl StallPolicy {
     pub fn new() -> Self {
-        Self { attempts: Vec::new() }
+        Self {
+            attempts: Vec::new(),
+        }
     }
 
     /// Reopens recorded inside the current window.

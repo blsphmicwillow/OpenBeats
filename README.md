@@ -1,22 +1,22 @@
-# OpenBeats
+# Synthra
 
-**An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, built with a Rust/Tauri desktop shell, a native Rust/CPAL audio engine and a React/Web Audio front end. Linux, Windows and macOS.
+**An open-source beatmaking studio for the desktop.** Channel Rack, step sequencer, piano roll, playlist and mixer, with a native Rust/CPAL audio engine. Two desktop apps ship side by side: the new **GPUI app**, drawn natively on the GPU, and the established Tauri + React app. Linux, Windows and macOS.
 
-[![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/OpenBeats?label=release&color=ffa31a)](https://github.com/blsphmicwillow/OpenBeats/releases/latest)
-[![Release build](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml/badge.svg?branch=v1.1.2)](https://github.com/blsphmicwillow/OpenBeats/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/blsphmicwillow/Synthra?label=release&color=ffa31a)](https://github.com/blsphmicwillow/Synthra/releases/latest)
+[![Release build](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml/badge.svg?branch=v1.1.3)](https://github.com/blsphmicwillow/Synthra/actions/workflows/release.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/OpenBeats/discussions)
+[![Discussions](https://img.shields.io/badge/community-discussions-blue)](https://github.com/blsphmicwillow/Synthra/discussions)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2)](https://discord.gg/xQfQQCH443)
-[![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/OpenBeats/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/OpenBeats/contribute)
-[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-openbeats-111)
+[![Good first issues](https://img.shields.io/github/issues/blsphmicwillow/Synthra/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/blsphmicwillow/Synthra/contribute)
+[![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20macOS-lightgrey)](#install-synthra-113)
 
-![OpenBeats studio](docs/screenshots/studio-default.png)
+![Synthra studio](docs/screenshots/studio-default.png)
 
-> OpenBeats is an independent project. It is *inspired by* the workflow of classic pattern-based DAWs (channel rack → patterns → playlist → mixer); it ships no code, samples, presets or assets from any commercial DAW.
+> Synthra is an independent project. It is *inspired by* the workflow of classic pattern-based DAWs (channel rack → patterns → playlist → mixer); it ships no code, samples, presets or assets from any commercial DAW.
 
 ## Who builds this
 
-OpenBeats was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and is developed together with **Lizard ([lizardman124](https://github.com/lizardman124))**, one of its main developers. It is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors).
+Synthra was started by **[blsphmicwillow](https://github.com/blsphmicwillow)**, who still maintains it, and is developed together with **Lizard ([lizardman124](https://github.com/lizardman124))**, one of its main developers. It is meant to be community-sustained rather than a one-person project. There is no company behind it. The code is GPL-3.0-or-later, decisions and the maintainer ladder are documented in [GOVERNANCE.md](GOVERNANCE.md), and maintainer access is open to anyone who contributes consistently. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to join the [contributors](https://github.com/blsphmicwillow/Synthra/graphs/contributors).
 
 The code is **AI-assisted**. Large parts are written with AI coding tools working under my direction, then reviewed, tested and debugged by me. Nothing ships because a generated suggestion looked plausible:
 
@@ -40,7 +40,7 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 - **Audio Settings tab** lists every input and output device CPAL reports, saves the output/input choice and per-device levels across restarts, and rebuilds the stream when you choose one.
 - **Saved audio setup**: the output, low-latency, cue and monitor choices are restored before the startup chime or first playback.
 - **Native auditioning**: Browser samples, channel-rack test notes and the metronome play through a dedicated CPAL preview voice that bypasses the sequencer, so they sound even while the transport is stopped.
-- **Community sample packs**: import an OpenBeats manifest pack, an FL-style category folder, a generic one-shot zip or a flat dump; samples are categorised, shown in the Packs and Samples tabs, and summarised in an import report. Zips are bounded against traversal, symlinks, oversized entries and compression bombs. [Supported layouts and limits](docs/IMPORT_PACKS.md).
+- **Community sample packs**: import an Synthra manifest pack, an FL-style category folder, a generic one-shot zip or a flat dump; samples are categorised, shown in the Packs and Samples tabs, and summarised in an import report. Zips are bounded against traversal, symlinks, oversized entries and compression bombs. [Supported layouts and limits](docs/IMPORT_PACKS.md).
 - **Export that just saves**: native WAV, 24-bit WAV and FLAC encoding plus a bundled MP3 encoder, all behind the native save dialog; OGG and M4A use ffmpeg when installed.
 - **A playhead you can move**: drag the playhead to seek native playback in real time, and the playlist and piano roll follow it while playing.
 - **Friendly device names** by default, including PipeWire/PulseAudio descriptions for Bluetooth/BlueZ, HDMI/DisplayPort and USB endpoints, with an opt-in Dev Mode that shows the raw backend strings.
@@ -52,21 +52,38 @@ Eleven built-in themes, Classic and Modern chrome, and an editable **My theme** 
 
 ---
 
-## Install OpenBeats 1.1.2
+## The new desktop app (GPUI)
+
+Synthra 1.1.3 adds a second desktop app, written in Rust on
+[GPUI](https://www.gpui.rs/). It is the same studio, view for view and dialog for
+dialog, with no web view in between: channel rack, piano roll, playlist, mixer with
+effects, routing and automation, Session view, history, analyzer, exports, CLAP
+plugins (Linux), the Projects hub and the assistants. It updates itself from a
+signed feed. It ships next to the Tauri app while it gets real-world use; the plan
+is for it to replace the Tauri app in a later release
+([docs/GPUI_PORT.md](docs/GPUI_PORT.md)).
+
+To try it, download `synthra-gpui-<platform>.gz` from the release, unpack it and
+run the program inside (on Linux and macOS, `chmod +x` it first).
+
+---
+
+## Install Synthra 1.1.3
 
 Every package is built by GitHub Actions and attached to the
-[1.1.2 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.2).
+[1.1.3 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.1.3).
 No account is required.
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (in this repo) | `cd packaging/arch && yay -Bi .` , see below |
-| Linux (any) | `OpenBeats_1.1.2_amd64.AppImage` | `chmod +x`, then run it |
-| Debian / Ubuntu | `OpenBeats_1.1.2_amd64.deb` | `sudo apt install ./OpenBeats_1.1.2_amd64.deb` |
-| Fedora / RPM | `OpenBeats-1.1.2-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.2_x64-setup.exe` | Run the installer (or use the `.msi`) |
-| macOS (Apple silicon) | `OpenBeats_1.1.2_aarch64.dmg` | Open the DMG and drag OpenBeats to Applications |
-| macOS (Intel) | `OpenBeats_1.1.2_x64.dmg` | Open the DMG and drag OpenBeats to Applications |
+| Linux (any) | `Synthra_1.1.3_amd64.AppImage` | `chmod +x`, then run it |
+| Debian / Ubuntu | `Synthra_1.1.3_amd64.deb` | `sudo apt install ./Synthra_1.1.3_amd64.deb` |
+| Fedora / RPM | `Synthra-1.1.3-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm` |
+| Windows 10/11 | `Synthra_1.1.3_x64-setup.exe` | Run the installer (or use the `.msi`) |
+| macOS (Apple silicon) | `Synthra_1.1.3_aarch64.dmg` | Open the DMG and drag Synthra to Applications |
+| macOS (Intel) | `Synthra_1.1.3_x64.dmg` | Open the DMG and drag Synthra to Applications |
+| GPUI app (any of the above) | `synthra-gpui-<platform>.gz` | Unpack, `chmod +x` on Linux/macOS, run |
 | Source | `git clone` | [docs/BUILDING.md](docs/BUILDING.md) |
 
 1.1.1 is the first release with an Intel-Mac DMG.
@@ -76,7 +93,7 @@ Full per-platform commands, dependencies and troubleshooting are in
 ### Arch Linux with `yay`
 
 The AUR-ready package lives in [`packaging/arch`](packaging/arch). It installs
-the official 1.1.2 AppImage under `/opt/openbeats`, creates
+the official 1.1.3 AppImage under `/opt/openbeats`, creates
 `/usr/bin/openbeats`, and declares the GTK, GStreamer and PulseAudio runtime it needs.
 
 **Install from this repository now** (works without the AUR):
@@ -84,8 +101,8 @@ the official 1.1.2 AppImage under `/opt/openbeats`, creates
 ```bash
 sudo pacman -S --needed base-devel git
 
-git clone https://github.com/blsphmicwillow/OpenBeats.git
-cd OpenBeats/packaging/arch
+git clone https://github.com/blsphmicwillow/Synthra.git
+cd Synthra/packaging/arch
 
 yay -Bi .
 ```
@@ -122,20 +139,20 @@ ssh -T aur@aur.archlinux.org   # must greet you; needs an AUR SSH key
 git clone ssh://aur@aur.archlinux.org/openbeats-bin.git
 cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO openbeats-bin/
 cd openbeats-bin && git add PKGBUILD .SRCINFO
-git commit -m "openbeats-bin 1.1.2" && git push
+git commit -m "openbeats-bin 1.1.3" && git push
 ```
 
 ### AppImage (portable Linux)
 
 ```bash
-curl -L -o OpenBeats.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.AppImage
-chmod +x OpenBeats.AppImage
-./OpenBeats.AppImage
+curl -L -o Synthra.AppImage \
+  https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.AppImage
+chmod +x Synthra.AppImage
+./Synthra.AppImage
 ```
 
 If FUSE is unavailable, extract and run instead:
-`./OpenBeats.AppImage --appimage-extract-and-run`.
+`./Synthra.AppImage --appimage-extract-and-run`.
 
 Shelly 3.0.6 and 3.2.1 install this image directly. If an older Shelly reports
 `InvalidExe`, update Shelly first, then install FUSE 3 (`sudo pacman -S fuse3`)
@@ -144,8 +161,8 @@ and retry; `--appimage-extract-and-run` also bypasses the FUSE mount.
 ### Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.deb
-sudo apt install ./OpenBeats_1.1.2_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.deb
+sudo apt install ./Synthra_1.1.3_amd64.deb
 openbeats
 ```
 
@@ -156,7 +173,7 @@ should not need to install audio plugins by hand.
 ### Fedora
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm
+sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm
 openbeats
 ```
 
@@ -165,7 +182,7 @@ server, so no separate multimedia package list is required.
 
 ### Windows
 
-1. Download `OpenBeats_1.1.2_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `Synthra_1.1.3_x64-setup.exe` (or the `.msi`) from the release.
 2. Run it. Current installers use the WebView2 download bootstrapper: if
    WebView2 is missing, setup downloads it once, so allow network access on the
    first install.
@@ -174,10 +191,10 @@ server, so no separate multimedia package list is required.
 
 ### macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.2_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.2_x64.dmg` (Intel) and open it.
-2. Drag **OpenBeats** into **Applications**.
+1. Download `Synthra_1.1.3_aarch64.dmg` (Apple silicon) or `Synthra_1.1.3_x64.dmg` (Intel) and open it.
+2. Drag **Synthra** into **Applications**.
 3. The DMG is not notarised, so on first launch use **Control-click → Open**, or
-   run `xattr -dr com.apple.quarantine /Applications/OpenBeats.app`.
+   run `xattr -dr com.apple.quarantine /Applications/Synthra.app`.
 
 ### First run
 
@@ -203,7 +220,7 @@ pulls the current dependency set, then log out and back in.
 
 **The AppImage does not start.**
 Install FUSE 2 (`sudo pacman -S fuse2` on Arch, `libfuse2` on Ubuntu 22.04+) or
-run `./OpenBeats.AppImage --appimage-extract-and-run`. The Arch package avoids
+run `./Synthra.AppImage --appimage-extract-and-run`. The Arch package avoids
 FUSE entirely by extracting the AppImage at build time.
 
 **Do I need WebKitGTK or GStreamer installed on Arch?**
@@ -239,7 +256,7 @@ CLAP-only sidecar: **View → Plugin library…** scans `~/.clap`, `/usr/lib/cla
 and is routed through the native CPAL mixer and Linux exports (experimental).
 Windows/macOS keep the existing `plughost-helper` path, which is not yet
 UI-wired or routed into the callback. The first-party
-**OpenBeats Gain** proof plugin is included. The honest status is in
+**Synthra Gain** proof plugin is included. The honest status is in
 [docs/PLUGINS.md](docs/PLUGINS.md).
 
 **Does it need an account or the internet?**
@@ -253,30 +270,28 @@ the Projects dialog rather than editing browser-storage files by hand; exports
 are written wherever you choose.
 
 **Is there an Intel Mac build?**
-Yes, from 1.1.1: `OpenBeats_1.1.2_x64.dmg`, next to the Apple silicon DMG. CI
+Yes, from 1.1.1: `Synthra_1.1.3_x64.dmg`, next to the Apple silicon DMG. CI
 builds and tests both Mac architectures on every pull request.
 
 **How do I update?**
 The desktop app updates itself. Every push to `main` publishes a signed update,
 even when the version number stays the same (each build has a build number, shown
-in **Settings → Updates**). On launch OpenBeats checks, downloads in the
+in **Settings → Updates**). On launch Synthra checks, downloads in the
 background, verifies the signature, installs and reopens. If you have already
 started working it never interrupts: a banner offers **Restart now**, and the
 update installs when you quit. Turn it off with **Settings → Updates → Install
 updates automatically**. deb/rpm installs ask for your password once per update.
 Until the maintainers enable signing (see [docs/RELEASING.md](docs/RELEASING.md)),
-the app only notifies you and links to the release.
+the app only notifies you and links to the release. The GPUI app checks its own
+signed feed: **Update** in the strip under the top bar downloads the new build,
+verifies it and **Restart** opens it, with unsaved work offered back.
 
-**What is new in 1.1.2?**
-Everything that reached `main` through automatic updates since 1.1.1, in one
-installer: a **Session** clip launcher, **MIDI keyboard** input and recording
-with count-in, **audio recording** onto the Playlist, a **master analyzer** with
-LUFS, the **slicer**, **stem export**, **sidechain ducking**, a loudness-matched
-**reference track**, **MIDI learn**, a step **velocity graph**, piano roll
-selection tools, chord stamps and ghost notes, mixer folders and strip freeze, and
-signed automatic updates. Four more languages (Português (Portugal), Русский,
-Türkçe, 한국어), a rewritten guided tour, and fixes for export mixing, stem
-sidechains and the top bar at mid-size windows. The full list is in
+**What is new in 1.1.3?**
+A new native desktop app built on GPUI ships next to the existing one, with the
+whole studio and signed in-place updates (download `synthra-gpui-<platform>.gz`
+from the release). Knobs, faders and value boxes now follow the mouse wheel, pan
+automation and CLAP plugins are heard in exports, and the project is called
+**Synthra** everywhere, repository included. The full list is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -337,7 +352,7 @@ sidechains and the top bar at mid-size windows. The full list is in
 
 ### Discord Rich Presence
 - Toggle in **Settings → Workflow**. When enabled, Discord shows **“Making a beat..”** with the current project name.
-- Rich Presence uses OpenBeats' built-in Discord application ID (`1569568675198140446`), so there is no application ID to create or paste. Switching the toggle off disconnects it.
+- Rich Presence uses Synthra' built-in Discord application ID (`1569568675198140446`), so there is no application ID to create or paste. Switching the toggle off disconnects it.
 
 ### Projects
 - **Projects** dialog (File → Projects…): open old songs, start a new one, save the current song and delete entries.
@@ -354,11 +369,11 @@ sidechains and the top bar at mid-size windows. The full list is in
 - **Drop audio files anywhere** on the studio to add sampler channels; dropping several files imports them at once.
 - Drop `.mid`, `.als`, `.rpp` or `.obeats` files to open a song, with a visible drop target and a clear import report.
 - Imported one-shots are auto-tagged (BPM, brightness, family) and kept in the session sample bank.
-- **Import Pack** accepts a folder or `.zip`, recognises OpenBeats manifests and FL-style `Kicks/`/`Snares/` folders, and reports every skipped or corrupt file. FL `.fxp`/`.fst`/`.flp` files are metadata-only; that limitation is spelled out in [docs/IMPORT_PACKS.md](docs/IMPORT_PACKS.md).
+- **Import Pack** accepts a folder or `.zip`, recognises Synthra manifests and FL-style `Kicks/`/`Snares/` folders, and reports every skipped or corrupt file. FL `.fxp`/`.fst`/`.flp` files are metadata-only; that limitation is spelled out in [docs/IMPORT_PACKS.md](docs/IMPORT_PACKS.md).
 
 ### Plugin library
 - **View → Plugin library…** (or the **Plugins** button) lists community VST3/CLAP releases from the GitHub-backed registry in [`plugins/registry.json`](plugins/registry.json), with vendor-style category filtering.
-- Original instruments and effects include **Glass Keys** (bright inharmonic bell), **Velvet Choir** (additive formant pad) and **FM Bass** (two-operator sine bass), all available in both engines, plus Web Audio **Chorus**, **Phaser**, **Bitcrusher**, **Tremolo**, **Auto Pan** and **Ring Mod** inserts. The first-party **OpenBeats Gain** proof plugin is built in [`plugins/openbeats-gain`](plugins/openbeats-gain); its release archive contains both `.clap` and `.vst3` bundles.
+- Original instruments and effects include **Glass Keys** (bright inharmonic bell), **Velvet Choir** (additive formant pad) and **FM Bass** (two-operator sine bass), all available in both engines, plus Web Audio **Chorus**, **Phaser**, **Bitcrusher**, **Tremolo**, **Auto Pan** and **Ring Mod** inserts. The first-party **Synthra Gain** proof plugin is built in [`plugins/openbeats-gain`](plugins/openbeats-gain); its release archive contains both `.clap` and `.vst3` bundles.
 - Download links open the publisher's GitHub Release. There is no silent install. On Linux, CLAP plugins load in a helper process and can be inserted on a mixer strip in the native engine; Windows/macOS keep the existing `plughost-helper` path. The source-verified investigation is in [the 1.0.7 report](docs/PLUGIN_HOST_REVERSE_ENGINEERING_1.0.7.md).
 - Community submissions go through [the plugin submission form](.github/ISSUE_TEMPLATE/plugin-submission.yml); `npm run plugins:check` validates the registry.
 
@@ -370,10 +385,11 @@ sidechains and the top bar at mid-size windows. The full list is in
 
 ### Interface
 - **Classic** and **Modern** interface modes over the same theme tokens.
-- Startup splash with a short, synthesized ding; the chime can be switched off in **Settings → Workflow**.
+- A short, synthesized startup ding; it can be switched off in **Settings → Workflow**.
+- Scroll over any knob, fader or value box to change it; hold Shift for finer steps.
 - Built-in themes, including **Glass (dark)** and **Liquid Glass (light)** glassmorphism styles.
 - **My theme** editor: colour wheel, HEX field and RGB sliders for every token; import/export theme JSON.
-- **OpenBeats Learn** from **Help ▸ Learn**: a lazy-loaded, offline walkthrough of every module (rack, piano roll, playlist, mixer, browser, bounce) plus a first-song path. Per-module progress is stored on the device; there are no accounts or network calls.
+- **Synthra Learn** from **Help ▸ Learn**: a lazy-loaded, offline walkthrough of every module (rack, piano roll, playlist, mixer, browser, bounce) plus a first-song path. Per-module progress is stored on the device; there are no accounts or network calls.
 - Command palette, density switch, interface scale, accent override.
 - **Fourteen interface languages** in **Settings → Appearance → Language**: English, Español, Français, Deutsch, Italiano, Português (Brasil), Português (Portugal), Nederlands, Polski, Русский, Türkçe, 日本語, 简体中文 and 한국어. A test fails the build if any translated string is missing in any language.
 - **Named workspace layouts** in **Settings → Appearance**: save panel widths, browser visibility, the active view and collapsed mixer groups, then recall them with one click. Saved layouts also appear in the **View** menu.
@@ -423,6 +439,14 @@ npm run plugins:fetch # resolve GitHub Releases into plugins/registry.lock.json
 npm run docs:check   # verify README/INSTALL versions and relative links
 ```
 
+The GPUI app is its own Cargo workspace in `src-tauri/crates/openbeats-app`:
+
+```bash
+cd src-tauri/crates/openbeats-app
+cargo run --release                  # the GPUI desktop app
+cargo test --no-default-features     # model, playback and updater tests, no window
+```
+
 Repository layout and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Theming and the colour editor: [docs/THEMING.md](docs/THEMING.md).
 The glass design review (glassmorphism vs Liquid Glass): [docs/GLASS.md](docs/GLASS.md).
@@ -442,7 +466,9 @@ src/
   lib/          analysis, mastering, theory, tagging, updates, native bridge
   model/        project types and demo song
 src-tauri/      Rust shell, capabilities, icons, bundler config
-plugins/        registry, submission guide and OpenBeats Gain example
+  crates/openbeats-app/    the GPUI desktop app (own workspace)
+  crates/openbeats-audio/  native audio engine shared by both apps
+plugins/        registry, submission guide and Synthra Gain example
   openbeats-gain/  Rust VST3 + CLAP proof plugin
 docs/           build, architecture and theming guides
 scripts/        icon generation and plugin validation/fetching
@@ -455,27 +481,27 @@ scripts/        icon generation and plugin validation/fetching
 - Installers are produced by CI. Building them requires the platform SDKs (Xcode on macOS, MSVC on Windows); cross-building installers is not supported.
 - CI builds the Linux packages on Ubuntu 22.04 (glibc 2.35), so they run on 22.04 and newer. A local build follows the host's glibc and may not start on older distributions.
 - Automatic installs need the maintainers' updater signing key to be configured (`TAURI_SIGNING_PRIVATE_KEY`, `plugins.updater.pubkey`); until then the app notifies and links to the release. See [docs/RELEASING.md](docs/RELEASING.md).
-- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume automation, mixer routing and sends are wired into the native callback; the modular graph, pan automation and Windows/macOS plugin inserts are still not (Linux CLAP inserts are).
+- The desktop build plays through the **native Rust engine**; the browser build uses Web Audio. The two are not sample-identical yet. Per-strip inserts, volume and pan automation, mixer routing and sends are wired into the native callback; the modular graph and Windows/macOS plugin inserts are still not (Linux CLAP inserts are, in playback and exports).
 - **VST3/CLAP hosting** runs out of process on Windows and macOS. Linux has a separate CLAP-only sidecar whose inserts are routed into the CPAL mixer and Linux exports (experimental). On Windows and macOS, **plugin inserts** are still not routed into the CPAL callback, so loading a plugin there does not yet change playback.
 - The assistants are deterministic local DSP, not a hosted language model. Nothing is uploaded.
 - Not implemented yet: a WASM wavetable synth, PDC, non-destructive per-clip effects, dockable panels and a live-performance mode. Stem separation is DSP-based, not a trained model. See [ROADMAP.md](ROADMAP.md).
 
 ## Community
 
-OpenBeats is built in public. Bug reports, hardware testing, translations, themes, documentation and code are all useful, and none of them require permission.
+Synthra is built in public. Bug reports, hardware testing, translations, themes, documentation and code are all useful, and none of them require permission.
 
 | Where | What it is for |
 | --- | --- |
 | [Discord](https://discord.gg/xQfQQCH443) | Support and chat with the community and the developers |
-| [Discussions](https://github.com/blsphmicwillow/OpenBeats/discussions) | Questions, workflow ideas and showing what you made |
-| [Issues](https://github.com/blsphmicwillow/OpenBeats/issues) | Reproducible bugs and scoped feature requests |
-| [Good first issues](https://github.com/blsphmicwillow/OpenBeats/contribute) | Small, well-described tasks for a first contribution |
+| [Discussions](https://github.com/blsphmicwillow/Synthra/discussions) | Questions, workflow ideas and showing what you made |
+| [Issues](https://github.com/blsphmicwillow/Synthra/issues) | Reproducible bugs and scoped feature requests |
+| [Good first issues](https://github.com/blsphmicwillow/Synthra/contribute) | Small, well-described tasks for a first contribution |
 | [Roadmap](ROADMAP.md) | What is planned, and what is explicitly not |
 | [Governance](GOVERNANCE.md) | How decisions are made and how to become a maintainer |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | The standards every project space follows |
 | [Security policy](SECURITY.md) | Private vulnerability reports, not public issues |
 | [Support](SUPPORT.md) | Where to ask for help before opening an issue |
-| [Contributors](https://github.com/blsphmicwillow/OpenBeats/graphs/contributors) | Everyone who has contributed |
+| [Contributors](https://github.com/blsphmicwillow/Synthra/graphs/contributors) | Everyone who has contributed |
 
 Thanks to everyone who has filed a bug, tested a release on hardware the maintainer does not own, corrected a translation or sent a patch.
 
@@ -489,4 +515,4 @@ GPL-3.0-or-later for the application and interface, with the native audio engine
 
 ## Troubleshooting
 
-If OpenBeats runs but you hear nothing on Linux, Settings → Audio → **Copy diagnostics** produces a paste-ready readout, and `scripts/linux-audio-probe.sh` collects the server side (`pactl`, `aplay -L`, `pw-top`, and the libraries the AppImage ships) into one text file. Both are read-only.
+If Synthra runs but you hear nothing on Linux, Settings → Audio → **Copy diagnostics** produces a paste-ready readout, and `scripts/linux-audio-probe.sh` collects the server side (`pactl`, `aplay -L`, `pw-top`, and the libraries the AppImage ships) into one text file. Both are read-only.

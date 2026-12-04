@@ -1,4 +1,4 @@
-//! OpenBeats native audio engine.
+//! Synthra native audio engine.
 //!
 //! This crate is deliberately free of Tauri and of any system audio dependency
 //! unless the `device` feature is on, so the DSP, the sequencer and the feature
@@ -43,8 +43,8 @@ pub mod pitch;
 pub mod playlist_tools;
 pub mod plugin;
 mod preview;
-pub mod project_graph;
 pub mod progression;
+pub mod project_graph;
 pub mod sequencer;
 pub mod spectral_freeze;
 pub mod strip;

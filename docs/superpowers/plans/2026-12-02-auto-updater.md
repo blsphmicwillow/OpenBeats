@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** OpenBeats desktop updates itself on launch from a signed feed published by every push to `main`, reopens on the new build on Windows, macOS (both) and Linux, can be turned off, and links to Discord for support.
+**Goal:** Synthra desktop updates itself on launch from a signed feed published by every push to `main`, reopens on the new build on Windows, macOS (both) and Linux, can be turned off, and links to Discord for support.
 
-**Architecture:** CI stamps each build with `OPENBEATS_BUILD` (the workflow run number), signs Tauri updater packages with the owner's key and publishes `latest.json` to a rolling pre-release tagged `updates`. In the app, Rust owns all update work through `tauri-plugin-updater` behind five OpenBeats commands (the webview gets no updater permission); a custom comparator treats `X.Y.Z+build.N` as newer by semver core, then build. The React side only decides *when* to install (never mid-session without a click) and shows progress.
+**Architecture:** CI stamps each build with `OPENBEATS_BUILD` (the workflow run number), signs Tauri updater packages with the owner's key and publishes `latest.json` to a rolling pre-release tagged `updates`. In the app, Rust owns all update work through `tauri-plugin-updater` behind five Synthra commands (the webview gets no updater permission); a custom comparator treats `X.Y.Z+build.N` as newer by semver core, then build. The React side only decides *when* to install (never mid-session without a click) and shows progress.
 
 **Tech Stack:** Tauri 2.12, `tauri-plugin-updater` 2.14 (deb/rpm via pkexec, per-installer targets `{os}-{arch}-{bundle}`, `version_comparator`), `semver`, React 18 + Zustand, Vitest, GitHub Actions, `gh` CLI.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Feed URL: `https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`
+- Feed URL: `https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest.json`
 - Feed release tag: `updates`, always a **pre-release**.
 - Feed version string: `<semver>+build.<n>`; build `0` (local builds) never auto-installs.
 - Feed published only by pushes to `refs/heads/main`, only when all four platform builds succeeded, only when secret `TAURI_SIGNING_PRIVATE_KEY` is set. Upload packages first, `latest.json` last, prune unreferenced assets after.
@@ -152,7 +152,7 @@ Semantics: `on_startup(current)` — if `pending_to == Some(current)` increment 
 - [ ] **Step 2: Run** `cargo test -p openbeats --lib updater::` → FAIL.
 - [ ] **Step 3: Implement** commands and wiring. Build the updater with `app.updater_builder().version_comparator(move |current, remote| is_newer(&current, app_build(), &remote.version)).timeout(Duration::from_secs(8)).build()`. Health file: `app_data_dir()/update-health.json`. Startup: `on_startup(app_build())` in `setup`.
 - [ ] **Step 4: Run** unit tests → PASS; `cargo check -p openbeats --lib` and `cargo check -p openbeats --lib --target x86_64-apple-darwin`… (type-check only; full builds happen in CI).
-- [ ] **Step 5: Commit** `feat(updater): signed in-app updates behind OpenBeats commands`.
+- [ ] **Step 5: Commit** `feat(updater): signed in-app updates behind Synthra commands`.
 
 ### Task 5: Launch flow, settings and UI (React)
 
@@ -173,7 +173,7 @@ Semantics: `on_startup(current)` — if `pending_to == Some(current)` increment 
   - `respects autoInstallUpdates=false` (check runs, no download, phase `'idle'` with `version` set so the banner can offer it).
 - [ ] **Step 2: Run** `npx vitest run src/lib/autoUpdate.test.ts` → FAIL.
 - [ ] **Step 3: Implement** `autoUpdate.ts`, then wire store/App/UI:
-  - Banner: `ready` ⇒ "Update ready — restart to finish" + **Restart now** (`install(true)`); `paused` ⇒ "The last update had trouble starting. Automatic updates are paused." + **Download page** + **Resume** (`updater_resume`); `installing` ⇒ full-window overlay "Updating OpenBeats…" with progress. Autosave (`saveNow` / existing autosave action) before any `install`.
+  - Banner: `ready` ⇒ "Update ready — restart to finish" + **Restart now** (`install(true)`); `paused` ⇒ "The last update had trouble starting. Automatic updates are paused." + **Download page** + **Resume** (`updater_resume`); `installing` ⇒ full-window overlay "Updating Synthra…" with progress. Autosave (`saveNow` / existing autosave action) before any `install`.
   - Settings → Updates: toggle "Install updates automatically" (`autoInstallUpdates`), installed "Version {version} (build {build})", existing check toggle; **Check now** offers **Update and restart** when a signed update is found.
   - Notify-only (`autoInstallUpdates` false, or the user dismissed nothing): the banner's **Update** button runs `download` then `install(true)` through the same signed path.
   - Legacy fallback: when `signed_feed` is false, keep today's `checkUpdates` + `perform_update` path unchanged.

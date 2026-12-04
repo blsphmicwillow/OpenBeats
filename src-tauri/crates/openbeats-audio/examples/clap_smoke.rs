@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let gain_id = PluginProcessor::probe(&helper, plugin_id)?
         .into_iter()
         .find(|parameter| parameter.name == "Gain")
-        .ok_or("OpenBeats Gain did not expose its Gain parameter")?
+        .ok_or("Synthra Gain did not expose its Gain parameter")?
         .id;
 
     let project_json = serde_json::json!({
@@ -79,8 +79,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "gain": 1.0,
                     "clap_plugin": {
                         "id": plugin_id,
-                        "name": "OpenBeats Gain",
-                        "vendor": "OpenBeats",
+                        "name": "Synthra Gain",
+                        "vendor": "Synthra",
                         "parameters": {}
                     }
                 },
@@ -134,7 +134,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("the saved project did not capture the live Gain value".into());
     }
     if captured.2.as_ref().map_or(true, |state| state.is_empty()) {
-        return Err("OpenBeats Gain did not return a restorable plugin state".into());
+        return Err("Synthra Gain did not return a restorable plugin state".into());
     }
     let mut saved_project = project.clone();
     let insert = saved_project.mixer.strips[1]

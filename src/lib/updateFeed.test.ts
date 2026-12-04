@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 // The feed builder is a CI script; its pure part is tested here with the app's tests.
-import { REQUIRED_TARGETS, buildFeed, feedAssetName } from '../../scripts/updateFeed.mjs';
+import { GPUI_TARGETS, REQUIRED_TARGETS, buildFeed, feedAssetName } from '../../scripts/updateFeed.mjs';
 
-const BASE = 'https://github.com/blsphmicwillow/OpenBeats/releases/download/updates';
+const BASE = 'https://github.com/blsphmicwillow/Synthra/releases/download/updates';
 
 const FILES: Record<string, string> = {
-  'windows-x86_64-nsis': 'OpenBeats_1.1.1_x64-setup.exe',
-  'windows-x86_64-msi': 'OpenBeats_1.1.1_x64_en-US.msi',
-  'darwin-aarch64-app': 'OpenBeats_aarch64.app.tar.gz',
-  'darwin-x86_64-app': 'OpenBeats_x64.app.tar.gz',
-  'linux-x86_64-appimage': 'OpenBeats_1.1.1_amd64.AppImage',
-  'linux-x86_64-deb': 'OpenBeats_1.1.1_amd64.deb',
-  'linux-x86_64-rpm': 'OpenBeats-1.1.1-1.x86_64.rpm',
+  'windows-x86_64-nsis': 'Synthra_1.1.1_x64-setup.exe',
+  'windows-x86_64-msi': 'Synthra_1.1.1_x64_en-US.msi',
+  'darwin-aarch64-app': 'Synthra_aarch64.app.tar.gz',
+  'darwin-x86_64-app': 'Synthra_x64.app.tar.gz',
+  'linux-x86_64-appimage': 'Synthra_1.1.1_amd64.AppImage',
+  'linux-x86_64-deb': 'Synthra_1.1.1_amd64.deb',
+  'linux-x86_64-rpm': 'Synthra-1.1.1-1.x86_64.rpm',
 };
 
 function packages(skip?: string) {
@@ -54,7 +54,7 @@ describe('update feed', () => {
   });
 
   it('names assets uniquely per build', () => {
-    expect(feedAssetName('OpenBeats_1.1.1_amd64.deb', 57)).toBe('b57-OpenBeats_1.1.1_amd64.deb');
+    expect(feedAssetName('Synthra_1.1.1_amd64.deb', 57)).toBe('b57-Synthra_1.1.1_amd64.deb');
   });
 
   it('refuses a partial feed', () => {
@@ -72,5 +72,19 @@ describe('update feed', () => {
 
   it('refuses build 0', () => {
     expect(() => buildFeed(input({ build: 0 }))).toThrow(/build/);
+  });
+
+  it('builds the GPUI feed from its own four packages', () => {
+    const gpui = GPUI_TARGETS.map((target: string) => ({
+      target,
+      file: `synthra-gpui-${target}.gz`,
+      signature: `sig-${target}`,
+    }));
+    const feed = buildFeed({ version: '1.1.2', build: 9, packages: gpui, targets: GPUI_TARGETS, fallbacks: {} });
+    expect(Object.keys(feed.platforms).sort()).toEqual([...GPUI_TARGETS].sort());
+    expect(feed.platforms['linux-x86_64'].url).toMatch(/\/b9-synthra-gpui-linux-x86_64\.gz$/);
+    expect(() =>
+      buildFeed({ version: '1.1.2', build: 9, packages: gpui.slice(1), targets: GPUI_TARGETS, fallbacks: {} }),
+    ).toThrow(/missing/);
   });
 });

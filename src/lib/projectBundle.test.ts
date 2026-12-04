@@ -100,7 +100,7 @@ describe('project bundles', () => {
   });
 
   it('refuses a ZIP that is not a bundle', async () => {
-    await expect(openBundle(zipStore([{ name: 'x', data: new Uint8Array(1) }]))).rejects.toThrow(/not an OpenBeats/);
+    await expect(openBundle(zipStore([{ name: 'x', data: new Uint8Array(1) }]))).rejects.toThrow(/not an Synthra/);
   });
 
   it('matches relink files by name, ignoring folders and case', () => {

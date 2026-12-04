@@ -1,6 +1,6 @@
 # Theming and the colour editor
 
-Every surface in OpenBeats reads CSS custom properties written from a single theme object, so one palette restyles the rack, piano roll, playlist, mixer, dialogs and native effect editors at once.
+Every surface in Synthra reads CSS custom properties written from a single theme object, so one palette restyles the rack, piano roll, playlist, mixer, dialogs and native effect editors at once.
 
 ## The theme object
 

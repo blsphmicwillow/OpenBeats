@@ -13,7 +13,7 @@ use std::process::Command;
 use std::sync::Mutex;
 use tauri_plugin_dialog::DialogExt;
 
-/// OpenBeats' Discord application. Rich Presence uses this app ID for every
+/// Synthra' Discord application. Rich Presence uses this app ID for every
 /// install, so users no longer have to create or paste their own.
 const DISCORD_CLIENT_ID: &str = "1569568675198140446";
 
@@ -108,7 +108,7 @@ async fn save_text_file(
         .dialog()
         .file()
         .set_file_name(&suggested_name)
-        .add_filter("OpenBeats project", &["obeats"])
+        .add_filter("Synthra project", &["obeats"])
         .blocking_save_file()?;
     let path = picked.into_path().ok()?;
     std::fs::write(&path, contents).ok()?;
@@ -120,7 +120,7 @@ async fn save_text_file(
 fn save_filter(suggested_name: &str) -> (&'static str, &'static [&'static str]) {
     let lower = suggested_name.to_ascii_lowercase();
     if lower.ends_with(".obeatspack") {
-        ("OpenBeats project with media", &["obeatspack"])
+        ("Synthra project with media", &["obeatspack"])
     } else if lower.ends_with(".zip") {
         ("ZIP archive", &["zip"])
     } else {
@@ -172,7 +172,7 @@ async fn open_text_file(app: tauri::AppHandle) -> Option<String> {
     let picked = app
         .dialog()
         .file()
-        .add_filter("OpenBeats project", &["obeats", "json"])
+        .add_filter("Synthra project", &["obeats", "json"])
         .blocking_pick_file()?;
     let path = picked.into_path().ok()?;
     std::fs::read_to_string(&path).ok()
@@ -274,8 +274,7 @@ pub fn run() {
             recovery::recovery_flush,
             recovery::read_recovery,
             recovery::clear_recovery,
-            // Splash, export, suggestions and updates
-            system_commands::close_splash,
+            // Export, suggestions and updates
             system_commands::submit_suggestion,
             system_commands::check_for_updates,
             system_commands::perform_update,
@@ -322,7 +321,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building OpenBeats")
+        .expect("error while building Synthra")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 updater::on_exit(app);

@@ -21,7 +21,7 @@ import {
 import { IconDownload, IconSearch } from '../ui/icons';
 
 const ISSUE_URL =
-  'https://github.com/blsphmicwillow/OpenBeats/issues/new?template=plugin-submission.yml';
+  'https://github.com/blsphmicwillow/Synthra/issues/new?template=plugin-submission.yml';
 
 /** Registry-backed VST3/CLAP browser. It links downloads but never loads a plugin. */
 export function PluginBrowser() {
@@ -162,7 +162,7 @@ export function PluginBrowser() {
   return (
     <Modal
       title="Plugin library"
-      subtitle={`Native VST3/CLAP releases · OpenBeats ${APP_VERSION} browses downloads; insert Linux CLAP effects on mixer strips`}
+      subtitle={`Native VST3/CLAP releases · Synthra ${APP_VERSION} browses downloads; insert Linux CLAP effects on mixer strips`}
       onClose={close}
       footer={
         <>
@@ -358,7 +358,7 @@ export function PluginBrowser() {
 
               {catalog?.warning && (
                 <div className="plugin-warning">
-                  Live registry unavailable ({catalog.warning}); using the copy bundled with OpenBeats.
+                  Live registry unavailable ({catalog.warning}); using the copy bundled with Synthra.
                 </div>
               )}
               {selected.error && (

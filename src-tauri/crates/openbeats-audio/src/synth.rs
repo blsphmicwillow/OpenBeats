@@ -166,7 +166,46 @@ impl Adsr {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+/// Decoded audio played by a `sample` channel: interleaved frames.
+pub struct SampleData {
+    pub samples: std::sync::Arc<Vec<f32>>,
+    pub channels: usize,
+    pub sample_rate: f32,
+}
+
+impl std::fmt::Debug for SampleData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "SampleData({} frames, {} Hz)",
+            self.frames(),
+            self.sample_rate
+        )
+    }
+}
+
+impl SampleData {
+    pub fn frames(&self) -> usize {
+        self.samples.len() / self.channels.max(1)
+    }
+
+    /// Linear-interpolated stereo frame at a fractional position.
+    #[inline]
+    fn frame(&self, pos: f64) -> Option<(f32, f32)> {
+        let ch = self.channels.max(1);
+        let i = pos as usize;
+        if i + 1 >= self.frames() {
+            return None;
+        }
+        let t = (pos - i as f64) as f32;
+        let at = |f: usize, c: usize| self.samples[f * ch + c.min(ch - 1)];
+        let l = at(i, 0) + (at(i + 1, 0) - at(i, 0)) * t;
+        let r = at(i, 1) + (at(i + 1, 1) - at(i, 1)) * t;
+        Some((l, r))
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct Voice {
     preset: Preset,
     frequency: f32,
@@ -186,6 +225,9 @@ pub struct Voice {
     active: bool,
     /// MIDI pitch, so a held audition can be released by note-off.
     pitch: u8,
+    sample: Option<std::sync::Arc<SampleData>>,
+    sample_pos: f64,
+    sample_step: f64,
 }
 
 impl Voice {
@@ -214,6 +256,9 @@ impl Voice {
             sample_rate: 48_000.0,
             active: false,
             pitch: 0,
+            sample: None,
+            sample_pos: 0.0,
+            sample_step: 1.0,
         }
     }
 
@@ -352,6 +397,19 @@ impl Voice {
         if self.adsr.finished() {
             self.active = false;
             return None;
+        }
+
+        if let Some(data) = &self.sample {
+            let Some((l, r)) = data.frame(self.sample_pos) else {
+                self.active = false;
+                return None;
+            };
+            self.sample_pos += self.sample_step;
+            let amp = env * self.velocity * self.gain * 0.95;
+            return Some((
+                l * amp * self.pan_left * 1.414,
+                r * amp * self.pan_right * 1.414,
+            ));
         }
 
         let mut sample = if self.preset.pitched() {
@@ -518,6 +576,16 @@ impl VoicePool {
             elapsed: 0.0,
             held_for: duration.max(0.01),
         };
+        if let Some(data) = &channel.sample {
+            let shift = (pitch as f64 - channel.root as f64) / 12.0;
+            voice.sample_step =
+                data.sample_rate as f64 / self.sample_rate as f64 * 2f64.powf(shift);
+            voice.sample = Some(data.clone());
+            voice.adsr.attack_sec = channel.attack.clamp(0.0, 1.0) * 0.08 + 0.001;
+            voice.adsr.decay_sec = 0.0;
+            voice.adsr.sustain = 1.0;
+            voice.adsr.release_sec = release.max(0.02);
+        }
         voice.active = true;
         self.voices[slot] = voice;
     }
@@ -565,6 +633,7 @@ mod tests {
 
     fn channel(preset: &str) -> PlaybackChannel {
         PlaybackChannel {
+            sample: None,
             id: "c1".into(),
             preset: preset.into(),
             mixer: 0,
@@ -580,6 +649,43 @@ mod tests {
             inserts: Vec::new(),
             automation: Vec::new(),
         }
+    }
+
+    #[test]
+    fn sample_channel_plays_its_audio_and_transposes() {
+        let sr = 48_000.0;
+        // A 1 kHz mono sine, 0.2 s long.
+        let samples: Vec<f32> = (0..9_600)
+            .map(|i| (2.0 * PI * 1000.0 * i as f32 / sr).sin())
+            .collect();
+        let mut ch = channel("sample");
+        ch.root = 60;
+        ch.sample = Some(std::sync::Arc::new(SampleData {
+            samples: std::sync::Arc::new(samples),
+            channels: 1,
+            sample_rate: sr,
+        }));
+        let count = |pitch: u8| {
+            let mut pool = VoicePool::new(sr, 4);
+            pool.trigger(&ch, pitch, 1.0, 1.0, 1.0);
+            let frames: Vec<f32> = (0..20_000).map(|_| pool.next_frame().0).collect();
+            let crossings = frames
+                .windows(2)
+                .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
+                .count();
+            (
+                crossings,
+                pool.active_voices(),
+                frames.iter().fold(0f32, |a, v| a.max(v.abs())),
+            )
+        };
+        let (base, active, peak) = count(60);
+        assert!((195..=205).contains(&base), "{base}");
+        assert_eq!(active, 0, "the voice ends with the sample");
+        assert!(peak > 0.5, "{peak}");
+        // An octave up plays twice as fast: the same cycles in half the time.
+        let (up, _, _) = count(72);
+        assert!((195..=205).contains(&up), "{up}");
     }
 
     #[test]

@@ -61,7 +61,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the maintainers through GitHub's private reporting form:
 
-https://github.com/blsphmicwillow/OpenBeats/security/advisories/new
+https://github.com/blsphmicwillow/Synthra/security/advisories/new
 
 Reports submitted there are visible only to the repository maintainers. If that
 form is not workable for you, open a short public issue asking a maintainer for a

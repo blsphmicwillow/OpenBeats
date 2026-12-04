@@ -1,5 +1,5 @@
-//! OpenBeats Gain — the smallest useful native plugin that proves the
-//! OpenBeats plugin distribution pipeline (VST3 + CLAP) works.
+//! Synthra Gain — the smallest useful native plugin that proves the
+//! Synthra plugin distribution pipeline (VST3 + CLAP) works.
 //!
 //! Build with `cargo build --release`; the platform bundle is assembled by
 //! `plugins/openbeats-gain/build.sh`.
@@ -47,14 +47,14 @@ impl Default for OpenBeatsGain {
 }
 
 impl Plugin for OpenBeatsGain {
-    const NAME: &'static str = "OpenBeats Gain";
-    const VENDOR: &'static str = "OpenBeats";
-    const URL: &'static str = "https://github.com/blsphmicwillow/OpenBeats";
+    const NAME: &'static str = "Synthra Gain";
+    const VENDOR: &'static str = "Synthra";
+    const URL: &'static str = "https://github.com/blsphmicwillow/Synthra";
     const EMAIL: &'static str = "blsphmicwillow@users.noreply.github.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
     const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = &[
-        // Stereo is the normal OpenBeats channel layout.
+        // Stereo is the normal Synthra channel layout.
         AudioIOLayout {
             main_input_channels: NonZeroU32::new(2),
             main_output_channels: NonZeroU32::new(2),
@@ -99,7 +99,7 @@ impl Plugin for OpenBeatsGain {
 impl ClapPlugin for OpenBeatsGain {
     const CLAP_ID: &'static str = "studio.openbeats.gain";
     const CLAP_DESCRIPTION: Option<&'static str> =
-        Some("A smoothed gain utility from the OpenBeats plugin example");
+        Some("A smoothed gain utility from the Synthra plugin example");
     const CLAP_MANUAL_URL: Option<&'static str> = Some(Self::URL);
     const CLAP_SUPPORT_URL: Option<&'static str> = Some(Self::URL);
     const CLAP_FEATURES: &'static [ClapFeature] = &[

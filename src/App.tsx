@@ -13,7 +13,6 @@ import { Mixer } from './components/Mixer';
 import { HintBar } from './components/HintBar';
 import { UpdateBanner } from './components/UpdateBanner';
 import { BridgeBanner } from './components/BridgeBanner';
-import { SplashScreen } from './components/SplashScreen';
 import { playStartupChime } from './lib/startupChime';
 import { KEY_TO_SEMITONE, comboFromEvent } from './ui/keymapLabels';
 import { isNative, nativeInvoke } from './lib/native';
@@ -72,7 +71,6 @@ export default function App() {
   const theme = themeById(settings.themeId, settings.customTheme);
   const booted = useRef(false);
   const [dragging, setDragging] = useState(false);
-  const [splash, setSplash] = useState<'visible' | 'leaving' | 'hidden'>('visible');
 
   const boot = () => {
     if (booted.current) return;
@@ -107,17 +105,9 @@ export default function App() {
             if (startup.startupChime) void nativeInvoke('play_chime');
           });
       }
-      void nativeInvoke('close_splash');
     } else if (startup.startupChime) {
       playStartupChime();
     }
-    const hold = startup.reduceMotion ? 650 : 1600;
-    const leave = window.setTimeout(() => setSplash('leaving'), hold);
-    const hide = window.setTimeout(() => setSplash('hidden'), hold + 380);
-    return () => {
-      window.clearTimeout(leave);
-      window.clearTimeout(hide);
-    };
   }, []);
 
   // Record + the audio arm + a rolling transport capture the input onto the Playlist.
@@ -178,7 +168,7 @@ export default function App() {
 
   useEffect(() => {
     if (!useApp.getState().settings.autoCheckUpdates) return;
-    // Starts while the splash is still up, so an early update can install
+    // Starts right at launch, so an early update can install
     // before the user begins working (see src/lib/autoUpdate.ts).
     const timer = window.setTimeout(() => void useApp.getState().runAutoUpdate(), 300);
     return () => window.clearTimeout(timer);
@@ -385,7 +375,7 @@ export default function App() {
           new CustomEvent('openbeats:import-pack', { detail: { kind: 'zip', path } }),
         );
       } else {
-        state.toast('Use File → Import pack .zip… so OpenBeats can read the archive path');
+        state.toast('Use File → Import pack .zip… so Synthra can read the archive path');
       }
       return;
     }
@@ -553,7 +543,6 @@ export default function App() {
           {toast}
         </div>
       )}
-      {splash !== 'hidden' && <SplashScreen leaving={splash === 'leaving'} />}
     </div>
   );
 }

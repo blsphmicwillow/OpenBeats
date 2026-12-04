@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const registry = JSON.parse(await readFile(join(root, 'plugins', 'registry.json'), 'utf8'));
-const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'OpenBeats-plugin-registry' };
+const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'Synthra-plugin-registry' };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
 const entries = [];

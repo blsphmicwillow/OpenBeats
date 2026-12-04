@@ -168,6 +168,7 @@ impl ProjectGraph {
                     }
                 }
             }
+            mixer.set_time(time);
             mixer.process(strip_frames)
         } else {
             strip_frames
@@ -188,6 +189,10 @@ impl ProjectGraph {
 
     pub fn mixer(&self) -> Option<&MixerRuntime> {
         self.mixer_runtime.as_ref()
+    }
+
+    pub fn mixer_mut(&mut self) -> Option<&mut MixerRuntime> {
+        self.mixer_runtime.as_mut()
     }
 
     pub fn sample_rate(&self) -> f32 {
@@ -222,6 +227,38 @@ impl ProjectGraph {
         }
         self.sequencer.seek(step);
     }
+}
+
+/// Starts every strip's CLAP insert for `project` (live playback and offline
+/// renders alike).
+pub fn prepare_plugin_inserts(
+    project: &PlaybackProject,
+    sample_rate: f32,
+) -> Result<Vec<(usize, crate::plugin::PluginProcessor)>, String> {
+    let mut inserts = Vec::new();
+    for strip in &project.mixer.strips {
+        if let Some(plugin) = &strip.clap_plugin {
+            let helper = project.plugin_helper.as_deref().ok_or_else(|| {
+                format!(
+                    "cannot load CLAP plugin '{}' because the Linux helper is unavailable",
+                    plugin.name
+                )
+            })?;
+            let processor = crate::plugin::PluginProcessor::launch(
+                helper,
+                &plugin.id,
+                sample_rate,
+                crate::plugin::DEFAULT_PLUGIN_QUANTUM,
+                plugin.state.clone(),
+            )?;
+            for (&parameter_id, &value) in &plugin.parameters {
+                processor.set_parameter(parameter_id, value)?;
+            }
+            processor.flush_parameters()?;
+            inserts.push((strip.id, processor));
+        }
+    }
+    Ok(inserts)
 }
 
 #[cfg(test)]
@@ -309,6 +346,7 @@ mod tests {
             };
         }
         if let Some(runtime) = mixer.as_mut() {
+            runtime.set_time(time);
             runtime.process(strip_frames)
         } else {
             strip_frames

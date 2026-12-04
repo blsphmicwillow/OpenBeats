@@ -32,8 +32,8 @@ pub fn clean_message(message: &str) -> Result<String, String> {
 pub fn payload(message: &str, os: &str, version: &str) -> Result<Value, String> {
     let message = clean_message(message)?;
     Ok(json!({
-        "username": "OpenBeats",
-        "content": format!("@here **Suggestion / fix** · OpenBeats {version} on {os}"),
+        "username": "Synthra",
+        "content": format!("@here **Suggestion / fix** · Synthra {version} on {os}"),
         "allowed_mentions": { "parse": ["everyone"] },
         "embeds": [{
             "title": "Suggestion & Fixes",
@@ -56,7 +56,7 @@ mod tests {
         let value = payload("Please add a reverb freeze control", "linux", "1.0.1").unwrap();
         assert_eq!(
             value["content"],
-            "@here **Suggestion / fix** · OpenBeats 1.0.1 on linux"
+            "@here **Suggestion / fix** · Synthra 1.0.1 on linux"
         );
         assert_eq!(
             value["embeds"][0]["description"],

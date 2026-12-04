@@ -1,6 +1,6 @@
 # Security policy
 
-OpenBeats is a local desktop application. It has no accounts, no server and no
+Synthra is a local desktop application. It has no accounts, no server and no
 telemetry, so the security surface is the app, its installers and the optional
 update check. Reports about any of those are welcome.
 
@@ -8,8 +8,9 @@ update check. Reports about any of those are welcome.
 
 | Version | Supported |
 | --- | --- |
+
 | 1.1.x | Yes |
-| 1.0.x and older | No, please reproduce on 1.1.2 first |
+| 1.0.x and older | No, please reproduce on 1.1.3 first |
 
 Fixes land on `main` and in the next release. Security fixes are not backported
 to older minor versions unless the maintainers say otherwise in the advisory.
@@ -20,14 +21,14 @@ to older minor versions unless the maintainers say otherwise in the advisory.
 
 Use GitHub's private vulnerability reporting:
 
-https://github.com/blsphmicwillow/OpenBeats/security/advisories/new
+https://github.com/blsphmicwillow/Synthra/security/advisories/new
 
 The report is visible only to the repository maintainers until an advisory is
 published.
 
 Please include:
 
-- The OpenBeats version, platform and installer type (AppImage, deb, RPM, Arch
+- The Synthra version, platform and installer type (AppImage, deb, RPM, Arch
   package, Windows setup, macOS DMG, or a browser build).
 - A description of the impact, and who could trigger it.
 - Reproduction steps or a proof of concept, with any project files reduced to
@@ -81,5 +82,5 @@ a reasonable chance to fix the issue before publishing details.
 
 ## Licence
 
-OpenBeats is free software under GPL-3.0-or-later. The source is public, so
+Synthra is free software under GPL-3.0-or-later. The source is public, so
 security does not depend on keeping the code secret. See [LICENSING.md](LICENSING.md).

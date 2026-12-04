@@ -5,6 +5,9 @@
  *
  *   node scripts/updateFeed.mjs --dir updater --version 1.1.1 --build 57 --out feed
  *
+ * With --gpui it builds `latest-gpui.json` for the GPUI app instead, from the
+ * gzip-compressed executables `synthra-gpui-<os>-<arch>.gz` (+ .sig).
+ *
  * The feed is all-or-nothing: every target below must have a package and a
  * signature, or nothing is written and the script exits 1. Packages are copied
  * to <out> under build-unique names (b<build>-<file>) so a new feed never
@@ -14,7 +17,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } fro
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const FEED_BASE_URL = 'https://github.com/blsphmicwillow/OpenBeats/releases/download/updates';
+export const FEED_BASE_URL = 'https://github.com/blsphmicwillow/Synthra/releases/download/updates';
 
 /** `{os}-{arch}-{installer}` names, as tauri-plugin-updater 2.14 looks them up. */
 export const REQUIRED_TARGETS = [
@@ -39,18 +42,32 @@ const FALLBACKS = {
 const MATCHERS = {
   'windows-x86_64-nsis': (name) => name.endsWith('-setup.exe'),
   'windows-x86_64-msi': (name) => name.endsWith('.msi'),
-  'darwin-aarch64-app': (name) => name === 'OpenBeats_aarch64.app.tar.gz',
-  'darwin-x86_64-app': (name) => name === 'OpenBeats_x64.app.tar.gz',
+  'darwin-aarch64-app': (name) => name === 'Synthra_aarch64.app.tar.gz',
+  'darwin-x86_64-app': (name) => name === 'Synthra_x64.app.tar.gz',
   'linux-x86_64-appimage': (name) => name.endsWith('.AppImage'),
   'linux-x86_64-deb': (name) => name.endsWith('.deb'),
   'linux-x86_64-rpm': (name) => name.endsWith('.rpm'),
 };
 
+/** The GPUI app's packages: one compressed executable per `{os}-{arch}`. */
+export const GPUI_TARGETS = ['linux-x86_64', 'windows-x86_64', 'darwin-aarch64', 'darwin-x86_64'];
+
+const gpuiMatcher = (target) => (name) => name === `synthra-gpui-${target}.gz`;
+
 export function feedAssetName(file, build) {
   return `b${build}-${basename(file)}`;
 }
 
-export function buildFeed({ version, build, notes = '', pubDate, baseUrl = FEED_BASE_URL, packages }) {
+export function buildFeed({
+  version,
+  build,
+  notes = '',
+  pubDate,
+  baseUrl = FEED_BASE_URL,
+  packages,
+  targets = REQUIRED_TARGETS,
+  fallbacks = FALLBACKS,
+}) {
   if (!/^\d+\.\d+\.\d+$/.test(String(version ?? ''))) {
     throw new Error(`invalid version: ${version}`);
   }
@@ -58,11 +75,11 @@ export function buildFeed({ version, build, notes = '', pubDate, baseUrl = FEED_
     throw new Error(`invalid build number: ${build} (local builds must not publish)`);
   }
   const byTarget = new Map(packages.map((p) => [p.target, p]));
-  const missing = REQUIRED_TARGETS.filter((target) => !byTarget.has(target));
+  const missing = targets.filter((target) => !byTarget.has(target));
   if (missing.length) throw new Error(`incomplete feed, missing: ${missing.join(', ')}`);
 
   const platforms = {};
-  for (const target of REQUIRED_TARGETS) {
+  for (const target of targets) {
     const pkg = byTarget.get(target);
     if (!pkg.signature || !String(pkg.signature).trim()) {
       throw new Error(`empty signature for ${target}`);
@@ -72,7 +89,7 @@ export function buildFeed({ version, build, notes = '', pubDate, baseUrl = FEED_
       signature: String(pkg.signature).trim(),
     };
   }
-  for (const [plain, target] of Object.entries(FALLBACKS)) platforms[plain] = platforms[target];
+  for (const [plain, target] of Object.entries(fallbacks)) platforms[plain] = platforms[target];
 
   return {
     version: `${version}+build.${build}`,
@@ -82,11 +99,11 @@ export function buildFeed({ version, build, notes = '', pubDate, baseUrl = FEED_
   };
 }
 
-function scan(dir) {
+function scan(dir, gpui = false) {
   const names = readdirSync(dir);
   const packages = [];
-  for (const target of REQUIRED_TARGETS) {
-    const file = names.find((name) => MATCHERS[target](name));
+  for (const target of gpui ? GPUI_TARGETS : REQUIRED_TARGETS) {
+    const file = names.find(gpui ? gpuiMatcher(target) : MATCHERS[target]);
     if (!file) continue;
     const sigName = `${file}.sig`;
     if (!names.includes(sigName)) throw new Error(`no signature file for ${file}`);
@@ -102,13 +119,20 @@ function cli(argv) {
   };
   const dir = arg('--dir');
   const out = arg('--out');
-  if (!dir || !out) throw new Error('usage: updateFeed.mjs --dir <in> --version <x.y.z> --build <n> --out <dir> [--notes <text>]');
+  if (!dir || !out) throw new Error('usage: updateFeed.mjs [--gpui] --dir <in> --version <x.y.z> --build <n> --out <dir> [--notes <text>]');
   const build = Number.parseInt(arg('--build') ?? '', 10);
-  const packages = scan(dir);
-  const feed = buildFeed({ version: arg('--version'), build, notes: arg('--notes') ?? '', packages });
+  const gpui = argv.includes('--gpui');
+  const packages = scan(dir, gpui);
+  const feed = buildFeed({
+    version: arg('--version'),
+    build,
+    notes: arg('--notes') ?? '',
+    packages,
+    ...(gpui ? { targets: GPUI_TARGETS, fallbacks: {} } : {}),
+  });
   mkdirSync(out, { recursive: true });
   for (const pkg of packages) copyFileSync(join(dir, pkg.file), join(out, feedAssetName(pkg.file, build)));
-  writeFileSync(join(out, 'latest.json'), `${JSON.stringify(feed, null, 2)}\n`);
+  writeFileSync(join(out, gpui ? 'latest-gpui.json' : 'latest.json'), `${JSON.stringify(feed, null, 2)}\n`);
   console.log(`update feed ${feed.version}: ${packages.length} packages → ${out}`);
 }
 

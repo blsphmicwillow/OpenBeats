@@ -110,7 +110,7 @@ export function exchangeFromProject(project: Project): ExchangeSong {
   };
 }
 
-/** Builds a fresh OpenBeats project from an imported song. */
+/** Builds a fresh Synthra project from an imported song. */
 export function projectFromExchange(song: ExchangeSong): Project {
   const colors = DEFAULT_THEME.channelColors;
   const tracks = song.tracks

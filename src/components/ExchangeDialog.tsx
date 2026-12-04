@@ -44,7 +44,7 @@ export function ExchangeDialog() {
   return (
     <Modal
       title="Import / export song"
-      subtitle="Move the arrangement between OpenBeats and other DAWs"
+      subtitle="Move the arrangement between Synthra and other DAWs"
       onClose={() => setUI({ exchangeOpen: false })}
       footer={
         <>
@@ -60,10 +60,10 @@ export function ExchangeDialog() {
     >
       <div className="settings-tabs" style={{ marginBottom: 12 }}>
         <button className={`settings-tab ${tab === 'import' ? 'active' : ''}`} onClick={() => setTab('import')}>
-          Import into OpenBeats
+          Import into Synthra
         </button>
         <button className={`settings-tab ${tab === 'export' ? 'active' : ''}`} onClick={() => setTab('export')}>
-          Export from OpenBeats
+          Export from Synthra
         </button>
       </div>
 
@@ -89,7 +89,7 @@ export function ExchangeDialog() {
         <>
           <h3>{t('Open a song')}</h3>
           <p className="hinttext">
-            Pick a file and OpenBeats rebuilds it as channels, patterns and playlist clips. Everything is parsed locally —
+            Pick a file and Synthra rebuilds it as channels, patterns and playlist clips. Everything is parsed locally —
             nothing is uploaded.
           </p>
           <div className="exchange-grid">
@@ -111,17 +111,17 @@ export function ExchangeDialog() {
             ))}
             <button className="exchange-card" onClick={() => fileRef.current?.click()} disabled={busy}>
               <div className="exchange-card-head">
-                <b>{t('OpenBeats project')}</b>
+                <b>{t('Synthra project')}</b>
                 <span className="exchange-badge">.obeats</span>
               </div>
               <small>Reopen a native project with mixer, effects and theme settings intact.</small>
-              <span className="exchange-works">{t('OpenBeats')}</span>
+              <span className="exchange-works">{t('Synthra')}</span>
             </button>
           </div>
           <p className="exchange-note">
             <b>{t('FL Studio:')}</b> .flp is a proprietary binary format with plugin state, so it is not parsed directly. Export
             MIDI here and use <i>File → Import → MIDI</i> in FL Studio; every note, track and the tempo arrive. Exporting
-            from FL Studio to OpenBeats works the same way.
+            from FL Studio to Synthra works the same way.
           </p>
           <button className="btn primary" onClick={pick} disabled={busy}>
             {busy ? 'Reading…' : 'Choose a song file…'}
@@ -155,11 +155,11 @@ export function ExchangeDialog() {
             </button>
             <button className="exchange-card" onClick={() => void saveProjectFile()}>
               <div className="exchange-card-head">
-                <b>{t('OpenBeats project')}</b>
+                <b>{t('Synthra project')}</b>
                 <span className="exchange-badge">.obeats</span>
               </div>
               <small>The full session: channels, patterns, clips, mixer, effects, routing and settings.</small>
-              <span className="exchange-works">{t('OpenBeats')}</span>
+              <span className="exchange-works">{t('Synthra')}</span>
             </button>
             <button className="exchange-card" onClick={() => setUI({ exchangeOpen: false, exportOpen: true })}>
               <div className="exchange-card-head">

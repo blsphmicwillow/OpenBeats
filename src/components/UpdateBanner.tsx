@@ -6,10 +6,10 @@ import { APP_VERSION, updateReportUrl } from '../lib/version';
 import { IconDownload } from '../ui/icons';
 import { useT } from '../i18n/useT';
 
-const RELEASES_PAGE = 'https://github.com/blsphmicwillow/OpenBeats/releases/latest';
+const RELEASES_PAGE = 'https://github.com/blsphmicwillow/Synthra/releases/latest';
 
 /**
- * Signed automatic updates (desktop): the "Updating OpenBeats…" overlay, the
+ * Signed automatic updates (desktop): the "Updating Synthra…" overlay, the
  * "Update ready" strip, the paused notice, and the notify-only offer when
  * automatic installs are off. Returns null when there is nothing to show.
  */
@@ -22,10 +22,10 @@ function SignedUpdateBanner() {
 
   if (auto.phase === 'installing') {
     return (
-      <div className="update-overlay" role="alertdialog" aria-live="assertive" aria-label={t('Updating OpenBeats…')}>
+      <div className="update-overlay" role="alertdialog" aria-live="assertive" aria-label={t('Updating Synthra…')}>
         <div className="update-overlay-card">
-          <strong>{t('Updating OpenBeats…')}</strong>
-          <span>{t('OpenBeats will reopen by itself in a moment.')}</span>
+          <strong>{t('Updating Synthra…')}</strong>
+          <span>{t('Synthra will reopen by itself in a moment.')}</span>
           <div className="update-overlay-bar" aria-hidden="true">
             <span />
           </div>
@@ -70,7 +70,7 @@ function SignedUpdateBanner() {
     return (
       <div className="update-banner" role="status">
         <span className="ub-dot" />
-        <strong>{t('OpenBeats {version} is available', { version: label })}</strong>
+        <strong>{t('Synthra {version} is available', { version: label })}</strong>
         <div className="spacer" />
         <button className="btn primary small" onClick={() => void installUpdateNow()}>
           <IconDownload size={11} /> {t('Update and restart')}
@@ -133,7 +133,7 @@ function ReleaseUpdateBanner() {
   return (
     <div className="update-banner" role="status">
       <span className="ub-dot" />
-      <strong>{t('OpenBeats {version} is available', { version: update.version })}</strong>
+      <strong>{t('Synthra {version} is available', { version: update.version })}</strong>
       <span className="ub-note">{t('you are on {version}', { version: APP_VERSION })}</span>
       <div className="spacer" />
       <button className="btn ghost small" onClick={() => setUI({ tab: 'changelog' })}>

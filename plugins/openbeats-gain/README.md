@@ -1,6 +1,6 @@
-# OpenBeats Gain
+# Synthra Gain
 
-A deliberately small native audio effect that proves the OpenBeats plugin
+A deliberately small native audio effect that proves the Synthra plugin
 distribution path: one Rust source tree exports **VST3** and **CLAP** bundles,
 and the app can discover the GitHub Release that carries them.
 
@@ -42,11 +42,11 @@ nm -D --defined-only target/release/libopenbeats_gain.so | grep -E 'clap_entry|G
 ```
 
 Both symbols must be present. The crate has no GUI dependency and no host
-process; it is intentionally a plugin, not an OpenBeats-hosted plugin.
+process; it is intentionally a plugin, not an Synthra-hosted plugin.
 
 ## Scope
 
-This validates compilation, both export ABIs and release packaging. OpenBeats
+This validates compilation, both export ABIs and release packaging. Synthra
 1.0.0 still does **not** load plugins into its own mixer; that requires the
 native host/audio bridge described in [`docs/PLUGINS.md`](../../docs/PLUGINS.md).
 The plugin library page is a download/registry surface, not a fake host.

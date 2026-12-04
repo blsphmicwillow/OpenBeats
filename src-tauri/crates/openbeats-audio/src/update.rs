@@ -156,7 +156,7 @@ fn score(name: &str, os: &str) -> u8 {
 /// Checks that `url` is an installer asset on this project's releases and
 /// returns its file name. Anything else is refused before a download starts.
 pub fn validate_installer_url(url: &str) -> Result<String, String> {
-    const PREFIX: &str = "https://github.com/blsphmicwillow/OpenBeats/releases/download/";
+    const PREFIX: &str = "https://github.com/blsphmicwillow/Synthra/releases/download/";
     let url = url.trim();
     if !url.starts_with(PREFIX) {
         return Err("refusing to install an update from an unknown source".into());
@@ -210,7 +210,7 @@ fn installer_rank(
     }
 }
 
-/// Selects the installer that matches how OpenBeats is currently installed.
+/// Selects the installer that matches how Synthra is currently installed.
 pub fn pick_for_installation(
     assets: &[(String, String)],
     os: &str,
@@ -283,7 +283,7 @@ mod tests {
     const FIXTURE: &str = r#"{
         "tag_name": "v1.0.2",
         "body": "Fixes the export dialog.",
-        "html_url": "https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.0.2",
+        "html_url": "https://github.com/blsphmicwillow/Synthra/releases/tag/v1.0.2",
         "published_at": "2026-12-01T10:00:00Z",
         "prerelease": false,
         "draft": false,
@@ -347,14 +347,14 @@ mod tests {
     fn installer_urls_must_point_at_our_github_releases() {
         assert_eq!(
             validate_installer_url(
-                "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.0.2/OpenBeats_1.0.2_amd64.AppImage"
+                "https://github.com/blsphmicwillow/Synthra/releases/download/v1.0.2/OpenBeats_1.0.2_amd64.AppImage"
             )
             .unwrap(),
             "OpenBeats_1.0.2_amd64.AppImage"
         );
         assert!(validate_installer_url("https://evil.test/OpenBeats.AppImage").is_err());
         assert!(validate_installer_url(
-            "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1/..%2f..%2fetc%2fpasswd"
+            "https://github.com/blsphmicwillow/Synthra/releases/download/v1/..%2f..%2fetc%2fpasswd"
         )
         .is_err());
         assert!(validate_installer_url(
@@ -399,9 +399,9 @@ mod tests {
     #[test]
     fn installation_picks_the_asset_that_matches_the_running_package() {
         let assets = vec![
-            ("OpenBeats.AppImage".to_string(), "a".to_string()),
-            ("OpenBeats.deb".to_string(), "d".to_string()),
-            ("OpenBeats.rpm".to_string(), "r".to_string()),
+            ("Synthra.AppImage".to_string(), "a".to_string()),
+            ("Synthra.deb".to_string(), "d".to_string()),
+            ("Synthra.rpm".to_string(), "r".to_string()),
         ];
         assert_eq!(
             pick_for_installation(&assets, "linux", true, false, false)
@@ -423,7 +423,7 @@ mod tests {
         );
         assert_eq!(
             pick_for_installation(
-                &[("OpenBeats.msi".to_string(), "m".to_string())],
+                &[("Synthra.msi".to_string(), "m".to_string())],
                 "windows",
                 false,
                 false,
@@ -435,7 +435,7 @@ mod tests {
         );
         assert_eq!(
             pick_for_installation(
-                &[("OpenBeats.dmg".to_string(), "d".to_string())],
+                &[("Synthra.dmg".to_string(), "d".to_string())],
                 "macos",
                 false,
                 false,
@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn non_installer_assets_are_refused() {
         assert!(validate_installer_url(
-            "https://github.com/blsphmicwillow/OpenBeats/releases/download/v1/latest.json"
+            "https://github.com/blsphmicwillow/Synthra/releases/download/v1/latest.json"
         )
         .is_err());
     }

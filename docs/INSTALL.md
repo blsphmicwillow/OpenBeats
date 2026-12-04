@@ -1,19 +1,26 @@
-# Installing OpenBeats 1.1.2
+# Installing Synthra 1.1.3
 
-OpenBeats is a native desktop app for Linux, Windows and macOS. Every installer
+Synthra is a native desktop app for Linux, Windows and macOS. Every installer
 on this page is built and tested by GitHub Actions and attached to the
-[v1.1.2 release](https://github.com/blsphmicwillow/OpenBeats/releases/tag/v1.1.2).
+[v1.1.3 release](https://github.com/blsphmicwillow/Synthra/releases/tag/v1.1.3).
 
 | Platform | Release file | Install |
 | --- | --- | --- |
 | Arch Linux | `openbeats-bin` (local package) | `cd packaging/arch && yay -Bi .` |
-| Linux (any x86_64) | `OpenBeats_1.1.2_amd64.AppImage` | `chmod +x`, then run |
-| Debian / Ubuntu | `OpenBeats_1.1.2_amd64.deb` | `sudo apt install ./OpenBeats_1.1.2_amd64.deb` |
-| Fedora / RHEL | `OpenBeats-1.1.2-1.x86_64.rpm` | `sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm` |
-| Windows 10/11 | `OpenBeats_1.1.2_x64-setup.exe` or `.msi` | Run the installer |
-| macOS (Apple silicon) | `OpenBeats_1.1.2_aarch64.dmg` | Open the DMG, drag to Applications |
-| macOS (Intel) | `OpenBeats_1.1.2_x64.dmg` | Open the DMG, drag to Applications |
+| Linux (any x86_64) | `Synthra_1.1.3_amd64.AppImage` | `chmod +x`, then run |
+| Debian / Ubuntu | `Synthra_1.1.3_amd64.deb` | `sudo apt install ./Synthra_1.1.3_amd64.deb` |
+| Fedora / RHEL | `Synthra-1.1.3-1.x86_64.rpm` | `sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm` |
+| Windows 10/11 | `Synthra_1.1.3_x64-setup.exe` or `.msi` | Run the installer |
+| macOS (Apple silicon) | `Synthra_1.1.3_aarch64.dmg` | Open the DMG, drag to Applications |
+| macOS (Intel) | `Synthra_1.1.3_x64.dmg` | Open the DMG, drag to Applications |
 | Source | `git clone` | [Build from source](#build-from-source) |
+
+**New desktop app (GPUI):** the release also carries `synthra-gpui-linux-x86_64.gz`,
+`synthra-gpui-windows-x86_64.gz`, `synthra-gpui-darwin-aarch64.gz` and
+`synthra-gpui-darwin-x86_64.gz`. Each is one compressed program: unpack it
+(`gunzip`, or 7-Zip on Windows), make it executable on Linux and macOS
+(`chmod +x`) and run it. It updates itself from then on.
+
 
 1.1.1 is the first release with an Intel-Mac installer.
 The desktop app plays through the native Rust/CPAL engine, with the Web Audio
@@ -28,14 +35,14 @@ check the file before running it.
 Linux and macOS:
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/SHA256SUMS.txt
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 Windows PowerShell:
 
 ```powershell
-Get-FileHash .\OpenBeats_1.1.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Synthra_1.1.3_x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the printed hash with the matching line in `SHA256SUMS.txt`. Download
@@ -44,7 +51,7 @@ assets from the release page over HTTPS rather than a mirror.
 ## Arch Linux
 
 The package lives in [`packaging/arch`](../packaging/arch) and is named
-`openbeats-bin`. It installs the official 1.1.2 AppImage under `/opt/openbeats`,
+`openbeats-bin`. It installs the official 1.1.3 AppImage under `/opt/openbeats`,
 creates `/usr/bin/openbeats`, and installs the desktop entry and icon.
 
 ### Install from this repository
@@ -52,8 +59,8 @@ creates `/usr/bin/openbeats`, and installs the desktop entry and icon.
 ```bash
 sudo pacman -S --needed base-devel git
 
-git clone https://github.com/blsphmicwillow/OpenBeats.git
-cd OpenBeats/packaging/arch
+git clone https://github.com/blsphmicwillow/Synthra.git
+cd Synthra/packaging/arch
 
 yay -Bi .
 ```
@@ -92,10 +99,10 @@ yay -Rns openbeats-bin
 ## AppImage (portable Linux)
 
 ```bash
-curl -L -o OpenBeats.AppImage \
-  https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.AppImage
-chmod +x OpenBeats.AppImage
-./OpenBeats.AppImage
+curl -L -o Synthra.AppImage \
+  https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.AppImage
+chmod +x Synthra.AppImage
+./Synthra.AppImage
 ```
 
 The AppImage bundles WebKitGTK, GTK 3, GStreamer and the audio plugins Web Audio
@@ -110,14 +117,14 @@ If a file manager or older Shelly reports `InvalidExe`, update the frontend and
 install FUSE 3, or bypass the mount:
 
 ```bash
-./OpenBeats.AppImage --appimage-extract-and-run
+./Synthra.AppImage --appimage-extract-and-run
 ```
 
 ## Debian / Ubuntu
 
 ```bash
-curl -L -O https://github.com/blsphmicwillow/OpenBeats/releases/download/v1.1.2/OpenBeats_1.1.2_amd64.deb
-sudo apt install ./OpenBeats_1.1.2_amd64.deb
+curl -L -O https://github.com/blsphmicwillow/Synthra/releases/download/v1.1.3/Synthra_1.1.3_amd64.deb
+sudo apt install ./Synthra_1.1.3_amd64.deb
 openbeats
 ```
 
@@ -132,7 +139,7 @@ PulseAudio-compatible server. Uninstall with `sudo apt remove open-beats`.
 ## Fedora / RHEL
 
 ```bash
-sudo dnf install ./OpenBeats-1.1.2-1.x86_64.rpm
+sudo dnf install ./Synthra-1.1.3-1.x86_64.rpm
 openbeats
 ```
 
@@ -142,7 +149,7 @@ server, so no separate multimedia package list is required. Uninstall with
 
 ## Windows 10/11
 
-1. Download `OpenBeats_1.1.2_x64-setup.exe` (or the `.msi`) from the release.
+1. Download `Synthra_1.1.3_x64-setup.exe` (or the `.msi`) from the release.
 2. Run the installer. Administrators can deploy the `.msi` instead.
 3. The installer uses the WebView2 download bootstrapper. If WebView2 is
    missing, setup downloads the Evergreen Runtime once; allow network access on
@@ -152,21 +159,21 @@ server, so no separate multimedia package list is required. Uninstall with
 
 Desktop playback uses the native Rust/CPAL engine and the default Windows output
 device; the browser build falls back to Web Audio. No extra audio driver is
-required. Uninstall from **Settings → Apps → OpenBeats**.
+required. Uninstall from **Settings → Apps → Synthra**.
 
 ## macOS (Apple silicon and Intel)
 
-1. Download `OpenBeats_1.1.2_aarch64.dmg` (Apple silicon) or `OpenBeats_1.1.2_x64.dmg` (Intel).
-2. Open the DMG and drag **OpenBeats** to **Applications**.
+1. Download `Synthra_1.1.3_aarch64.dmg` (Apple silicon) or `Synthra_1.1.3_x64.dmg` (Intel).
+2. Open the DMG and drag **Synthra** to **Applications**.
 3. The build is not notarised. On first launch, Control-click the app, choose
    **Open**, then confirm. Alternatively clear the quarantine flag:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/OpenBeats.app
-open /Applications/OpenBeats.app
+xattr -dr com.apple.quarantine /Applications/Synthra.app
+open /Applications/Synthra.app
 ```
 
-`OpenBeats_aarch64.app.zip` and `OpenBeats_x64.app.zip` contain the same app bundles. Desktop playback uses the
+`Synthra_aarch64.app.zip` and `Synthra_x64.app.zip` contain the same app bundles. Desktop playback uses the
 native Rust/CPAL engine (CoreAudio); no extra audio install is needed. Uninstall by moving the app to the Trash.
 
 ## Build from source
@@ -178,8 +185,8 @@ Requirements: Node.js 20.19+ (or 22.12+), npm 10+, Rust 1.92+, and the Tauri sys
 packages for your OS.
 
 ```bash
-git clone https://github.com/blsphmicwillow/OpenBeats.git
-cd OpenBeats
+git clone https://github.com/blsphmicwillow/Synthra.git
+cd Synthra
 npm install
 npm run desktop:build
 ```
@@ -230,12 +237,12 @@ cd src-tauri && cargo fmt --all -- --check
 | Symptom | Fix |
 | --- | --- |
 | Transport turns green but the playhead does not move | Web Audio never resumed. Make sure a PipeWire-Pulse or PulseAudio server is running, restart the app, and click the window once before pressing Space. |
-| AppImage says `dlopen(): error loading libfuse.so.2` | Install FUSE 3, or run `./OpenBeats.AppImage --appimage-extract-and-run`. |
+| AppImage says `dlopen(): error loading libfuse.so.2` | Install FUSE 3, or run `./Synthra.AppImage --appimage-extract-and-run`. |
 | Blank white window on Linux | Install/repair Mesa/GPU drivers, then try `WEBKIT_DISABLE_COMPOSITING_MODE=1 openbeats`. |
 | Blank window on Windows | Reinstall with the current installer so the WebView2 bootstrapper can run, and allow network access during setup. |
 | macOS says the app is damaged | Clear quarantine with the `xattr` command above; do not disable Gatekeeper globally. |
-| App is already running / an old version opens | Close every OpenBeats window and relaunch. Remove an old extracted AppImage if you installed both forms. |
-| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.1.2. See [PLUGINS.md](PLUGINS.md). |
+| App is already running / an old version opens | Close every Synthra window and relaunch. Remove an old extracted AppImage if you installed both forms. |
+| Plugins do not appear in a mixer strip | Plugin hosting exists out of process on Windows/macOS, but inserts are not routed into the audio callback in 1.1.3. See [PLUGINS.md](PLUGINS.md). |
 | No sound on Linux | Confirm `pactl info` lists a sink and that `pipewire-pulse` or `pulseaudio` is running; the AppImage cannot bundle the system sound server. |
 
 ## Where data lives
@@ -253,8 +260,8 @@ choose in the save dialog.
 | Debian/Ubuntu | `sudo apt remove open-beats` |
 | Fedora | `sudo dnf remove open-beats` |
 | AppImage | delete the file |
-| Windows | Settings → Apps → OpenBeats → Uninstall |
-| macOS | move `OpenBeats.app` to the Trash |
+| Windows | Settings → Apps → Synthra → Uninstall |
+| macOS | move `Synthra.app` to the Trash |
 | Source build | delete the cloned directory and `target/` |
 
 Uninstalling does not delete your projects.

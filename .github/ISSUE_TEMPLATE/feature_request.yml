@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Describe the problem first, then the smallest feature that solves it.
-        OpenBeats is an original project: do not request copied names, assets or
+        Synthra is an original project: do not request copied names, assets or
         DSP from another DAW.
   - type: textarea
     id: problem
@@ -20,7 +20,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: What should OpenBeats do, and where would it live?
+      description: What should Synthra do, and where would it live?
     validations:
       required: true
   - type: dropdown

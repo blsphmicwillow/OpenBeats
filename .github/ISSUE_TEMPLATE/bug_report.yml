@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem in OpenBeats
+description: Report a reproducible problem in Synthra
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -12,7 +12,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: OpenBeats version
+      label: Synthra version
       description: Shown in Settings and in the window title.
       placeholder: "1.0.6"
     validations:

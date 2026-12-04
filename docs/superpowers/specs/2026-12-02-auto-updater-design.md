@@ -5,7 +5,7 @@ Date: 2026-12-02. Status: draft for approval.
 ## Intent
 
 Desktop users should always be on the newest tested build without doing
-anything. When OpenBeats starts, it checks for an update, installs it and opens
+anything. When Synthra starts, it checks for an update, installs it and opens
 again on the new build, on Windows, macOS (Apple silicon and Intel) and Linux.
 Fixes must reach users even when the version number does not change. Anyone can
 turn automatic installs off. The owner asked for "the safest, the fastest and
@@ -102,7 +102,7 @@ The owner chose A ("the safest, the fastest and the most reliable way").
   files for: Windows x64 (NSIS setup), macOS Apple silicon and Intel
   (`.app.tar.gz`), Linux x64 AppImage, deb and rpm.
 - Endpoint built into the app:
-  `https://github.com/blsphmicwillow/OpenBeats/releases/download/updates/latest.json`.
+  `https://github.com/blsphmicwillow/Synthra/releases/download/updates/latest.json`.
 - The feed is published by **pushes to `main` only**, and only after all four
   platform builds succeed (all-or-nothing, so no platform gets a feed entry
   pointing at a missing file). If a macOS runner is cancelled, the feed simply
@@ -139,7 +139,7 @@ Launch flow, desktop only, when **Install updates automatically** is on:
    the hint bar. The app is fully usable meanwhile.
 3. If the download and verification finish **before the user has changed
    anything** (no project edits, transport stopped, within the first ~20 s):
-   install and relaunch immediately, showing "Updating OpenBeats…" with a
+   install and relaunch immediately, showing "Updating Synthra…" with a
    progress bar.
 4. Otherwise, never interrupt: show a banner "Update ready — restart to finish"
    with **Restart now**, and install automatically when the user quits (the app
@@ -180,7 +180,7 @@ picks the one matching how it was installed.
 ### Settings → Updates
 
 - **Install updates automatically** (new, default on). Off: check and notify only.
-- **Automatic update checks** (existing). Off: OpenBeats never contacts GitHub on
+- **Automatic update checks** (existing). Off: Synthra never contacts GitHub on
   its own; both options above are inert.
 - **Check now**: if a newer build exists, offers **Update and restart**.
 - Shows the installed version and build, last check time and result.

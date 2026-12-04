@@ -1,12 +1,12 @@
-# Instrument purpose map: FL Studio editions → OpenBeats 1.0.6
+# Instrument purpose map: FL Studio editions → Synthra 1.0.6
 
 Source: the official [FL Studio pricing page, Instruments comparison](https://www.image-line.com/fl-studio/pricing#instruments),
 read on 2026-11-11. The page lists 39 instruments across Fruity, Producer, Signature and All Plugins
-Edition; this document walks that list once, in page order, and names the OpenBeats instrument that
+Edition; this document walks that list once, in page order, and names the Synthra instrument that
 serves the same musical purpose.
 
 **What this is not.** No Image-Line names, artwork, presets, samples, parameter layouts or DSP code are
-used or copied. OpenBeats counterparts are original engines and original voices built from oscillators,
+used or copied. Synthra counterparts are original engines and original voices built from oscillators,
 noise, filters, delay lines and sample buffers; "purpose" is the only thing shared. The map is a design
 record, not a claim of sonic identity.
 
@@ -22,7 +22,7 @@ tremolo/auto pan/ring mod) keep their existing engine coverage.
 
 ## One-by-one map
 
-| # | FL Studio instrument | Purpose on the pricing page | OpenBeats counterpart | Status |
+| # | FL Studio instrument | Purpose on the pricing page | Synthra counterpart | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Drumaxx | Physical-modelling drum synthesizer | **Anvil** — modelled membrane plus inharmonic strike | new |
 | 2 | Harmor | Additive synth with resynthesis and effects | **Prism** — additive partial spectrum with drift | new |
@@ -80,7 +80,7 @@ tremolo/auto pan/ring mod) keep their existing engine coverage.
 
 FL's 39 entries contain several near-duplicate families (analog subtractive, additive, FM, physical,
 drum synthesis, sampling). Building 39 separate oscillator engines would duplicate the same DSP with
-different labels. OpenBeats instead ships one strong original engine per family — Anvil, Prism,
+different labels. Synthra instead ships one strong original engine per family — Anvil, Prism,
 Sundial, Cordwood, Vector Nine, Acid Well, Dice, Dust Devil, Chatter, Hammer Felt — and routes each
 FL purpose to the family that actually serves it. The result is fewer, deeper instruments rather than
 a long list of aliases.

@@ -1,6 +1,6 @@
 # Importing sample packs
 
-OpenBeats imports a **folder** or a **`.zip`** of samples and preset metadata. The
+Synthra imports a **folder** or a **`.zip`** of samples and preset metadata. The
 importer never executes code from a pack. It scans on a worker thread, validates
 every archive path before writing, and reports exactly what was imported or
 skipped.
@@ -13,21 +13,21 @@ the desktop app.
 
 Detection runs from the most specific layout to the least:
 
-1. **OpenBeats native** — a `manifest.json` whose `format` is `openbeats-pack`.
+1. **Synthra native** — a `manifest.json` whose `format` is `openbeats-pack`.
 2. **FL-style category folders** — a pack whose folders include names such as
    `Kicks/`, `Snares/`, `Hats/`, `Claps/`, `Cymbals/`, `Percs/`, `Toms/`,
    `Rims/`, `FX/`, `Bass/`, `Leads/`, `Pads/`, `Plucks/`, `Keys/`, `Vocals/` or
    `Loops/`. Both `PackName/Kicks/*.wav` and `Kicks/*.wav` work.
 3. **Generic one-shot zip** — audio files without category folders. Samples are
    tagged from their names and appear under **Unsorted** when no family matches.
-4. **Flat sample dump** — a folder OpenBeats cannot classify. It still imports,
+4. **Flat sample dump** — a folder Synthra cannot classify. It still imports,
    with a warning in the report.
 
 Audio formats: `.wav`, `.aiff`/`.aif`, `.flac`, `.ogg` and `.mp3`. WAV, AIFF,
 FLAC, OGG and MP3 files get a cheap header check; a corrupt or mislabeled file is
 listed as skipped instead of crashing the importer.
 
-### OpenBeats `manifest.json`
+### Synthra `manifest.json`
 
 ```json
 {
@@ -43,7 +43,7 @@ listed as skipped instead of crashing the importer.
   "presets": [
     {
       "name": "Warm Keys",
-      "plugin": "OpenBeats",
+      "plugin": "Synthra",
       "notes": "Soft keys with a short release",
       "params": { "preset": "keys", "tone": 0.4 }
     }
@@ -56,11 +56,11 @@ entries are reported, and the rest of the pack still imports.
 
 ## FL Studio content
 
-OpenBeats reads FL-related metadata without hosting FL's plugins:
+Synthra reads FL-related metadata without hosting FL's plugins:
 
 - **`.fxp`** (VST2 preset) — reads the plugin 4-character ID, preset name and
   parameter count when present. FXP files do **not** store parameter names, so
-  this is a metadata row only. OpenBeats does not host VST2.
+  this is a metadata row only. Synthra does not host VST2.
 - **`.fst`** (FL native preset) — reads the header and printable strings into
   the preset notes. It is labelled **FL native — preview only, not executable
   here**. The sound is not loaded.
@@ -78,7 +78,7 @@ working plugin instance.
 After an import, the report shows:
 
 - imported samples and their inferred categories,
-- playable OpenBeats presets from a native manifest,
+- playable Synthra presets from a native manifest,
 - preview-only FL/VST2 preset metadata,
 - skipped or invalid files, with the per-file reason,
 - warnings and a **Show log** view with one line per file.
@@ -103,7 +103,7 @@ paths, backslash paths, symlink entries, duplicate paths and compression bombs
 are rejected. Executables and other unsupported files are skipped. Only after a
 successful scan is the staging folder moved into `Packs/` and indexed.
 
-Folder imports are read in place; OpenBeats does not copy or modify the source
+Folder imports are read in place; Synthra does not copy or modify the source
 folder. Non-UTF-8 filenames are displayed lossily but still imported.
 
 ## Removing a pack

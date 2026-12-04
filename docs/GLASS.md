@@ -1,6 +1,6 @@
 # Glass critique: glassmorphism vs Liquid Glass
 
-This note records what the two styles actually are, how OpenBeats' first glass pass measured up, and what changed.
+This note records what the two styles actually are, how Synthra' first glass pass measured up, and what changed.
 
 ## What the sources say
 

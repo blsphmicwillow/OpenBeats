@@ -1,4 +1,4 @@
-//! OpenBeats plugin host helper.
+//! Synthra plugin host helper.
 //!
 //! Plugins never load in the application process: `plughost` starts this binary
 //! once per scan or chain, and a crash or hang only ends this helper.

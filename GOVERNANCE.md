@@ -1,6 +1,6 @@
 # Governance
 
-OpenBeats started as a solo project. This document exists so it does not stay
+Synthra started as a solo project. This document exists so it does not stay
 one: it describes who decides what, how decisions are made, and how someone
 joins the maintainers. It applies to the repository, issues, pull requests,
 Discussions and any other project space.
@@ -60,7 +60,7 @@ that grants or removes the role.
 
 ## How decisions are made
 
-OpenBeats uses **lazy consensus**:
+Synthra uses **lazy consensus**:
 
 1. Someone opens an issue or pull request describing the change and its
    trade-offs.

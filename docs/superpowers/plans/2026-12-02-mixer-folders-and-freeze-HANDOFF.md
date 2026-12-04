@@ -4,7 +4,7 @@ For the next agent taking over. Read this, then the spec and plan below.
 
 ## Where things are
 
-- Repo: `blsphmicwillow/OpenBeats`. Working branch: **`feat/mixer-folders-freeze`** (pushed, up to date).
+- Repo: `blsphmicwillow/Synthra`. Working branch: **`feat/mixer-folders-freeze`** (pushed, up to date).
 - Spec (approved by the owner): `docs/superpowers/specs/2026-12-02-mixer-folders-and-freeze-design.md`
 - Plan (approved; owner chose **native/inline execution**): `docs/superpowers/plans/2026-12-02-mixer-folders-and-freeze.md`
 - Skill flow: `superpowers:executing-plans` with TDD. The ledger was local at
@@ -54,7 +54,7 @@ Task 3 BASE commit: `cc9a20b`.
 - Land on `main` only after CI is green.
 - Never generate or handle the updater **private** signing key. Only the public key, already in `src-tauri/tauri.conf.json`, is shared.
 - The 1.1.1 announcement text is private; never post it.
-- `gh` GraphQL is blocked; use `gh api repos/...` REST. Open PRs with `gh api repos/blsphmicwillow/OpenBeats/pulls -f ...`.
+- `gh` GraphQL is blocked; use `gh api repos/...` REST. Open PRs with `gh api repos/blsphmicwillow/Synthra/pulls -f ...`.
 
 ## Other open items
 
