@@ -276,6 +276,21 @@ export interface MixerFolder {
   collapsed: boolean;
 }
 
+/** One 16th of a groove: how far it leans off the grid, and how hard it hits. */
+export interface GrooveSlot {
+  /** Steps off the grid, -0.5..0.5 (negative = early). */
+  offset: number;
+  /** Velocity scale, 0.1..1.5 (1 = unchanged). */
+  vel: number;
+}
+
+export interface Groove {
+  id: string;
+  name: string;
+  /** One slot per step; length 16 (one bar) or 32 (two bars). */
+  slots: GrooveSlot[];
+}
+
 export interface Project {
   version: 1;
   name: string;
@@ -284,6 +299,8 @@ export interface Project {
   swing: number;
   /** Seed for step chance; change it to re-roll every chance step at once (default 0). */
   seed?: number;
+  /** Grooves extracted by the user (timing and accent per 16th of a bar). */
+  grooves?: Groove[];
   beatsPerBar: number;
   beatUnit: number;
   channels: Channel[];

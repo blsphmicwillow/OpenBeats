@@ -5,6 +5,12 @@ Released versions are mirrored by hand in `src/lib/changelog.ts` (bump `APP_VERS
 
 ## Unreleased
 
+### Groove extraction
+
+- Take the feel of something played by hand: select notes in the Piano roll and choose **Tools → Groove → Extract groove from selected notes**, or right-click a Playlist audio clip → **Extract groove** to take it from the clip's hits. The groove keeps how late or early each 16th lands and how hard it hits, and is saved with the project.
+- **Tools → Groove** applies any saved groove, or the built-in **Swing 16**, **Laid back** and **Pushed** shapes, to the selection at 100% or 50%, or to every channel of the pattern at once, as one undo step.
+- Nested menu flyouts keep opening to the left once there is no room on the right, instead of covering the menu they came from.
+
 ### MIDI capture
 
 - Played something good without recording? The **⟲** button in the top bar (or **Capture the last phrase you played** in the command palette) writes your last phrase into the current pattern on the selected channel, as one undo step. It works for MIDI keyboards and the computer keyboard.
