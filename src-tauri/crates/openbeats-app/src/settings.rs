@@ -37,6 +37,8 @@ pub struct Settings {
     pub audio_dev_mode: bool,
     /// Export mastering target (`settings.masterTarget`): none, spotify, club…
     pub master_target: String,
+    /// Named workspace layouts (View ▸ Workspace layouts).
+    pub layouts: Vec<crate::library::WorkspaceLayout>,
 }
 
 impl Default for Settings {
@@ -57,6 +59,7 @@ impl Default for Settings {
             cue_gain: 1.0,
             audio_dev_mode: false,
             master_target: "none".into(),
+            layouts: Vec::new(),
         }
     }
 }

@@ -1,0 +1,391 @@
+{
+  "format": "openbeats-project",
+  "version": 1,
+  "project": {
+    "version": 1,
+    "name": "Untitled",
+    "bpm": 120,
+    "swing": 0,
+    "beatsPerBar": 4,
+    "beatUnit": 4,
+    "channels": [
+      {
+        "id": "ch_0_1",
+        "name": "Kick",
+        "color": "#ff8a3d",
+        "mixer": 1,
+        "gain": 0.95,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 36,
+        "tone": 0.35,
+        "decay": 0.42,
+        "attack": 0,
+        "release": 0.1,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "kick"
+      },
+      {
+        "id": "ch_0_2",
+        "name": "Snare",
+        "color": "#ffc93c",
+        "mixer": 2,
+        "gain": 0.85,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 38,
+        "tone": 0.5,
+        "decay": 0.35,
+        "attack": 0,
+        "release": 0.1,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "snare"
+      },
+      {
+        "id": "ch_0_3",
+        "name": "Hi-Hat",
+        "color": "#6fd08c",
+        "mixer": 3,
+        "gain": 0.65,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 42,
+        "tone": 0.75,
+        "decay": 0.12,
+        "attack": 0,
+        "release": 0.05,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "hat"
+      },
+      {
+        "id": "ch_0_4",
+        "name": "Bass",
+        "color": "#4cc9f0",
+        "mixer": 4,
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 33,
+        "tone": 0.32,
+        "decay": 0.5,
+        "attack": 0.02,
+        "release": 0.2,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "bass"
+      },
+      {
+        "id": "ch_0_5",
+        "name": "Lead",
+        "color": "#7b8cff",
+        "mixer": 5,
+        "gain": 0.7,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "root": 69,
+        "tone": 0.55,
+        "decay": 0.45,
+        "attack": 0.01,
+        "release": 0.25,
+        "stepLen": 1,
+        "unloaded": false,
+        "transpose": 0,
+        "preset": "lead"
+      }
+    ],
+    "patterns": [
+      {
+        "id": "pat_0_6",
+        "name": "Pattern 1",
+        "color": "#ff8a3d",
+        "bars": 2,
+        "notes": {}
+      }
+    ],
+    "tracks": [
+      {
+        "id": "tr_0_7",
+        "name": "Track 1",
+        "color": "#ff8a3d",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_0_8",
+        "name": "Track 2",
+        "color": "#ffc93c",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_0_9",
+        "name": "Track 3",
+        "color": "#6fd08c",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      },
+      {
+        "id": "tr_0_a",
+        "name": "Track 4",
+        "color": "#4cc9f0",
+        "mute": false,
+        "solo": false,
+        "height": 92
+      }
+    ],
+    "clips": [],
+    "markers": [],
+    "audioClips": [],
+    "strips": [
+      {
+        "id": 0,
+        "name": "Master",
+        "color": "#ff8a3d",
+        "gain": 0.9,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "name": "Kick",
+        "color": "#ff8a3d",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Snare",
+        "color": "#ffc93c",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "Hi-Hat",
+        "color": "#6fd08c",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "name": "Bass",
+        "color": "#4cc9f0",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "name": "Lead",
+        "color": "#7b8cff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "name": "",
+        "color": "#c77dff",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "name": "",
+        "color": "#ff6b9d",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "name": "",
+        "color": "#f4a261",
+        "gain": 0.8,
+        "pan": 0,
+        "mute": false,
+        "solo": false,
+        "route": 0,
+        "sends": [],
+        "effects": [],
+        "clapPlugin": null,
+        "group": "",
+        "collapsed": false,
+        "automation": [
+          {
+            "target": "volume",
+            "points": []
+          },
+          {
+            "target": "pan",
+            "points": []
+          }
+        ]
+      }
+    ],
+    "currentPattern": "pat_0_6",
+    "masterGain": 0.85,
+    "metronome": false,
+    "loop": true,
+    "loopStart": 0,
+    "loopEnd": 64,
+    "selectedStrip": 1,
+    "selectedChannel": "ch_0_1",
+    "updatedAt": 0
+  }
+}

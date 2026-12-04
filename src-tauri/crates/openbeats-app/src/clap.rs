@@ -320,7 +320,7 @@ pub fn bundled_registry() -> Registry {
 
 /// Fetches a URL with the system `curl` (present on Linux, macOS and Windows
 /// 10+), so the app needs no HTTP stack of its own.
-fn fetch(url: &str) -> Result<(u16, String), String> {
+pub(crate) fn fetch(url: &str) -> Result<(u16, String), String> {
     let out = Command::new("curl")
         .args([
             "-sS",

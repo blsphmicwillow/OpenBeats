@@ -16,6 +16,7 @@ pub mod palette;
 pub mod piano_roll;
 pub mod playlist;
 pub mod plugins;
+pub mod projects;
 pub mod rack;
 pub mod session;
 pub mod settings_view;

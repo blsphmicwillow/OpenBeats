@@ -243,5 +243,20 @@
   "reviewed": "проверен",
   "updated": "обновлён",
   "{name} parameters": "Параметры {name}",
-  "Start playback to open the plugin native editor.": "Запустите воспроизведение, чтобы открыть редактор плагина."
+  "Start playback to open the plugin native editor.": "Запустите воспроизведение, чтобы открыть редактор плагина.",
+  "Could not open the project library": "Не удалось открыть библиотеку проектов",
+  "Project removed from the library": "Проект удалён из библиотеки",
+  "Settings and project were reset": "Настройки и проект сброшены",
+  "Name the layout first": "Сначала назовите раскладку",
+  "channels": "каналов",
+  "patterns": "паттернов",
+  "Open": "Открыть",
+  "Project name": "Название проекта",
+  "Projects": "Проекты",
+  "Saved “{name}” to Projects": "«{name}» сохранён в проектах",
+  "Opened “{name}”": "«{name}» открыт",
+  "Layout “{name}” saved": "Раскладка «{name}» сохранена",
+  "Layout “{name}” applied": "Раскладка «{name}» применена",
+  "The Tutorial project is part of the app": "Проект «Обучение» входит в приложение",
+  "Not a project in the library": "Это не проект из библиотеки"
 }

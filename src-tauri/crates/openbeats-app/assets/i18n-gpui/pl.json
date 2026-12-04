@@ -243,5 +243,20 @@
   "reviewed": "sprawdzone",
   "updated": "zaktualizowano",
   "{name} parameters": "Parametry {name}",
-  "Start playback to open the plugin native editor.": "Uruchom odtwarzanie, aby otworzyć natywny edytor wtyczki."
+  "Start playback to open the plugin native editor.": "Uruchom odtwarzanie, aby otworzyć natywny edytor wtyczki.",
+  "Could not open the project library": "Nie można otworzyć biblioteki projektów",
+  "Project removed from the library": "Projekt usunięty z biblioteki",
+  "Settings and project were reset": "Ustawienia i projekt zostały zresetowane",
+  "Name the layout first": "Najpierw nazwij układ",
+  "channels": "kanały",
+  "patterns": "patterny",
+  "Open": "Otwórz",
+  "Project name": "Nazwa projektu",
+  "Projects": "Projekty",
+  "Saved “{name}” to Projects": "Zapisano „{name}” w Projektach",
+  "Opened “{name}”": "Otwarto „{name}”",
+  "Layout “{name}” saved": "Zapisano układ „{name}”",
+  "Layout “{name}” applied": "Zastosowano układ „{name}”",
+  "The Tutorial project is part of the app": "Projekt Samouczek jest częścią aplikacji",
+  "Not a project in the library": "To nie jest projekt z biblioteki"
 }

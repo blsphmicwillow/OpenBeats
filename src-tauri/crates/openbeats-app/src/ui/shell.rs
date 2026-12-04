@@ -116,54 +116,97 @@ impl Studio {
     pub(crate) fn menu_items(
         &self,
         menu: Menu,
-    ) -> Vec<(&'static str, Option<&'static str>, MenuAction)> {
+    ) -> Vec<(SharedString, Option<&'static str>, MenuAction)> {
         use MenuAction::*;
+        let t = |label: &'static str| self.tr(label);
         match menu {
             Menu::File => {
                 let mut items = vec![
-                    ("New project", Some("Ctrl+N"), New),
-                    ("Open project…", Some("Ctrl+O"), Open),
-                    ("Save project", Some("Ctrl+S"), Save),
-                    ("Save project as…", Some("Ctrl+Shift+S"), SaveAs),
-                    ("Collect & save with media…", None, Collect),
+                    (t("Projects…"), Some("Ctrl+Shift+O"), Projects),
+                    (t("New project"), Some("Ctrl+N"), New),
+                    (t("Load demo song"), None, Demo),
+                    (SharedString::default(), None, Sep),
+                    (t("Open project…"), Some("Ctrl+O"), Open),
+                    (t("Save project"), Some("Ctrl+S"), Save),
+                    (t("Save project as…"), Some("Ctrl+Shift+S"), SaveAs),
+                    (t("Collect & save with media…"), None, Collect),
                 ];
                 if self.missing_media > 0 {
-                    items.push(("Relink missing media…", None, Relink));
+                    items.push((t("Relink missing media…"), None, Relink));
                 }
                 items.extend([
-                    ("Export audio…", Some("Ctrl+R"), Export),
-                    ("Export stems…", None, Stems),
-                    ("Import audio…", None, ImportAudio),
+                    (t("Export audio…"), Some("Ctrl+R"), Export),
+                    (t("Export stems…"), None, Stems),
+                    (t("Import audio…"), None, ImportAudio),
+                    (SharedString::default(), None, Sep),
+                    (t("Reset all settings & project"), None, ResetAll),
                 ]);
                 items
             }
             Menu::Edit => vec![
-                ("Undo", Some("Ctrl+Z"), UndoIt),
-                ("Redo", Some("Ctrl+Shift+Z"), RedoIt),
-                ("Select all notes", Some("Ctrl+A"), SelectAll),
-                ("Add marker", Some("F6"), Marker),
+                (t("Undo"), Some("Ctrl+Z"), UndoIt),
+                (t("Redo"), Some("Ctrl+Shift+Z"), RedoIt),
+                (t("Select all notes"), Some("Ctrl+A"), SelectAll),
+                (t("Add marker"), Some("F6"), Marker),
             ],
-            Menu::View => vec![
-                ("Playlist", Some("F5"), View(Tab::Playlist)),
-                ("Piano roll", Some("F7"), View(Tab::PianoRoll)),
-                ("Mixer", Some("F9"), View(Tab::Mixer)),
-                ("Session", None, View(Tab::Session)),
-                ("History", None, View(Tab::History)),
-                ("Toggle sample browser", Some("F10"), ToggleBrowser),
-                ("Plugin library…", None, Plugins),
-                ("Master analyzer", None, ToggleAnalyzer),
-                ("Mixer in its own window", None, Detach(Tab::Mixer)),
-                ("Piano roll in its own window", None, Detach(Tab::PianoRoll)),
-            ],
+            Menu::View => {
+                let mut items = vec![
+                    (t("Playlist"), Some("F5"), View(Tab::Playlist)),
+                    (t("Piano roll"), Some("F7"), View(Tab::PianoRoll)),
+                    (t("Mixer"), Some("F9"), View(Tab::Mixer)),
+                    (t("Session"), None, View(Tab::Session)),
+                    (t("History"), None, View(Tab::History)),
+                    (t("Toggle sample browser"), Some("F10"), ToggleBrowser),
+                    (SharedString::default(), None, Sep),
+                    (t("Workspace layouts"), None, Header),
+                ];
+                if self.settings.layouts.is_empty() {
+                    items.push((t("No saved layouts yet"), None, Header));
+                }
+                for (i, layout) in self.settings.layouts.iter().enumerate() {
+                    let on = self.active_layout.as_deref() == Some(layout.id.as_str());
+                    let mark = if on { "✓ " } else { "" };
+                    items.push((
+                        format!("{mark}{}", layout.name).into(),
+                        None,
+                        ApplyLayout(i),
+                    ));
+                }
+                items.extend([
+                    (t("Save current layout…"), None, SaveLayout),
+                    (SharedString::default(), None, Sep),
+                    (t("Plugin library…"), None, Plugins),
+                    (t("Master analyzer"), None, ToggleAnalyzer),
+                    (t("Mixer in its own window"), None, Detach(Tab::Mixer)),
+                    (
+                        t("Piano roll in its own window"),
+                        None,
+                        Detach(Tab::PianoRoll),
+                    ),
+                    (t("Settings…"), Some("F11"), Settings),
+                ]);
+                items
+            }
             Menu::Help => vec![
-                ("Command palette", Some("Ctrl+K"), Palette),
-                ("Settings", Some("F11"), Settings),
-                ("Manual & shortcuts", Some("F1"), Manual),
-                ("Tutorial", None, Tutorial),
+                (t("Tutorial"), None, Tutorial),
+                (t("Manual & shortcuts"), Some("F1"), Manual),
+                (t("Command palette"), Some("Ctrl+K"), Palette),
+                (
+                    if self.update_checking {
+                        t("checking…")
+                    } else {
+                        t("Check for updates…")
+                    },
+                    None,
+                    CheckUpdates,
+                ),
+                (t("Discord support"), None, Discord),
+                (SharedString::default(), None, Sep),
+                (t("Synthra is free software (GPL-3.0)"), None, Header),
             ],
             Menu::Pattern | Menu::RackPattern | Menu::AllPatterns => vec![
-                ("New pattern", None, NewPattern),
-                ("Clone pattern", Some("Ctrl+D"), ClonePattern),
+                (t("New pattern"), None, NewPattern),
+                (t("Clone pattern"), Some("Ctrl+D"), ClonePattern),
             ],
             _ => vec![],
         }
@@ -178,6 +221,21 @@ impl Studio {
         use MenuAction::*;
         self.open_menu = None;
         match action {
+            Sep | Header => {}
+            Projects => self.open_projects(cx),
+            Demo => self.load_demo(cx),
+            ResetAll => self.reset_all(cx),
+            ApplyLayout(i) => {
+                if let Some(id) = self.settings.layouts.get(i).map(|l| l.id.clone()) {
+                    self.apply_layout(&id, cx)
+                }
+            }
+            SaveLayout => {
+                self.show_settings = true;
+                self.settings_section = 0;
+            }
+            CheckUpdates => self.check_updates(cx),
+            Discord => cx.open_url(super::projects::DISCORD_URL),
             New => self.new_project(&NewProject, w, cx),
             Open => self.open_project(&OpenProject, w, cx),
             Save => self.save_project(&SaveProject, w, cx),
@@ -234,28 +292,50 @@ impl Studio {
                         this.open_menu = None;
                         cx.notify();
                     }))
-                    .children(items.into_iter().map(|(label, key, action)| {
-                        div()
-                            .id(label)
-                            .flex()
-                            .justify_between()
-                            .gap(px(18.))
-                            .px(px(10.))
-                            .py(px(5.))
-                            .text_size(px(11.5))
-                            .cursor_pointer()
-                            .hover(|s| s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT())))
-                            .child(self.tr(label))
-                            .children(key.map(|k| {
+                    .children(
+                        items
+                            .into_iter()
+                            .enumerate()
+                            .map(|(i, (label, key, action))| {
+                                if action == MenuAction::Sep {
+                                    return div().id(i).my(px(3.)).h(px(1.)).bg(rgb(tok::BORDER()));
+                                }
+                                if action == MenuAction::Header {
+                                    return div()
+                                        .id(i)
+                                        .px(px(10.))
+                                        .py(px(5.))
+                                        .text_size(px(11.5))
+                                        .text_color(rgb(tok::DIM()))
+                                        .child(label);
+                                }
                                 div()
-                                    .text_size(px(10.))
-                                    .text_color(rgb(tok::DIM()))
-                                    .child(k)
-                            }))
-                            .on_click(
-                                cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
-                            )
-                    })),
+                                    .id(i)
+                                    .when(action == MenuAction::ResetAll, |d| {
+                                        d.text_color(rgb(0xff6b6b))
+                                    })
+                                    .flex()
+                                    .justify_between()
+                                    .gap(px(18.))
+                                    .px(px(10.))
+                                    .py(px(5.))
+                                    .text_size(px(11.5))
+                                    .cursor_pointer()
+                                    .hover(|s| {
+                                        s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT()))
+                                    })
+                                    .child(label)
+                                    .children(key.map(|k| {
+                                        div()
+                                            .text_size(px(10.))
+                                            .text_color(rgb(tok::DIM()))
+                                            .child(k)
+                                    }))
+                                    .on_click(cx.listener(move |this, _, w, cx| {
+                                        this.run_menu(action, w, cx)
+                                    }))
+                            }),
+                    ),
             ),
         )
         .with_priority(1)
@@ -822,7 +902,7 @@ impl Studio {
                     .children(self.menu_items(Menu::Pattern).into_iter().map(
                         |(label, _, action)| {
                             div()
-                                .id(label)
+                                .id(label.clone())
                                 .px(px(10.))
                                 .py(px(4.))
                                 .text_size(px(11.))
@@ -830,7 +910,7 @@ impl Studio {
                                 .hover(|s| {
                                     s.bg(rgb(tok::ACCENT())).text_color(rgb(tok::ACCENT_TEXT()))
                                 })
-                                .child(self.tr(label))
+                                .child(label)
                                 .on_click(
                                     cx.listener(move |this, _, w, cx| this.run_menu(action, w, cx)),
                                 )
@@ -1094,6 +1174,9 @@ impl Studio {
             .when(self.export_draft.is_some(), |d| {
                 d.child(self.render_export(cx))
             })
+            .when(self.project_hub.is_some(), |d| {
+                d.child(self.render_projects(cx))
+            })
             .when(self.plugin_lib.is_some(), |d| {
                 d.child(self.render_plugins(cx))
             })
@@ -1107,6 +1190,17 @@ impl Studio {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum MenuAction {
     Plugins,
+    /// A divider line.
+    Sep,
+    /// A dim label that does nothing.
+    Header,
+    Projects,
+    Demo,
+    ResetAll,
+    ApplyLayout(usize),
+    SaveLayout,
+    CheckUpdates,
+    Discord,
     New,
     Open,
     Save,

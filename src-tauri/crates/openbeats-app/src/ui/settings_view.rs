@@ -374,6 +374,108 @@ impl Studio {
                 .pt(px(8.)),
             )
             .child(div().flex().flex_col().gap(px(4.)).children(editor))
+            .child(self.layouts_section(cx))
+            .into_any_element()
+    }
+
+    /// Workspace layouts (Appearance ▸ Workspace layouts in the web app).
+    fn layouts_section(&self, cx: &Context<Self>) -> gpui::AnyElement {
+        let target = TextTarget::LayoutName;
+        let editing = self.editing_text(&target);
+        let typed = self
+            .text_edit
+            .as_ref()
+            .filter(|e| e.target == target)
+            .map(|e| e.text.clone())
+            .unwrap_or_default();
+        let input = div()
+            .id("layout-name")
+            .w(px(220.))
+            .px(px(7.))
+            .py(px(4.))
+            .rounded(px(3.))
+            .border_1()
+            .border_color(rgb(if editing.is_some() {
+                tok::ACCENT()
+            } else {
+                tok::BORDER()
+            }))
+            .bg(rgb(tok::BG()))
+            .text_size(px(11.))
+            .cursor_text()
+            .child(match editing {
+                Some(text) => div().child(text),
+                None => div().text_color(rgb(tok::DIM())).child("Mixing"),
+            })
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.begin_text(TextTarget::LayoutName, String::new(), cx)
+            }));
+        let saved = self.settings.layouts.iter().map(|l| {
+            let apply = l.id.clone();
+            let remove = l.id.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap(px(4.))
+                .child(
+                    style::btn_ghost(
+                        SharedString::from(format!("layout-{}", l.id)),
+                        l.name.clone(),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.apply_layout(&apply, cx))),
+                )
+                .child(
+                    style::btn_ghost(SharedString::from(format!("layout-del-{}", l.id)), "×")
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.remove_layout(&remove, cx)),
+                        ),
+                )
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .pt(px(18.))
+            .child(div().text_size(px(13.)).font_weight(gpui::FontWeight::SEMIBOLD).child(self.tr("Workspace layouts")))
+            .child(div().text_size(px(10.)).text_color(rgb(tok::DIM())).child(self.tr(
+                "Store panel widths, browser visibility, the active view and collapsed mixer groups under a name, then recall the whole workspace in one click. Layouts are saved with your settings on this device.",
+            )))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(self.row_head("Layout name", "For example “Arrangement”, “Mixing” or “Sound design”."))
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(6.))
+                            .child(input)
+                            .child(style::btn("layout-save", self.tr("Save current")).on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    let name = this
+                                        .text_edit
+                                        .take_if(|e| e.target == TextTarget::LayoutName)
+                                        .map(|e| e.text)
+                                        .unwrap_or(typed.clone());
+                                    this.save_layout(&name, cx)
+                                },
+                            ))),
+                    ),
+            )
+            .when(!self.settings.layouts.is_empty(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .justify_between()
+                        .child(self.row_head(
+                            "Saved layouts",
+                            "Applying one never changes your project audio.",
+                        ))
+                        .child(div().flex().flex_wrap().gap(px(6.)).max_w(px(420.)).children(saved)),
+                )
+            })
             .into_any_element()
     }
 

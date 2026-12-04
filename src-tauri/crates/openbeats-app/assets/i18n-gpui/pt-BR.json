@@ -243,5 +243,20 @@
   "reviewed": "revisado",
   "updated": "atualizado",
   "{name} parameters": "Parâmetros de {name}",
-  "Start playback to open the plugin native editor.": "Inicie a reprodução para abrir o editor nativo do plugin."
+  "Start playback to open the plugin native editor.": "Inicie a reprodução para abrir o editor nativo do plugin.",
+  "Could not open the project library": "Não foi possível abrir a biblioteca de projetos",
+  "Project removed from the library": "Projeto removido da biblioteca",
+  "Settings and project were reset": "Configurações e projeto redefinidos",
+  "Name the layout first": "Dê um nome ao layout primeiro",
+  "channels": "canais",
+  "patterns": "padrões",
+  "Open": "Abrir",
+  "Project name": "Nome do projeto",
+  "Projects": "Projetos",
+  "Saved “{name}” to Projects": "“{name}” salvo em Projetos",
+  "Opened “{name}”": "“{name}” aberto",
+  "Layout “{name}” saved": "Layout “{name}” salvo",
+  "Layout “{name}” applied": "Layout “{name}” aplicado",
+  "The Tutorial project is part of the app": "O projeto Tutorial faz parte do app",
+  "Not a project in the library": "Não é um projeto da biblioteca"
 }

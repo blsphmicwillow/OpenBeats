@@ -243,5 +243,20 @@
   "reviewed": "검토됨",
   "updated": "업데이트",
   "{name} parameters": "{name} 파라미터",
-  "Start playback to open the plugin native editor.": "플러그인 네이티브 편집기를 열려면 재생을 시작하세요."
+  "Start playback to open the plugin native editor.": "플러그인 네이티브 편집기를 열려면 재생을 시작하세요.",
+  "Could not open the project library": "프로젝트 라이브러리를 열 수 없습니다",
+  "Project removed from the library": "라이브러리에서 프로젝트를 제거했습니다",
+  "Settings and project were reset": "설정과 프로젝트를 초기화했습니다",
+  "Name the layout first": "먼저 레이아웃 이름을 입력하세요",
+  "channels": "채널",
+  "patterns": "패턴",
+  "Open": "열기",
+  "Project name": "프로젝트 이름",
+  "Projects": "프로젝트",
+  "Saved “{name}” to Projects": "“{name}”을(를) 프로젝트에 저장했습니다",
+  "Opened “{name}”": "“{name}”을(를) 열었습니다",
+  "Layout “{name}” saved": "레이아웃 “{name}”을(를) 저장했습니다",
+  "Layout “{name}” applied": "레이아웃 “{name}”을(를) 적용했습니다",
+  "The Tutorial project is part of the app": "튜토리얼 프로젝트는 앱의 일부입니다",
+  "Not a project in the library": "라이브러리에 있는 프로젝트가 아닙니다"
 }

@@ -243,5 +243,20 @@
   "reviewed": "確認済み",
   "updated": "更新日",
   "{name} parameters": "{name} のパラメーター",
-  "Start playback to open the plugin native editor.": "プラグインのネイティブエディターを開くには再生を開始してください。"
+  "Start playback to open the plugin native editor.": "プラグインのネイティブエディターを開くには再生を開始してください。",
+  "Could not open the project library": "プロジェクトライブラリを開けませんでした",
+  "Project removed from the library": "プロジェクトをライブラリから削除しました",
+  "Settings and project were reset": "設定とプロジェクトをリセットしました",
+  "Name the layout first": "先にレイアウト名を入力してください",
+  "channels": "チャンネル",
+  "patterns": "パターン",
+  "Open": "開く",
+  "Project name": "プロジェクト名",
+  "Projects": "プロジェクト",
+  "Saved “{name}” to Projects": "「{name}」をプロジェクトに保存しました",
+  "Opened “{name}”": "「{name}」を開きました",
+  "Layout “{name}” saved": "レイアウト「{name}」を保存しました",
+  "Layout “{name}” applied": "レイアウト「{name}」を適用しました",
+  "The Tutorial project is part of the app": "チュートリアルプロジェクトはアプリの一部です",
+  "Not a project in the library": "ライブラリのプロジェクトではありません"
 }

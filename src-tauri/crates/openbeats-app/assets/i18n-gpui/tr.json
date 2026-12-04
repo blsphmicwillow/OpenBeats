@@ -243,5 +243,20 @@
   "reviewed": "incelendi",
   "updated": "güncellendi",
   "{name} parameters": "{name} parametreleri",
-  "Start playback to open the plugin native editor.": "Eklentinin yerel düzenleyicisini açmak için çalmayı başlat."
+  "Start playback to open the plugin native editor.": "Eklentinin yerel düzenleyicisini açmak için çalmayı başlat.",
+  "Could not open the project library": "Proje kitaplığı açılamadı",
+  "Project removed from the library": "Proje kitaplıktan kaldırıldı",
+  "Settings and project were reset": "Ayarlar ve proje sıfırlandı",
+  "Name the layout first": "Önce düzene bir ad verin",
+  "channels": "kanal",
+  "patterns": "pattern",
+  "Open": "Aç",
+  "Project name": "Proje adı",
+  "Projects": "Projeler",
+  "Saved “{name}” to Projects": "“{name}” Projelere kaydedildi",
+  "Opened “{name}”": "“{name}” açıldı",
+  "Layout “{name}” saved": "“{name}” düzeni kaydedildi",
+  "Layout “{name}” applied": "“{name}” düzeni uygulandı",
+  "The Tutorial project is part of the app": "Eğitim projesi uygulamanın parçasıdır",
+  "Not a project in the library": "Kitaplıkta böyle bir proje yok"
 }

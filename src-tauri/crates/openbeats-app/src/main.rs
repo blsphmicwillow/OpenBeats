@@ -22,6 +22,7 @@ fn main() {
                 KeyBinding::new("secondary-s", SaveProject, Some("!editing")),
                 KeyBinding::new("secondary-shift-s", SaveProjectAs, Some("!editing")),
                 KeyBinding::new("secondary-o", OpenProject, Some("!editing")),
+                KeyBinding::new("secondary-shift-o", ShowProjects, Some("!editing")),
                 KeyBinding::new("secondary-n", NewProject, Some("!editing")),
                 KeyBinding::new("secondary-z", Undo, Some("!editing")),
                 KeyBinding::new("secondary-shift-z", Redo, Some("!editing")),

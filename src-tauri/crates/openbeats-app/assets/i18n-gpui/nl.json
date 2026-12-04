@@ -243,5 +243,20 @@
   "reviewed": "gecontroleerd",
   "updated": "bijgewerkt",
   "{name} parameters": "{name}-parameters",
-  "Start playback to open the plugin native editor.": "Start het afspelen om de native editor van de plugin te openen."
+  "Start playback to open the plugin native editor.": "Start het afspelen om de native editor van de plugin te openen.",
+  "Could not open the project library": "De projectbibliotheek kon niet worden geopend",
+  "Project removed from the library": "Project uit de bibliotheek verwijderd",
+  "Settings and project were reset": "Instellingen en project zijn teruggezet",
+  "Name the layout first": "Geef de indeling eerst een naam",
+  "channels": "kanalen",
+  "patterns": "patronen",
+  "Open": "Openen",
+  "Project name": "Projectnaam",
+  "Projects": "Projecten",
+  "Saved “{name}” to Projects": "‘{name}’ opgeslagen in Projecten",
+  "Opened “{name}”": "‘{name}’ geopend",
+  "Layout “{name}” saved": "Indeling ‘{name}’ opgeslagen",
+  "Layout “{name}” applied": "Indeling ‘{name}’ toegepast",
+  "The Tutorial project is part of the app": "Het Tutorial-project hoort bij de app",
+  "Not a project in the library": "Geen project in de bibliotheek"
 }

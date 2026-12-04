@@ -55,6 +55,7 @@ actions!(
         NextPattern,
         PrevPattern,
         ShowHelp,
+        ShowProjects,
     ]
 );
 
@@ -217,6 +218,8 @@ pub enum TextTarget {
     Palette,
     FolderName(String),
     TrackFolderName(String),
+    ProjectName,
+    LayoutName,
 }
 
 pub struct TextEdit {
@@ -256,6 +259,12 @@ pub struct Studio {
     pub show_help: bool,
     pub clap_editor: Option<super::plugins::ClapEditor>,
     pub plugin_lib: Option<super::plugins::PluginLib>,
+    /// The Projects hub, while open.
+    pub project_hub: Option<super::projects::ProjectHub>,
+    /// The workspace layout last saved or applied (checked in View).
+    pub active_layout: Option<String>,
+    /// A release check is running.
+    pub update_checking: bool,
     pub plugin_catalog: Option<openbeats_app::clap::Catalog>,
     pub export_draft: Option<super::export_dialog::ExportDraft>,
     pub export_q_bounds: Rc<Cell<Bounds<Pixels>>>,
@@ -405,6 +414,9 @@ impl Studio {
             show_analyzer: false,
             show_settings: false,
             show_help: false,
+            project_hub: None,
+            active_layout: None,
+            update_checking: false,
             clap_editor: None,
             plugin_lib: None,
             plugin_catalog: None,
@@ -741,11 +753,7 @@ impl Studio {
     }
 
     pub fn new_project(&mut self, _: &NewProject, _: &mut Window, cx: &mut Context<Self>) {
-        let project = ProjectFile::parse(DEMO)
-            .expect("bundled demo parses")
-            .project;
-        self.load(project, None);
-        cx.notify();
+        self.new_blank(cx);
     }
 
     pub fn open_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {
@@ -1474,6 +1482,7 @@ impl Render for Studio {
             .on_action(cx.listener(Self::save_project))
             .on_action(cx.listener(Self::save_project_as))
             .on_action(cx.listener(Self::open_project))
+            .on_action(cx.listener(|this, _: &ShowProjects, _, cx| this.open_projects(cx)))
             .on_action(cx.listener(Self::new_project))
             .on_action(cx.listener(Self::tempo_up))
             .on_action(cx.listener(Self::tempo_down))
@@ -1587,6 +1596,13 @@ impl Studio {
                 self.export_draft = None;
                 true
             })
+            || (self.project_hub.is_some()
+                && self.text_edit.is_none()
+                && ev.keystroke.key == "escape"
+                && {
+                    self.project_hub = None;
+                    true
+                })
             || (self.show_help && ev.keystroke.key == "escape" && {
                 self.show_help = false;
                 cx.notify();
@@ -1633,6 +1649,12 @@ impl Studio {
                 }
             }
             TextTarget::Palette => {}
+            TextTarget::ProjectName => {
+                if let Some(hub) = self.project_hub.as_mut() {
+                    hub.name = done.text
+                }
+            }
+            TextTarget::LayoutName => self.save_layout(&done.text, cx),
             TextTarget::TrackFolderName(id) => {
                 let name = done.text.trim().to_string();
                 if !name.is_empty() {

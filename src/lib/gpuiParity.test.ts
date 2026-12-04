@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildPlaybackSnapshot } from './nativeAudio';
-import { EFFECT_DEFS, PRESETS } from '../model/defaults';
+import { EFFECT_DEFS, PRESETS, blankProject } from '../model/defaults';
 import { DICTIONARIES } from '../i18n/locales';
 import { LANGUAGES } from '../i18n/languages';
 import type { Project } from '../model/types';
@@ -31,6 +31,17 @@ describe('GPUI parity fixtures', () => {
     };
     check(`${APP}/tests/fixtures/demo.playback.json`, buildPlaybackSnapshot(file.project, false, 0));
     check(`${APP}/tests/fixtures/demo.song.playback.json`, buildPlaybackSnapshot(file.project, true, 0));
+  });
+
+  it('assets/blank.obeats matches blankProject', () => {
+    // Ids and the timestamp change on every call; give them stable values.
+    const seen = new Map<string, string>();
+    const text = JSON.stringify(blankProject()).replace(/\b([a-z]+)_[0-9a-z]+_[0-9a-z]+\b/g, (id, prefix: string) => {
+      if (!seen.has(id)) seen.set(id, `${prefix}_0_${(seen.size + 1).toString(36)}`);
+      return seen.get(id)!;
+    });
+    const project = { ...(JSON.parse(text) as Project), updatedAt: 0 };
+    check(`${APP}/assets/blank.obeats`, { format: 'openbeats-project', version: 1, project });
   });
 
   it('assets/presets.json matches PRESETS', () => {

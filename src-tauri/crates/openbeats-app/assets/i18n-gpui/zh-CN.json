@@ -243,5 +243,20 @@
   "reviewed": "已审核",
   "updated": "更新于",
   "{name} parameters": "{name} 参数",
-  "Start playback to open the plugin native editor.": "开始播放以打开插件的原生编辑器。"
+  "Start playback to open the plugin native editor.": "开始播放以打开插件的原生编辑器。",
+  "Could not open the project library": "无法打开项目库",
+  "Project removed from the library": "已从项目库中移除项目",
+  "Settings and project were reset": "设置和项目已重置",
+  "Name the layout first": "请先为布局命名",
+  "channels": "个通道",
+  "patterns": "个模式",
+  "Open": "打开",
+  "Project name": "项目名称",
+  "Projects": "项目",
+  "Saved “{name}” to Projects": "已将“{name}”保存到项目",
+  "Opened “{name}”": "已打开“{name}”",
+  "Layout “{name}” saved": "已保存布局“{name}”",
+  "Layout “{name}” applied": "已应用布局“{name}”",
+  "The Tutorial project is part of the app": "教程项目是应用的一部分",
+  "Not a project in the library": "不是项目库中的项目"
 }

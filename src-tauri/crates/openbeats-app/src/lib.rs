@@ -17,6 +17,7 @@ pub mod freeze;
 pub mod groove;
 pub mod history;
 pub mod i18n;
+pub mod library;
 pub mod mastering;
 pub mod media;
 pub mod midi;

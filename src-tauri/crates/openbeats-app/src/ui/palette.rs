@@ -66,9 +66,12 @@ impl Studio {
             (Menu::Pattern, "Pattern"),
         ] {
             for (label, hint, action) in self.menu_items(menu) {
+                if matches!(action, MenuAction::Sep | MenuAction::Header) {
+                    continue;
+                }
                 out.push(Entry {
                     group: self.tr(group),
-                    label: self.tr(label),
+                    label,
                     hint,
                     command: Command::Menu(action),
                 });
