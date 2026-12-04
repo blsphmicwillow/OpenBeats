@@ -41,6 +41,8 @@ const MAX_COMPRESSION_RATIO: u64 = 100;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum PackFormat {
+    /// Keeps its pre-rename wire name, which the web app and saved packs use.
+    #[serde(rename = "open_beats")]
     Synthra,
     FlStudio,
     Generic,
@@ -1255,6 +1257,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(detect_format(&native, false), PackFormat::Synthra);
+        assert_eq!(serde_json::to_string(&PackFormat::Synthra).unwrap(), "\"open_beats\"");
 
         let fl = temp_dir("format-fl");
         fs::create_dir_all(fl.join("Kicks")).unwrap();

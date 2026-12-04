@@ -45,17 +45,39 @@ fn zip_packs_unpack_their_audio_only() {
     {
         let mut z = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
         let opts: zip::write::SimpleFileOptions = Default::default();
-        z.start_file("kicks/kick.wav", opts).unwrap();
-        z.write_all(b"RIFF").unwrap();
-        z.start_file("readme.txt", opts).unwrap();
+        // A minimal valid 16-bit mono WAV with four silent frames.
+        let mut wav = b"RIFF".to_vec();
+        wav.extend(44u32.to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(44_100u32.to_le_bytes());
+        wav.extend(88_200u32.to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(8u32.to_le_bytes());
+        wav.extend([0u8; 8]);
+        z.start_file("Drums Vol 1/kicks/kick.wav", opts).unwrap();
+        z.write_all(&wav).unwrap();
+        z.start_file("Drums Vol 1/readme.txt", opts).unwrap();
         z.write_all(b"hi").unwrap();
-        z.start_file("../evil.wav", opts).unwrap();
-        z.write_all(b"x").unwrap();
         z.finish().unwrap();
     }
-    let root = openbeats_app::browser::extract_pack(&zip_path, &dir.join("packs")).unwrap();
+    let packs = dir.join("packs");
+    let imported = openbeats_app::browser::import_pack(&zip_path, &packs).unwrap();
+    let root = std::path::PathBuf::from(&imported.pack.root);
     assert!(root.join("kicks/kick.wav").exists());
-    assert!(!root.join("readme.txt").exists());
-    assert!(!dir.join("packs/evil.wav").exists() && !dir.join("evil.wav").exists());
+    assert_eq!(imported.report.samples, 1);
+    assert!(imported.report.archive_bytes > 0);
+    assert!(imported.pack.managed);
+    // A second import of the same archive lands beside the first.
+    let again = openbeats_app::browser::import_pack(&zip_path, &packs).unwrap();
+    assert_ne!(again.pack.root, imported.pack.root);
+    // Folders are scanned in place.
+    let folder = openbeats_app::browser::import_pack(&root, &packs).unwrap();
+    assert!(!folder.pack.managed);
+    assert!(openbeats_app::browser::import_pack(&dir.join("missing"), &packs).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }

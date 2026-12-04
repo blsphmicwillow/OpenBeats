@@ -259,6 +259,8 @@ pub struct Studio {
     pub show_help: bool,
     pub clap_editor: Option<super::plugins::ClapEditor>,
     pub plugin_lib: Option<super::plugins::PluginLib>,
+    pub exchange: Option<super::exchange::Exchange>,
+    pub pack_report: Option<super::exchange::PackReportView>,
     /// The Projects hub, while open.
     pub project_hub: Option<super::projects::ProjectHub>,
     /// The workspace layout last saved or applied (checked in View).
@@ -415,6 +417,8 @@ impl Studio {
             show_settings: false,
             show_help: false,
             project_hub: None,
+            exchange: None,
+            pack_report: None,
             active_layout: None,
             update_checking: false,
             clap_editor: None,
@@ -1594,6 +1598,14 @@ impl Studio {
                 })
             || (self.export_draft.is_some() && ev.keystroke.key == "escape" && {
                 self.export_draft = None;
+                true
+            })
+            || (self.exchange.is_some() && ev.keystroke.key == "escape" && {
+                self.exchange = None;
+                true
+            })
+            || (self.pack_report.is_some() && ev.keystroke.key == "escape" && {
+                self.pack_report = None;
                 true
             })
             || (self.project_hub.is_some()

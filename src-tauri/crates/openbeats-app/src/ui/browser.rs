@@ -39,12 +39,12 @@ impl Studio {
         .detach();
     }
 
-    /// "ZIP": unpacks a zipped sample pack into the app's data folder and
-    /// adds it like an imported folder.
-    fn import_zip_pack(&mut self, cx: &mut Context<Self>) {
+    /// Import pack (folder) and ZIP: checks and imports the pack like the
+    /// Tauri app, adds it to the Browser and shows the import report.
+    pub fn import_pack_dialog(&mut self, zip: bool, cx: &mut Context<Self>) {
         let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
+            files: zip,
+            directories: !zip,
             multiple: false,
             prompt: None,
         });
@@ -52,54 +52,35 @@ impl Studio {
             let Ok(Ok(Some(paths))) = picked.await else {
                 return;
             };
-            let Some(zip) = paths.into_iter().next() else {
+            let Some(source) = paths.into_iter().next() else {
                 return;
             };
-            let Some(dest) = openbeats_app::settings::config_dir().map(|d| d.join("packs")) else {
+            let Some(dest) = openbeats_app::media::app_data_dir().map(|d| d.join("packs")) else {
                 return;
             };
             let result = cx
                 .background_executor()
-                .spawn(async move { openbeats_app::browser::extract_pack(&zip, &dest) })
+                .spawn(async move { openbeats_app::browser::import_pack(&source, &dest) })
                 .await;
             this.update(cx, |s, cx| match result {
-                Ok(root) => {
+                Ok(import) => {
+                    let root = PathBuf::from(&import.pack.root);
                     if !s.settings.sample_folders.contains(&root) {
                         s.settings.sample_folders.push(root);
                     }
                     let _ = s.settings.save();
                     s.status = s.tr("Pack imported");
+                    s.show_browser = true;
+                    s.pack_report = Some(super::exchange::PackReportView {
+                        import,
+                        show_log: false,
+                    });
                     s.rescan_browser(cx);
                 }
                 Err(e) => {
-                    s.status = e.into();
+                    s.status = s.tr_dyn(&e);
                     cx.notify();
                 }
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn add_sample_folder(&mut self, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: None,
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(paths))) = picked.await else {
-                return;
-            };
-            this.update(cx, |s, cx| {
-                for p in paths {
-                    if !s.settings.sample_folders.contains(&p) {
-                        s.settings.sample_folders.push(p);
-                    }
-                }
-                let _ = s.settings.save();
-                s.rescan_browser(cx);
             })
             .ok();
         })
@@ -739,12 +720,12 @@ impl Studio {
                     .child(
                         foot_btn("import-pack")
                             .child(self.tr("Import pack"))
-                            .on_click(cx.listener(|s, _, _, cx| s.add_sample_folder(cx))),
+                            .on_click(cx.listener(|s, _, _, cx| s.import_pack_dialog(false, cx))),
                     )
                     .child(
                         foot_btn("zip")
                             .child("ZIP")
-                            .on_click(cx.listener(|s, _, _, cx| s.import_zip_pack(cx))),
+                            .on_click(cx.listener(|s, _, _, cx| s.import_pack_dialog(true, cx))),
                     )
                     .child(foot_btn("stop-preview").child("■").on_click(cx.listener(
                         |s, _, _, cx| {

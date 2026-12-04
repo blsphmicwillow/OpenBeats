@@ -135,6 +135,9 @@ impl Studio {
                     items.push((t("Relink missing media…"), None, Relink));
                 }
                 items.extend([
+                    (t("Import / export song…"), None, Exchange),
+                    (t("Import pack folder…"), None, PackFolder),
+                    (t("Import pack .zip…"), None, PackZip),
                     (t("Export audio…"), Some("Ctrl+R"), Export),
                     (t("Export stems…"), None, Stems),
                     (t("Import audio…"), None, ImportAudio),
@@ -223,6 +226,9 @@ impl Studio {
         match action {
             Sep | Header => {}
             Projects => self.open_projects(cx),
+            Exchange => self.open_exchange(cx),
+            PackFolder => self.import_pack_dialog(false, cx),
+            PackZip => self.import_pack_dialog(true, cx),
             Demo => self.load_demo(cx),
             ResetAll => self.reset_all(cx),
             ApplyLayout(i) => {
@@ -1174,6 +1180,12 @@ impl Studio {
             .when(self.export_draft.is_some(), |d| {
                 d.child(self.render_export(cx))
             })
+            .when(self.exchange.is_some(), |d| {
+                d.child(self.render_exchange(cx))
+            })
+            .when(self.pack_report.is_some(), |d| {
+                d.child(self.render_pack_report(cx))
+            })
             .when(self.project_hub.is_some(), |d| {
                 d.child(self.render_projects(cx))
             })
@@ -1195,6 +1207,9 @@ pub enum MenuAction {
     /// A dim label that does nothing.
     Header,
     Projects,
+    Exchange,
+    PackFolder,
+    PackZip,
     Demo,
     ResetAll,
     ApplyLayout(usize),
